@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.paper.thaleia.data.local.CycleEntity
 import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.DayLog
@@ -11,6 +12,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +30,7 @@ class CycleRepositoryTest {
         database = Room.inMemoryDatabaseBuilder(context, ThaleiaDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = CycleRepository(database.cycleDao(), database.dayLogDao())
+        repository = CycleRepository(database)
     }
 
     @After
@@ -61,6 +64,79 @@ class CycleRepositoryTest {
         repository.deleteCycle(id)
         assertNull(repository.getAverageCycleLength())
         assertNull(repository.getEstimatedNextStart())
+    }
+
+    @Test
+    fun addingOverlappingRangeMergesLegacySingleDayPeriods() = runBlocking {
+        val dao = database.cycleDao()
+        dao.insert(CycleEntity(startDate = LocalDate.of(2025, 11, 13)))
+        dao.insert(CycleEntity(startDate = LocalDate.of(2025, 12, 11)))
+        dao.insert(CycleEntity(startDate = LocalDate.of(2025, 12, 13)))
+        dao.insert(CycleEntity(startDate = LocalDate.of(2025, 12, 14)))
+
+        repository.addCycle(
+            Cycle(LocalDate.of(2025, 12, 11), LocalDate.of(2025, 12, 16)),
+        )
+
+        val cycles = repository.getCycles()
+        assertEquals(2, cycles.size)
+        assertEquals(
+            Cycle(LocalDate.of(2025, 12, 11), LocalDate.of(2025, 12, 16)),
+            cycles.last(),
+        )
+        assertEquals(28, repository.getAverageCycleLength())
+        assertEquals(LocalDate.of(2026, 1, 8), repository.getEstimatedNextStart())
+    }
+
+    @Test
+    fun singleDayNextToExistingPeriodExtendsIt() = runBlocking {
+        repository.addCycle(Cycle(LocalDate.of(2025, 12, 11), LocalDate.of(2025, 12, 11)))
+        repository.addCycle(Cycle(LocalDate.of(2025, 12, 12), LocalDate.of(2025, 12, 12)))
+
+        assertEquals(
+            listOf(Cycle(LocalDate.of(2025, 12, 11), LocalDate.of(2025, 12, 12))),
+            repository.getCycles(),
+        )
+    }
+
+    @Test
+    fun sameStartDateMergesWithoutConflict() = runBlocking {
+        repository.addCycle(Cycle(LocalDate.of(2025, 12, 11), LocalDate.of(2025, 12, 14)))
+        repository.addCycle(Cycle(LocalDate.of(2025, 12, 11), LocalDate.of(2025, 12, 16)))
+
+        assertEquals(
+            listOf(Cycle(LocalDate.of(2025, 12, 11), LocalDate.of(2025, 12, 16))),
+            repository.getCycles(),
+        )
+    }
+
+    @Test
+    fun updateCycleMergesWithNeighbours() = runBlocking {
+        repository.addCycle(Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 2)))
+        val middleId = repository.addCycle(Cycle(LocalDate.of(2025, 12, 5), LocalDate.of(2025, 12, 6)))
+        repository.addCycle(Cycle(LocalDate.of(2025, 12, 8), LocalDate.of(2025, 12, 9)))
+
+        repository.updateCycle(
+            middleId,
+            Cycle(LocalDate.of(2025, 12, 3), LocalDate.of(2025, 12, 7)),
+        )
+
+        assertEquals(
+            listOf(Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 9))),
+            repository.getCycles(),
+        )
+    }
+
+    @Test
+    fun invalidRangeIsRejectedWithoutWriting() = runBlocking {
+        try {
+            repository.addCycle(
+                Cycle(LocalDate.of(2025, 12, 16), LocalDate.of(2025, 12, 11)),
+            )
+            fail("Expected IllegalArgumentException")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(repository.getCycles().isEmpty())
+        }
     }
 
     @Test

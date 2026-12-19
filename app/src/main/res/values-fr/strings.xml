@@ -31,6 +31,7 @@
     <string name="log_period_save">Enregistrer la période</string>
     <string name="log_period_saving">Enregistrement…</string>
     <string name="log_period_error_end_before_start">La date de fin ne peut pas être antérieure à la date de début.</string>
+    <string name="log_period_error_database">Impossible d\'enregistrer dans la base de données. Veuillez réessayer.</string>
     <string name="log_period_error_save">Impossible d\'enregistrer. Veuillez réessayer.</string>
 
     <string name="calendar_title">Calendrier</string>

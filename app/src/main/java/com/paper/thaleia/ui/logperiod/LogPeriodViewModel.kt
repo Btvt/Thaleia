@@ -1,10 +1,13 @@
 package com.paper.thaleia.ui.logperiod
 
+import android.database.SQLException
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.domain.Cycle
 import kotlinx.coroutines.CancellationException
@@ -17,6 +20,7 @@ import java.time.LocalDate
 
 enum class LogPeriodError {
     END_BEFORE_START,
+    DATABASE_FAILURE,
     SAVE_FAILED,
 }
 
@@ -73,13 +77,27 @@ class LogPeriodViewModel(
                 _uiState.update { it.copy(isSaving = false, isSaved = true) }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: IllegalArgumentException) {
+                _uiState.update { it.copy(isSaving = false, error = LogPeriodError.END_BEFORE_START) }
+            } catch (e: SQLException) {
+                logFailureType(e)
+                _uiState.update { it.copy(isSaving = false, error = LogPeriodError.DATABASE_FAILURE) }
             } catch (e: Exception) {
+                logFailureType(e)
                 _uiState.update { it.copy(isSaving = false, error = LogPeriodError.SAVE_FAILED) }
             }
         }
     }
 
+    private fun logFailureType(e: Exception) {
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, e.javaClass.simpleName)
+        }
+    }
+
     companion object {
+        private const val TAG = "LogPeriodViewModel"
+
         fun factory(
             repository: CycleRepository,
             initialDate: LocalDate? = null,

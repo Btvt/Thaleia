@@ -31,6 +31,7 @@
     <string name="log_period_save">Save period</string>
     <string name="log_period_saving">Saving…</string>
     <string name="log_period_error_end_before_start">End date cannot be before the start date.</string>
+    <string name="log_period_error_database">Could not save to the database. Please try again.</string>
     <string name="log_period_error_save">Could not save. Please try again.</string>
 
     <string name="calendar_title">Calendar</string>

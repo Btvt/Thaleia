@@ -19,8 +19,7 @@ class MainActivity : ComponentActivity() {
             ThaleiaTheme {
                 val context = LocalContext.current.applicationContext
                 val repository = remember {
-                    val database = ThaleiaDatabase.getInstance(context)
-                    CycleRepository(database.cycleDao(), database.dayLogDao())
+                    CycleRepository(ThaleiaDatabase.getInstance(context))
                 }
                 ThaleiaApp(repository)
             }

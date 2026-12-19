@@ -121,6 +121,7 @@ fun LogPeriodScreen(
 
             val errorMessage = when (uiState.error) {
                 LogPeriodError.END_BEFORE_START -> stringResource(R.string.log_period_error_end_before_start)
+                LogPeriodError.DATABASE_FAILURE -> stringResource(R.string.log_period_error_database)
                 LogPeriodError.SAVE_FAILED -> stringResource(R.string.log_period_error_save)
                 null -> null
             }
