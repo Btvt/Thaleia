@@ -9,6 +9,7 @@
     <string name="home_empty_title">Aucune période enregistrée</string>
     <string name="home_empty_body">Enregistrez votre première période pour commencer à suivre votre cycle.</string>
     <string name="home_log_period">Enregistrer une période</string>
+    <string name="home_open_calendar">Calendrier</string>
     <string name="home_cycle_day">Jour du cycle : %1$d</string>
     <string name="home_estimate_title">Estimation de la prochaine période</string>
     <string name="home_estimate_disclaimer">Estimation uniquement — ne remplace pas une contraception</string>
@@ -31,6 +32,21 @@
     <string name="log_period_saving">Enregistrement…</string>
     <string name="log_period_error_end_before_start">La date de fin ne peut pas être antérieure à la date de début.</string>
     <string name="log_period_error_save">Impossible d\'enregistrer. Veuillez réessayer.</string>
+
+    <string name="calendar_title">Calendrier</string>
+    <string name="calendar_loading">Chargement…</string>
+    <string name="calendar_error">Impossible de charger vos données. Veuillez réessayer.</string>
+    <string name="calendar_retry">Réessayer</string>
+    <string name="calendar_previous_month">Précédent</string>
+    <string name="calendar_next_month">Suivant</string>
+    <string name="calendar_marker_logged">●</string>
+    <string name="calendar_marker_predicted">○</string>
+    <string name="calendar_legend_logged">Période enregistrée</string>
+    <string name="calendar_legend_predicted">Période estimée (estimation uniquement)</string>
+    <string name="calendar_empty">Aucune période enregistrée ce mois-ci.</string>
+    <string name="calendar_day_today">Aujourd\'hui</string>
+    <string name="calendar_day_logged">Période enregistrée</string>
+    <string name="calendar_day_predicted">Période estimée, estimation uniquement</string>
 
     <string name="action_back">Retour</string>
     <string name="action_cancel">Annuler</string>

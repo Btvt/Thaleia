@@ -35,8 +35,13 @@ fun validatePeriodDates(startDate: LocalDate, endDate: LocalDate?): LogPeriodErr
         null
     }
 
-class LogPeriodViewModel(private val repository: CycleRepository) : ViewModel() {
-    private val _uiState = MutableStateFlow(LogPeriodUiState())
+class LogPeriodViewModel(
+    private val repository: CycleRepository,
+    initialDate: LocalDate? = null,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(
+        LogPeriodUiState(startDate = initialDate ?: LocalDate.now()),
+    )
     val uiState: StateFlow<LogPeriodUiState> = _uiState.asStateFlow()
 
     fun onStartDateSelected(date: LocalDate) {
@@ -75,8 +80,11 @@ class LogPeriodViewModel(private val repository: CycleRepository) : ViewModel() 
     }
 
     companion object {
-        fun factory(repository: CycleRepository): ViewModelProvider.Factory = viewModelFactory {
-            initializer { LogPeriodViewModel(repository) }
+        fun factory(
+            repository: CycleRepository,
+            initialDate: LocalDate? = null,
+        ): ViewModelProvider.Factory = viewModelFactory {
+            initializer { LogPeriodViewModel(repository, initialDate) }
         }
     }
 }

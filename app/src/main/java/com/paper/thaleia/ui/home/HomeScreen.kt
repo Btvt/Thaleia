@@ -10,6 +10,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,12 +30,14 @@ import com.paper.thaleia.ui.formatForDisplay
 fun HomeRoute(
     viewModel: HomeViewModel,
     onLogPeriod: () -> Unit,
+    onOpenCalendar: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
     HomeScreen(
         uiState = uiState,
         onLogPeriod = onLogPeriod,
+        onOpenCalendar = onOpenCalendar,
         onRetry = viewModel::refresh,
     )
 }
@@ -43,6 +46,7 @@ fun HomeRoute(
 fun HomeScreen(
     uiState: HomeUiState,
     onLogPeriod: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onRetry: () -> Unit,
 ) {
     Scaffold { innerPadding ->
@@ -153,6 +157,13 @@ fun HomeScreen(
             }
 
             Spacer(modifier = Modifier.weight(1f))
+
+            OutlinedButton(
+                onClick = onOpenCalendar,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.home_open_calendar))
+            }
 
             Button(
                 onClick = onLogPeriod,

@@ -9,6 +9,7 @@
     <string name="home_empty_title">No periods logged yet</string>
     <string name="home_empty_body">Log your first period to start tracking your cycle.</string>
     <string name="home_log_period">Log period</string>
+    <string name="home_open_calendar">Calendar</string>
     <string name="home_cycle_day">Cycle day: %1$d</string>
     <string name="home_estimate_title">Next period estimate</string>
     <string name="home_estimate_disclaimer">Estimate only — not contraception</string>
@@ -31,6 +32,21 @@
     <string name="log_period_saving">Saving…</string>
     <string name="log_period_error_end_before_start">End date cannot be before the start date.</string>
     <string name="log_period_error_save">Could not save. Please try again.</string>
+
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_loading">Loading…</string>
+    <string name="calendar_error">Could not load your data. Please try again.</string>
+    <string name="calendar_retry">Retry</string>
+    <string name="calendar_previous_month">Previous</string>
+    <string name="calendar_next_month">Next</string>
+    <string name="calendar_marker_logged">●</string>
+    <string name="calendar_marker_predicted">○</string>
+    <string name="calendar_legend_logged">Logged period</string>
+    <string name="calendar_legend_predicted">Estimated period (estimate only)</string>
+    <string name="calendar_empty">No periods logged this month.</string>
+    <string name="calendar_day_today">Today</string>
+    <string name="calendar_day_logged">Logged period</string>
+    <string name="calendar_day_predicted">Estimated period, estimate only</string>
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
