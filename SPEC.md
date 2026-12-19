@@ -1,0 +1,78 @@
+# Thaleia — Offline Menstrual Cycle Tracker (v1)
+
+## 1. Purpose and scope
+
+Thaleia is a fully offline Android app for logging periods, reviewing them on a calendar, and seeing a statistical next-period estimate. It is not a medical device or contraceptive tool.
+
+**v1 in scope:** period start/end logging, calendar, next-period estimate, optional daily symptoms and notes, local reminders, full data export, delete-all, and app lock (PIN and/or biometrics).
+
+**Out of scope:** accounts, sync, cloud/device-transfer backup, ads, analytics, crash reporting, telemedicine content, fertility/ovulation predictions, and cycle-based contraception advice.
+
+## 2. Platform and privacy constraints
+
+- Kotlin, Jetpack Compose, Room, DataStore, WorkManager, AndroidX Biometric. `minSdk 26`; `targetSdk` = latest stable at implementation start. Single `app` module preferred.
+- Release and debug manifests must not request `INTERNET` (or any networking permission). No networking, analytics, crash-reporting, or ad dependencies.
+- Backups disabled: `android:allowBackup="false"`, backup rules excluding all cloud and device-transfer backup. Export is the only data egress and is always user-initiated through the system document picker (SAF).
+- All data stays in app-private storage. Dates are stored as local calendar dates (`epochDay`), not UTC timestamps, so time-zone and DST changes do not shift logged days.
+- App lock gates access to the UI, but v1 does not add separate database encryption; it relies on Android OS storage encryption. Do not log health data or lock secrets.
+- No permissions requested at first launch. Notification permission is requested only when the user enables reminders. No exact-alarm permission.
+
+## 3. Data model
+
+Room database, schema v1 (no destructive migration; export schema with the build).
+
+| Entity | Fields | Rules |
+|---|---|---|
+| `periods` | `id`, `startEpochDay` (unique index), `endEpochDay` nullable | Inclusive dates. `end >= start` when set. Periods cannot overlap. At most one open period. |
+| `symptoms` | `dateEpochDay`, `symptomKey` | Composite primary key. Fixed v1 keys: cramps, headache, bloating, fatigue, mood_changes, breast_tenderness, acne, nausea. Multiple per day. |
+| `notes` | `dateEpochDay` (PK), `text` | One optional free-text note per day; whitespace-only is not stored. |
+
+- Starting a period on a day covered by an open period is blocked. Starting after an open period's start requires confirmation and closes the prior period the day before the new start. Deleting a period does not delete daily symptoms or notes.
+- Settings and secrets live outside Room in DataStore: reminder toggles/times, lock enabled, biometric enabled, PIN salt and slow hash (PBKDF2-HMAC-SHA256, random salt; never the PIN). No secret is included in exports. Biometric unlock always falls back to PIN; biometric enrollment changes do not bypass the PIN.
+- Cycles and estimates are derived on read, never stored. A cycle is the number of days between consecutive period start dates. Completed cycles exclude an open-ended current cycle unless a later period start exists.
+- Export is a versioned JSON file containing all periods (ISO dates), symptoms, and notes. It excludes PIN/settings. Export writes to a temporary app-cache file, streams to the user-chosen SAF URI, then deletes the temporary file.
+- Delete-all clears Room, DataStore, notification work, cache, and lock configuration in one confirmed action. The dialog states that previously exported files are outside the app's control.
+
+### Next-period estimate rules
+
+1. Use the most recent up to 6 completed cycles (consecutive start-to-start intervals).
+2. Require at least 2 completed cycles; otherwise show "Not enough data yet" and no date.
+3. Average those cycle lengths in whole days (arithmetic mean, rounded half-up). Estimated next start = latest period start + average.
+4. Display the estimate as a distinct, visually secondary marker with the label **"Estimate only — not contraception"** (or equivalent) plus "Based on N cycles, average X days." If the largest and smallest included cycles differ by more than 7 days, add "Your cycles vary; this estimate may be less reliable." Never label it as a prediction of fertility, safe days, or a due date.
+5. If the estimated date passes with no new period logged, do not auto-create a period or roll the estimate forward. Show the past estimate as overdue/pending and prompt the user to log a start.
+6. Logging a new period immediately recomputes the estimate; the calendar never shows a predicted start on top of a logged period without an estimate label.
+
+## 4. Screens
+
+1. **First-run intro (one page):** "Your data stays on this device," with Get started. No permissions requested.
+2. **Lock (conditional):** shown on cold start and whenever the app returns from background while lock is enabled. PIN entry with rate-limited retries; biometric prompt if enabled, with PIN fallback. Explicit "Forgot PIN?" explains that resetting requires clearing app data in system settings, which erases everything (no recovery). When lock is on, block screenshots/recents previews (`FLAG_SECURE`).
+3. **Calendar (home):** month grid with previous/next/today navigation. Marks logged period days, today, and the estimated next start separately; tapping a day opens Day detail. Summary card shows the current cycle summary and estimate with its required labels/disclaimer, or the empty-state prompt to log a period. Future days cannot be logged as symptoms except today (period end for an ongoing period may be set to any date from its start through today).
+4. **Day detail:** for the selected date, show/edit period start and end, toggle symptoms, and add/edit the note. Actions to delete a period or clear that day's symptoms/note. Destructive actions confirm first.
+5. **Settings:** reminders (daily check-in, period estimate reminder), app lock setup/change PIN/enable biometrics/disable lock (requires PIN/biometric), Export data, Delete all data, and an About/privacy section restating offline behavior. Reminder times are chosen with the system time picker.
+
+## 5. Reminders
+
+- Optional daily check-in at a user-selected time and an upcoming-period reminder (fixed at 09:00 two days before the estimated start; shown only when an estimate exists).
+- Scheduled locally with WorkManager (inexact; OS may delay). Rescheduled when periods change, reminders change, app updates, and after reboot; canceled when disabled or after delete-all.
+- Notification text is generic ("Open Thaleia to check in") with no dates, symptoms, or notes. Tapping opens the app behind the lock screen. No reminder notifications when there is no estimate.
+- If notification permission is denied, reminders stay off and Settings explains why.
+
+## 6. Build milestones (in order)
+
+| Milestone | Deliverable | Exit check |
+|---|---|---|
+| M0 | Project skeleton, manifest guardrails, CI running lint/unit tests, static check of merged manifest and dependency list. | No `INTERNET`, backups disabled, app launches. |
+| M1 | Room entities/DAOs, DataStore settings, period validation/overlap logic, repository. | In-memory DB and period-rule unit tests pass. |
+| M2 | Calendar/home and Day detail: log/edit/delete period start/end. | Logged periods render and persist across restart; invalid ranges rejected. |
+| M3 | Derived cycles, estimate rules, summary card, estimate/empty/overdue states, disclaimers. | Estimate unit tests pass; disclaimer present in all estimate views. |
+| M4 | Daily symptoms and notes in Day detail; calendar day indicators. | Optional logging works with no period present; notes/symptoms persist independently. |
+| M5 | Reminder settings, WorkManager scheduling/rescheduling, notification permission flow, generic notifications. | Reminders fire after reboot; cancel on disable/delete; no health content in notifications. |
+| M6 | App lock, PIN/biometric flows, export JSON, delete-all, lock reset via clear-data message. | Lock gates every entry path; export round-trips all data; delete leaves no app data. |
+| M7 | Hardening: accessibility labels/focus order, edge-case fixes, full test pass, offline/privacy audit, release checklist. | All tests green; merged release manifest and dependency audit confirm offline constraints. |
+
+## 7. Testing plan
+
+- **Unit:** period date validation, overlap/open-period rules, cycle derivation (missing cycles, gaps, duplicate starts), mean/rounding, 2-cycle minimum, 6-cycle cap, variability warning, overdue behavior (no auto-roll), export JSON encoding/escaping/version, PIN hash/verify and retry throttle, reminder date calculation.
+- **Room/DataStore:** DAO constraints and queries, deleting a period keeps daily logs, delete-all removes all tables/settings/secrets, schema export. Use in-memory Room and temporary DataStore.
+- **Compose UI tests:** calendar markers and month navigation, log/edit/delete period with confirmations, symptoms/notes, estimate empty/based-on-N/variability/overdue states and disclaimer text, settings toggles, lock blocks content until PIN/biometric success, delete confirmation.
+- **Instrumentation/manual:** merged debug and release manifests have no `INTERNET`; no analytics/network dependencies; backup disabled; full flow in airplane mode; export through SAF and inspect JSON; delete-all verified after restart; reminder survives reboot, respects disabled/denied permission, and contains no health data; biometric success/failure/cancel falls back to PIN; PIN attempt throttling; process death restores state; date rollover, DST change, and time-zone change do not move logged days; TalkBack labels, contrast, and touch targets.
