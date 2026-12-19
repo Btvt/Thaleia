@@ -1,6 +1,7 @@
 package com.paper.thaleia.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -17,11 +18,14 @@ import com.paper.thaleia.ui.home.HomeRoute
 import com.paper.thaleia.ui.home.HomeViewModel
 import com.paper.thaleia.ui.logperiod.LogPeriodRoute
 import com.paper.thaleia.ui.logperiod.LogPeriodViewModel
+import com.paper.thaleia.ui.settings.SettingsRoute
+import com.paper.thaleia.ui.settings.SettingsViewModel
 import java.time.LocalDate
 
 private object Routes {
     const val HOME = "home"
     const val CALENDAR = "calendar"
+    const val SETTINGS = "settings"
     const val DAY_LOG = "day_log"
     const val DAY_LOG_DATE_ARG = "date"
     const val DAY_LOG_ROUTE = "$DAY_LOG/{$DAY_LOG_DATE_ARG}"
@@ -62,6 +66,18 @@ fun ThaleiaApp(repository: CycleRepository) {
                 viewModel = viewModel,
                 onLogPeriod = { navController.navigate(Routes.logPeriod()) },
                 onOpenCalendar = { navController.navigate(Routes.CALENDAR) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+            )
+        }
+
+        composable(Routes.SETTINGS) {
+            val context = LocalContext.current.applicationContext
+            val viewModel: SettingsViewModel = viewModel(
+                factory = SettingsViewModel.factory(repository, context),
+            )
+            SettingsRoute(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
             )
         }
 

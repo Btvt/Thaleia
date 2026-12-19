@@ -9,7 +9,9 @@ import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.DayLog
 import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.ThaleiaExport
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -318,5 +320,70 @@ class CycleRepositoryTest {
         assertEquals(setOf(Symptom.HEADACHE), stored.symptoms)
         assertEquals(FlowLevel.NONE, stored.flow)
         assertEquals("fake note", stored.note)
+    }
+
+    @Test
+    fun exportImportReplaceAndDeleteAll() = runBlocking {
+        val period = Cycle(LocalDate.of(2025, 3, 1), LocalDate.of(2025, 3, 4))
+        val logDate = LocalDate.of(2025, 3, 2)
+        repository.addCycle(period)
+        repository.saveDayLog(
+            DayLog(
+                date = logDate,
+                symptoms = setOf(Symptom.CRAMPS),
+                flow = FlowLevel.LIGHT,
+                note = "fake note",
+            ),
+        )
+
+        val export = repository.exportData("2025-03-15T10:30:00Z")
+        assertEquals("2025-03-15T10:30:00Z", export.exportDate)
+        assertEquals(listOf(period), export.periods)
+        assertEquals(1, export.dayLogs.size)
+
+        repository.addCycle(Cycle(LocalDate.of(2025, 4, 1), LocalDate.of(2025, 4, 2)))
+        repository.saveDayLog(DayLog(LocalDate.of(2025, 4, 1), note = "extra fake note"))
+        repository.importData(export, ImportMode.REPLACE)
+
+        assertEquals(listOf(period), repository.getCycles())
+        assertEquals(setOf(logDate), repository.getDayLogDates())
+        assertEquals("fake note", repository.getDayLog(logDate)!!.note)
+
+        repository.deleteAllData()
+
+        assertTrue(repository.getCycles().isEmpty())
+        assertTrue(repository.getDayLogDates().isEmpty())
+    }
+
+    @Test
+    fun importMergeUsesPeriodMergeRulesAndKeepsOtherLogs() = runBlocking {
+        repository.addCycle(Cycle(LocalDate.of(2025, 3, 1), LocalDate.of(2025, 3, 4)))
+        repository.saveDayLog(DayLog(LocalDate.of(2025, 3, 2), note = "existing fake note"))
+
+        repository.importData(
+            ThaleiaExport(
+                exportDate = "2025-03-15T10:30:00Z",
+                periods = listOf(Cycle(LocalDate.of(2025, 3, 3), LocalDate.of(2025, 3, 7))),
+                dayLogs = listOf(
+                    DayLog(
+                        date = LocalDate.of(2025, 3, 2),
+                        symptoms = setOf(Symptom.FATIGUE),
+                        flow = FlowLevel.MEDIUM,
+                    ),
+                    DayLog(LocalDate.of(2025, 3, 5), note = "imported fake note"),
+                ),
+            ),
+            ImportMode.MERGE,
+        )
+
+        assertEquals(
+            listOf(Cycle(LocalDate.of(2025, 3, 1), LocalDate.of(2025, 3, 7))),
+            repository.getCycles(),
+        )
+        val mergedLog = repository.getDayLog(LocalDate.of(2025, 3, 2))!!
+        assertEquals(setOf(Symptom.FATIGUE), mergedLog.symptoms)
+        assertEquals(FlowLevel.MEDIUM, mergedLog.flow)
+        assertNull(mergedLog.note)
+        assertEquals("imported fake note", repository.getDayLog(LocalDate.of(2025, 3, 5))!!.note)
     }
 }

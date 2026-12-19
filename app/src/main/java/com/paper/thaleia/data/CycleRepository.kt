@@ -9,6 +9,8 @@ import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleRecord
 import com.paper.thaleia.domain.DayLog
 import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.ImportMode
+import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.daysRemovedFromPeriods
@@ -16,6 +18,7 @@ import com.paper.thaleia.domain.estimateNextStart
 import com.paper.thaleia.domain.isEmpty
 import com.paper.thaleia.domain.mergeCycle
 import com.paper.thaleia.domain.normalized
+import com.paper.thaleia.domain.planDataImport
 import com.paper.thaleia.domain.removeDayFromCycles
 import java.time.LocalDate
 
@@ -123,6 +126,39 @@ class CycleRepository(
 
     suspend fun deleteDayLog(date: LocalDate) =
         dayLogDao.deleteByDate(date)
+
+    suspend fun exportData(exportDate: String): ThaleiaExport =
+        database.withTransaction {
+            ThaleiaExport(
+                exportDate = exportDate,
+                periods = cycleDao.getCyclesOrderedByStartDate().map { it.toDomain() },
+                dayLogs = dayLogDao.getAll().map { it.toDomain() },
+            )
+        }
+
+    suspend fun importData(export: ThaleiaExport, mode: ImportMode) {
+        database.withTransaction {
+            val existingPeriods = cycleDao.getCyclesOrderedByStartDate().map { it.toDomain() }
+            val existingDayLogs = dayLogDao.getAll().map { it.toDomain() }
+            val plan = planDataImport(
+                existingPeriods = existingPeriods,
+                existingDayLogs = existingDayLogs,
+                export = export,
+                mode = mode,
+            )
+            cycleDao.deleteAll()
+            dayLogDao.deleteAll()
+            plan.periods.forEach { cycleDao.insert(it.toEntity()) }
+            plan.dayLogs.forEach { dayLogDao.save(it.toEntity()) }
+        }
+    }
+
+    suspend fun deleteAllData() {
+        database.withTransaction {
+            cycleDao.deleteAll()
+            dayLogDao.deleteAll()
+        }
+    }
 
     private fun requireValidRange(cycle: Cycle) {
         val endDate = cycle.endDate

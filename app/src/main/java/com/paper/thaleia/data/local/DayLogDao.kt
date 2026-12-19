@@ -22,4 +22,10 @@ interface DayLogDao {
 
     @Query("SELECT date FROM day_logs")
     suspend fun getDates(): List<LocalDate>
+
+    @Query("SELECT * FROM day_logs ORDER BY date ASC")
+    suspend fun getAll(): List<DayLogEntity>
+
+    @Query("DELETE FROM day_logs")
+    suspend fun deleteAll()
 }
