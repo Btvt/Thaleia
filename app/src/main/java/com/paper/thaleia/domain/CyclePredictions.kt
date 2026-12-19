@@ -8,17 +8,26 @@ const val MIN_CYCLE_LENGTH_DAYS = 15
 const val MAX_CYCLE_LENGTH_DAYS = 60
 const val MAX_CYCLES_USED = 6
 
-fun averageCycleLength(cycles: List<Cycle>): Int? {
+fun recentCycleLengths(cycles: List<Cycle>): List<Int> {
     val starts = cycles.map { it.startDate }.distinct().sorted()
-    if (starts.size < 2) return null
+    if (starts.size < 2) return emptyList()
 
-    val lengths = starts
+    return starts
         .zipWithNext { earlier, later -> ChronoUnit.DAYS.between(earlier, later).toInt() }
         .filter { it in MIN_CYCLE_LENGTH_DAYS..MAX_CYCLE_LENGTH_DAYS }
         .takeLast(MAX_CYCLES_USED)
+}
 
+fun averageCycleLength(cycles: List<Cycle>): Int? {
+    val lengths = recentCycleLengths(cycles)
     if (lengths.isEmpty()) return null
     return roundHalfUp(lengths.average())
+}
+
+fun currentCycleDay(cycles: List<Cycle>, today: LocalDate): Int? {
+    val latestStart = cycles.map { it.startDate }.maxOrNull() ?: return null
+    if (latestStart.isAfter(today)) return null
+    return (ChronoUnit.DAYS.between(latestStart, today) + 1).toInt()
 }
 
 fun estimateNextStart(cycles: List<Cycle>): LocalDate? {

@@ -1,0 +1,74 @@
+package com.paper.thaleia.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.domain.Cycle
+import com.paper.thaleia.domain.currentCycleDay
+import com.paper.thaleia.domain.recentCycleLengths
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+data class HomeUiState(
+    val isLoading: Boolean = true,
+    val hasCycles: Boolean = false,
+    val estimateDate: LocalDate? = null,
+    val averageCycleLengthDays: Int? = null,
+    val cyclesInAverage: Int = 0,
+    val cycleDay: Int? = null,
+    val hasError: Boolean = false,
+)
+
+fun homeUiState(
+    cycles: List<Cycle>,
+    estimateDate: LocalDate?,
+    averageCycleLengthDays: Int?,
+    today: LocalDate,
+): HomeUiState = HomeUiState(
+    isLoading = false,
+    hasCycles = cycles.isNotEmpty(),
+    estimateDate = estimateDate,
+    averageCycleLengthDays = averageCycleLengthDays,
+    cyclesInAverage = recentCycleLengths(cycles).size,
+    cycleDay = currentCycleDay(cycles, today),
+)
+
+class HomeViewModel(private val repository: CycleRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    fun refresh() {
+        _uiState.update { it.copy(hasError = false) }
+        viewModelScope.launch {
+            try {
+                val cycles = repository.getCycles()
+                val estimate = repository.getEstimatedNextStart()
+                val average = repository.getAverageCycleLength()
+                _uiState.value = homeUiState(
+                    cycles = cycles,
+                    estimateDate = estimate,
+                    averageCycleLengthDays = average,
+                    today = LocalDate.now(),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = HomeUiState(isLoading = false, hasError = true)
+            }
+        }
+    }
+
+    companion object {
+        fun factory(repository: CycleRepository): ViewModelProvider.Factory = viewModelFactory {
+            initializer { HomeViewModel(repository) }
+        }
+    }
+}

@@ -1,3 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Thaleia</string>
+
+    <string name="home_title">Cycle summary</string>
+    <string name="home_loading">Loading…</string>
+    <string name="home_error">Could not load your data. Please try again.</string>
+    <string name="home_retry">Retry</string>
+    <string name="home_empty_title">No periods logged yet</string>
+    <string name="home_empty_body">Log your first period to start tracking your cycle.</string>
+    <string name="home_log_period">Log period</string>
+    <string name="home_cycle_day">Cycle day: %1$d</string>
+    <string name="home_estimate_title">Next period estimate</string>
+    <string name="home_estimate_disclaimer">Estimate only — not contraception</string>
+    <string name="home_estimate_unavailable">Log at least two periods to see an estimate.</string>
+
+    <plurals name="home_estimate_basis">
+        <item quantity="one">Based on %1$d cycle, average %2$d days.</item>
+        <item quantity="other">Based on %1$d cycles, average %2$d days.</item>
+    </plurals>
+
+    <string name="log_period_title">Log period</string>
+    <string name="log_period_start_label">Start date</string>
+    <string name="log_period_end_label">End date (optional)</string>
+    <string name="log_period_end_none">No end date</string>
+    <string name="log_period_change_start">Change start date</string>
+    <string name="log_period_choose_end">Choose end date</string>
+    <string name="log_period_change_end">Change end date</string>
+    <string name="log_period_clear_end">Clear end date</string>
+    <string name="log_period_save">Save period</string>
+    <string name="log_period_saving">Saving…</string>
+    <string name="log_period_error_end_before_start">End date cannot be before the start date.</string>
+    <string name="log_period_error_save">Could not save. Please try again.</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
 </resources>

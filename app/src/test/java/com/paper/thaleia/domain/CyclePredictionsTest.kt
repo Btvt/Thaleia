@@ -163,4 +163,45 @@ class CyclePredictionsTest {
     fun `average period duration returns null for no data`() {
         assertNull(averagePeriodDuration(emptyList()))
     }
+
+    @Test
+    fun `recent cycle lengths match average cycle length inputs`() {
+        val cycles = startsFrom(listOf(10, 20, 90, 30))
+        assertEquals(listOf(20, 30), recentCycleLengths(cycles))
+    }
+
+    @Test
+    fun `current cycle day is one on the start date`() {
+        val cycles = listOf(Cycle(date(2025, 1, 1)))
+        assertEquals(1, currentCycleDay(cycles, date(2025, 1, 1)))
+    }
+
+    @Test
+    fun `current cycle day counts days since latest start`() {
+        val cycles = listOf(
+            Cycle(date(2025, 1, 1)),
+            Cycle(date(2025, 1, 29)),
+        )
+        assertEquals(6, currentCycleDay(cycles, date(2025, 2, 3)))
+    }
+
+    @Test
+    fun `current cycle day handles unsorted input`() {
+        val cycles = listOf(
+            Cycle(date(2025, 1, 29)),
+            Cycle(date(2025, 1, 1)),
+        )
+        assertEquals(6, currentCycleDay(cycles, date(2025, 2, 3)))
+    }
+
+    @Test
+    fun `current cycle day returns null for no data`() {
+        assertNull(currentCycleDay(emptyList(), date(2025, 2, 3)))
+    }
+
+    @Test
+    fun `current cycle day returns null when latest start is in the future`() {
+        val cycles = listOf(Cycle(date(2025, 2, 10)))
+        assertNull(currentCycleDay(cycles, date(2025, 2, 3)))
+    }
 }

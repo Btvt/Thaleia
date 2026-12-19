@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Thaleia</string>
+
+    <string name="home_title">Résumé du cycle</string>
+    <string name="home_loading">Chargement…</string>
+    <string name="home_error">Impossible de charger vos données. Veuillez réessayer.</string>
+    <string name="home_retry">Réessayer</string>
+    <string name="home_empty_title">Aucune période enregistrée</string>
+    <string name="home_empty_body">Enregistrez votre première période pour commencer à suivre votre cycle.</string>
+    <string name="home_log_period">Enregistrer une période</string>
+    <string name="home_cycle_day">Jour du cycle : %1$d</string>
+    <string name="home_estimate_title">Estimation de la prochaine période</string>
+    <string name="home_estimate_disclaimer">Estimation uniquement — ne remplace pas une contraception</string>
+    <string name="home_estimate_unavailable">Enregistrez au moins deux périodes pour voir une estimation.</string>
+
+    <plurals name="home_estimate_basis">
+        <item quantity="one">D\'après %1$d cycle, moyenne de %2$d jours.</item>
+        <item quantity="other">D\'après %1$d cycles, moyenne de %2$d jours.</item>
+    </plurals>
+
+    <string name="log_period_title">Enregistrer une période</string>
+    <string name="log_period_start_label">Date de début</string>
+    <string name="log_period_end_label">Date de fin (facultative)</string>
+    <string name="log_period_end_none">Aucune date de fin</string>
+    <string name="log_period_change_start">Modifier la date de début</string>
+    <string name="log_period_choose_end">Choisir une date de fin</string>
+    <string name="log_period_change_end">Modifier la date de fin</string>
+    <string name="log_period_clear_end">Effacer la date de fin</string>
+    <string name="log_period_save">Enregistrer la période</string>
+    <string name="log_period_saving">Enregistrement…</string>
+    <string name="log_period_error_end_before_start">La date de fin ne peut pas être antérieure à la date de début.</string>
+    <string name="log_period_error_save">Impossible d\'enregistrer. Veuillez réessayer.</string>
+
+    <string name="action_back">Retour</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_ok">OK</string>
+</resources>
