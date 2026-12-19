@@ -8,10 +8,14 @@ import com.paper.thaleia.data.local.toEntity
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleRecord
 import com.paper.thaleia.domain.DayLog
+import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
+import com.paper.thaleia.domain.daysRemovedFromPeriods
 import com.paper.thaleia.domain.estimateNextStart
+import com.paper.thaleia.domain.isEmpty
 import com.paper.thaleia.domain.mergeCycle
+import com.paper.thaleia.domain.normalized
 import com.paper.thaleia.domain.removeDayFromCycles
 import java.time.LocalDate
 
@@ -42,11 +46,18 @@ class CycleRepository(
     suspend fun updateCycle(id: Long, cycle: Cycle) {
         requireValidRange(cycle)
         database.withTransaction {
-            cycleDao.getById(id) ?: throw IllegalArgumentException("Period not found")
-            val others = cycleDao.getCyclesOrderedByStartDate().filter { it.id != id }
-            val result = mergeCycle(cycle, others.map { it.toDomain() })
+            val existing = cycleDao.getCyclesOrderedByStartDate()
+            if (existing.none { it.id == id }) {
+                throw IllegalArgumentException("Period not found")
+            }
+            val previous = existing.map { it.toDomain() }
+            val others = existing.filter { it.id != id }
+            val otherCycles = others.map { it.toDomain() }
+            val result = mergeCycle(cycle, otherCycles)
             deleteAbsorbed(others, result.absorbed)
             cycleDao.update(result.merged.toEntity(id = id))
+            val current = otherCycles - result.absorbed.toSet() + result.merged
+            clearFlowOnRemovedDays(previous, current)
         }
     }
 
@@ -62,6 +73,7 @@ class CycleRepository(
                 .filter { it.toDomain() in removedSet }
                 .forEach { cycleDao.deleteById(it.id) }
             result.addedPeriods.forEach { cycleDao.insert(it.toEntity()) }
+            clearFlowOnRemovedDays(previous, result.remainingPeriods)
             previous
         }
 
@@ -69,8 +81,11 @@ class CycleRepository(
         database.withTransaction {
             val existing = cycleDao.getCyclesOrderedByStartDate()
             if (existing.none { it.id == id }) return@withTransaction null
+            val previous = existing.map { it.toDomain() }
             cycleDao.deleteById(id)
-            existing.map { it.toDomain() }
+            val current = existing.filter { it.id != id }.map { it.toDomain() }
+            clearFlowOnRemovedDays(previous, current)
+            previous
         }
 
     suspend fun restoreCycles(cycles: List<Cycle>) {
@@ -92,8 +107,19 @@ class CycleRepository(
     suspend fun getDayLog(date: LocalDate): DayLog? =
         dayLogDao.getDayLog(date)?.toDomain()
 
-    suspend fun saveDayLog(dayLog: DayLog) =
-        dayLogDao.save(dayLog.toEntity())
+    suspend fun getDayLogDates(): Set<LocalDate> =
+        dayLogDao.getDates().toSet()
+
+    suspend fun saveDayLog(dayLog: DayLog) {
+        val normalized = dayLog.normalized()
+        database.withTransaction {
+            if (normalized.isEmpty()) {
+                dayLogDao.deleteByDate(normalized.date)
+            } else {
+                dayLogDao.save(normalized.toEntity())
+            }
+        }
+    }
 
     suspend fun deleteDayLog(date: LocalDate) =
         dayLogDao.deleteByDate(date)
@@ -111,5 +137,18 @@ class CycleRepository(
         existing
             .filter { it.toDomain() in absorbedSet }
             .forEach { cycleDao.deleteById(it.id) }
+    }
+
+    private suspend fun clearFlowOnRemovedDays(previous: List<Cycle>, current: List<Cycle>) {
+        daysRemovedFromPeriods(previous, current).forEach { day ->
+            val existing = dayLogDao.getDayLog(day)?.toDomain() ?: return@forEach
+            if (existing.flow == FlowLevel.NONE) return@forEach
+            val cleared = existing.copy(flow = FlowLevel.NONE)
+            if (cleared.isEmpty()) {
+                dayLogDao.deleteByDate(day)
+            } else {
+                dayLogDao.save(cleared.toEntity())
+            }
+        }
     }
 }

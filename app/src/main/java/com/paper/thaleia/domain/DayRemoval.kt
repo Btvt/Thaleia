@@ -51,5 +51,18 @@ fun Cycle.containsDay(day: LocalDate): Boolean {
     return !day.isBefore(startDate) && !day.isAfter(end)
 }
 
+fun daysRemovedFromPeriods(previous: List<Cycle>, current: List<Cycle>): Set<LocalDate> {
+    val previousDays = previous.flatMapTo(mutableSetOf()) { it.inclusiveDays() }
+    val currentDays = current.flatMapTo(mutableSetOf()) { it.inclusiveDays() }
+    return previousDays - currentDays
+}
+
+private fun Cycle.inclusiveDays(): List<LocalDate> {
+    val end = effectiveEnd()
+    return generateSequence(startDate) { day ->
+        if (day < end) day.plusDays(1) else null
+    }.toList()
+}
+
 private fun Cycle.effectiveEnd(): LocalDate =
     endDate?.takeIf { !it.isBefore(startDate) } ?: startDate

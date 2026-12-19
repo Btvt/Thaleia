@@ -30,7 +30,7 @@ enum class CalendarMessage {
 }
 
 sealed interface CalendarDialog {
-    data class Actions(val date: LocalDate, val record: CycleRecord) : CalendarDialog
+    data class Actions(val date: LocalDate, val record: CycleRecord?) : CalendarDialog
     data class ConfirmRemoveDay(val date: LocalDate) : CalendarDialog
     data class ConfirmDeletePeriod(val record: CycleRecord) : CalendarDialog
 }
@@ -40,6 +40,7 @@ data class CalendarUiState(
     val today: LocalDate = LocalDate.now(),
     val loggedDays: Set<LocalDate> = emptySet(),
     val predictedDays: Set<LocalDate> = emptySet(),
+    val daysWithLogs: Set<LocalDate> = emptySet(),
     val periods: List<CycleRecord> = emptyList(),
     val dialog: CalendarDialog? = null,
     val message: CalendarMessage? = null,
@@ -52,6 +53,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
 
     private var records: List<CycleRecord> = emptyList()
+    private var daysWithLogs: Set<LocalDate> = emptySet()
     private var estimatedNextStart: LocalDate? = null
     private var averagePeriodDurationDays: Int? = null
     private var actionInProgress = false
@@ -61,7 +63,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         _uiState.update { it.copy(hasError = false) }
         viewModelScope.launch {
             try {
-                applyRecords(repository.getCycleRecords(), today = LocalDate.now())
+                reloadData(today = LocalDate.now())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -80,8 +82,8 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         updateMarks()
     }
 
-    fun onLoggedDaySelected(date: LocalDate) {
-        val record = records.firstOrNull { it.cycle.containsDay(date) } ?: return
+    fun onDaySelected(date: LocalDate) {
+        val record = records.firstOrNull { it.cycle.containsDay(date) }
         _uiState.update { it.copy(dialog = CalendarDialog.Actions(date, record)) }
     }
 
@@ -105,7 +107,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 val snapshot = repository.removeDayFromPeriod(date)
-                applyRecords(repository.getCycleRecords())
+                reloadData()
                 if (snapshot == null) {
                     _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
                 } else {
@@ -130,7 +132,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 val snapshot = repository.deleteCycle(record.id)
-                applyRecords(repository.getCycleRecords())
+                reloadData()
                 if (snapshot == null) {
                     _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
                 } else {
@@ -155,7 +157,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 repository.restoreCycles(snapshot)
-                applyRecords(repository.getCycleRecords())
+                reloadData()
                 _uiState.update { it.copy(message = CalendarMessage.UNDO_DONE) }
             } catch (e: CancellationException) {
                 throw e
@@ -180,11 +182,11 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         pendingUndoSnapshot = null
     }
 
-    private fun applyRecords(
-        records: List<CycleRecord>,
-        today: LocalDate = _uiState.value.today,
-    ) {
+    private suspend fun reloadData(today: LocalDate = _uiState.value.today) {
+        val records = repository.getCycleRecords()
+        val daysWithLogs = repository.getDayLogDates()
         this.records = records
+        this.daysWithLogs = daysWithLogs
         val cycles = records.map { it.cycle }
         estimatedNextStart = estimateNextStart(cycles)
         averagePeriodDurationDays = averagePeriodDuration(cycles)
@@ -203,6 +205,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         _uiState.value = current.copy(
             today = today,
             periods = records,
+            daysWithLogs = daysWithLogs,
             loggedDays = marks.loggedDays,
             predictedDays = marks.predictedDays,
             isLoading = false,

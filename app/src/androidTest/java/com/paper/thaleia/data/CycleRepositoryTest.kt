@@ -8,6 +8,8 @@ import com.paper.thaleia.data.local.CycleEntity
 import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.DayLog
+import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.Symptom
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -204,13 +206,117 @@ class CycleRepositoryTest {
     @Test
     fun dayLogRoundTripsThroughRepository() = runBlocking {
         val date = LocalDate.of(2025, 3, 14)
-        repository.saveDayLog(DayLog(date, setOf("cramps"), "fake note"))
+        repository.saveDayLog(
+            DayLog(
+                date = date,
+                symptoms = setOf(Symptom.CRAMPS, Symptom.MOOD_CHANGES),
+                flow = FlowLevel.LIGHT,
+                note = "fake note",
+            ),
+        )
 
         val stored = repository.getDayLog(date)!!
-        assertEquals(setOf("cramps"), stored.symptoms)
+        assertEquals(setOf(Symptom.CRAMPS, Symptom.MOOD_CHANGES), stored.symptoms)
+        assertEquals(FlowLevel.LIGHT, stored.flow)
         assertEquals("fake note", stored.note)
+        assertEquals(setOf(date), repository.getDayLogDates())
 
         repository.deleteDayLog(date)
         assertNull(repository.getDayLog(date))
+        assertTrue(repository.getDayLogDates().isEmpty())
+    }
+
+    @Test
+    fun savingUpdatedDayLogReplacesExistingValues() = runBlocking {
+        val date = LocalDate.of(2025, 3, 14)
+        repository.saveDayLog(
+            DayLog(date = date, symptoms = setOf(Symptom.CRAMPS), note = "first fake note"),
+        )
+        repository.saveDayLog(
+            DayLog(
+                date = date,
+                symptoms = setOf(Symptom.NAUSEA),
+                flow = FlowLevel.HEAVY,
+                note = "second fake note",
+            ),
+        )
+
+        val stored = repository.getDayLog(date)!!
+        assertEquals(setOf(Symptom.NAUSEA), stored.symptoms)
+        assertEquals(FlowLevel.HEAVY, stored.flow)
+        assertEquals("second fake note", stored.note)
+    }
+
+    @Test
+    fun savingEmptyDayLogDeletesExistingLog() = runBlocking {
+        val date = LocalDate.of(2025, 3, 14)
+        repository.saveDayLog(DayLog(date = date, note = "fake note"))
+        assertEquals(setOf(date), repository.getDayLogDates())
+
+        repository.saveDayLog(DayLog(date = date, note = "   "))
+
+        assertNull(repository.getDayLog(date))
+        assertTrue(repository.getDayLogDates().isEmpty())
+    }
+
+    @Test
+    fun removingDayFromPeriodClearsFlowButKeepsSymptomsAndNote() = runBlocking {
+        val day = LocalDate.of(2025, 12, 3)
+        repository.addCycle(
+            Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 5)),
+        )
+        repository.saveDayLog(
+            DayLog(
+                date = day,
+                symptoms = setOf(Symptom.BLOATING),
+                flow = FlowLevel.MEDIUM,
+                note = "fake note",
+            ),
+        )
+
+        repository.removeDayFromPeriod(day)
+
+        val stored = repository.getDayLog(day)!!
+        assertEquals(setOf(Symptom.BLOATING), stored.symptoms)
+        assertEquals(FlowLevel.NONE, stored.flow)
+        assertEquals("fake note", stored.note)
+        assertEquals(setOf(day), repository.getDayLogDates())
+    }
+
+    @Test
+    fun removingFlowOnlyDayFromPeriodDeletesEmptyLog() = runBlocking {
+        val day = LocalDate.of(2025, 12, 3)
+        repository.addCycle(
+            Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 5)),
+        )
+        repository.saveDayLog(DayLog(date = day, flow = FlowLevel.MEDIUM))
+
+        repository.removeDayFromPeriod(day)
+
+        assertNull(repository.getDayLog(day))
+        assertTrue(repository.getDayLogDates().isEmpty())
+    }
+
+    @Test
+    fun deletingPeriodClearsFlowButKeepsDayDetails() = runBlocking {
+        val day = LocalDate.of(2025, 12, 3)
+        val id = repository.addCycle(
+            Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 5)),
+        )
+        repository.saveDayLog(
+            DayLog(
+                date = day,
+                symptoms = setOf(Symptom.HEADACHE),
+                flow = FlowLevel.LIGHT,
+                note = "fake note",
+            ),
+        )
+
+        repository.deleteCycle(id)
+
+        val stored = repository.getDayLog(day)!!
+        assertEquals(setOf(Symptom.HEADACHE), stored.symptoms)
+        assertEquals(FlowLevel.NONE, stored.flow)
+        assertEquals("fake note", stored.note)
     }
 }

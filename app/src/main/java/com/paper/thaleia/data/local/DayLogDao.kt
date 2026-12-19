@@ -19,4 +19,7 @@ interface DayLogDao {
 
     @Query("DELETE FROM day_logs WHERE date = :date")
     suspend fun deleteByDate(date: LocalDate)
+
+    @Query("SELECT date FROM day_logs")
+    suspend fun getDates(): List<LocalDate>
 }

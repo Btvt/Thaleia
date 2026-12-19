@@ -11,6 +11,8 @@ import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.domain.CycleRecord
 import com.paper.thaleia.ui.calendar.CalendarRoute
 import com.paper.thaleia.ui.calendar.CalendarViewModel
+import com.paper.thaleia.ui.daylog.DayLogRoute
+import com.paper.thaleia.ui.daylog.DayLogViewModel
 import com.paper.thaleia.ui.home.HomeRoute
 import com.paper.thaleia.ui.home.HomeViewModel
 import com.paper.thaleia.ui.logperiod.LogPeriodRoute
@@ -20,6 +22,9 @@ import java.time.LocalDate
 private object Routes {
     const val HOME = "home"
     const val CALENDAR = "calendar"
+    const val DAY_LOG = "day_log"
+    const val DAY_LOG_DATE_ARG = "date"
+    const val DAY_LOG_ROUTE = "$DAY_LOG/{$DAY_LOG_DATE_ARG}"
     const val LOG_PERIOD = "log_period"
     const val LOG_PERIOD_DATE_ARG = "date"
     const val LOG_PERIOD_ID_ARG = "cycleId"
@@ -33,6 +38,8 @@ private object Routes {
 
     fun logPeriod(date: LocalDate? = null): String =
         if (date == null) LOG_PERIOD else "$LOG_PERIOD?$LOG_PERIOD_DATE_ARG=$date"
+
+    fun dayLog(date: LocalDate): String = "$DAY_LOG/$date"
 
     fun editPeriod(record: CycleRecord): String {
         val end = record.cycle.endDate?.let { "&$LOG_PERIOD_END_ARG=$it" }.orEmpty()
@@ -65,6 +72,28 @@ fun ThaleiaApp(repository: CycleRepository) {
                 onBack = { navController.popBackStack() },
                 onLogPeriod = { date -> navController.navigate(Routes.logPeriod(date)) },
                 onEditPeriod = { record -> navController.navigate(Routes.editPeriod(record)) },
+                onAddDetails = { date -> navController.navigate(Routes.dayLog(date)) },
+            )
+        }
+
+        composable(
+            route = Routes.DAY_LOG_ROUTE,
+            arguments = listOf(
+                navArgument(Routes.DAY_LOG_DATE_ARG) {
+                    type = NavType.StringType
+                },
+            ),
+        ) { backStackEntry ->
+            val date = LocalDate.parse(
+                requireNotNull(backStackEntry.arguments?.getString(Routes.DAY_LOG_DATE_ARG)),
+            )
+            val viewModel: DayLogViewModel = viewModel(
+                factory = DayLogViewModel.factory(repository, date),
+            )
+            DayLogRoute(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() },
             )
         }
 

@@ -97,6 +97,20 @@ class DayRemovalTest {
     }
 
     @Test
+    fun `days removed from periods reports only newly uncovered days`() {
+        val previous = listOf(Cycle(date(12, 11), date(12, 15)))
+        val current = listOf(
+            Cycle(date(12, 11), date(12, 12)),
+            Cycle(date(12, 14), date(12, 15)),
+        )
+
+        assertEquals(
+            setOf(date(12, 13)),
+            daysRemovedFromPeriods(previous, current),
+        )
+    }
+
+    @Test
     fun `other periods remain and the result stays sorted`() {
         val target = Cycle(date(12, 11), date(12, 15))
         val later = Cycle(date(12, 20), date(12, 22))

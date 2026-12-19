@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +62,7 @@ fun CalendarRoute(
     onBack: () -> Unit,
     onLogPeriod: (LocalDate) -> Unit,
     onEditPeriod: (CycleRecord) -> Unit,
+    onAddDetails: (LocalDate) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -73,10 +75,11 @@ fun CalendarRoute(
         onPreviousMonth = viewModel::showPreviousMonth,
         onNextMonth = viewModel::showNextMonth,
         onRetry = viewModel::refresh,
-        onUnloggedDaySelected = onLogPeriod,
-        onLoggedDaySelected = viewModel::onLoggedDaySelected,
+        onDaySelected = viewModel::onDaySelected,
         onDismissDialog = viewModel::dismissDialog,
+        onLogPeriod = onLogPeriod,
         onEditPeriod = onEditPeriod,
+        onAddDetails = onAddDetails,
         onRemoveDayRequested = viewModel::onRemoveDayRequested,
         onDeletePeriodRequested = viewModel::onDeletePeriodRequested,
         onConfirmRemoveDay = viewModel::confirmRemoveDay,
@@ -94,10 +97,11 @@ fun CalendarScreen(
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onRetry: () -> Unit,
-    onUnloggedDaySelected: (LocalDate) -> Unit,
-    onLoggedDaySelected: (LocalDate) -> Unit,
+    onDaySelected: (LocalDate) -> Unit,
     onDismissDialog: () -> Unit,
+    onLogPeriod: (LocalDate) -> Unit,
     onEditPeriod: (CycleRecord) -> Unit,
+    onAddDetails: (LocalDate) -> Unit,
     onRemoveDayRequested: (LocalDate) -> Unit,
     onDeletePeriodRequested: (CycleRecord) -> Unit,
     onConfirmRemoveDay: () -> Unit,
@@ -193,13 +197,7 @@ fun CalendarScreen(
                     uiState = uiState,
                     onPreviousMonth = onPreviousMonth,
                     onNextMonth = onNextMonth,
-                    onDaySelected = { date ->
-                        if (date in uiState.loggedDays) {
-                            onLoggedDaySelected(date)
-                        } else {
-                            onUnloggedDaySelected(date)
-                        }
-                    },
+                    onDaySelected = onDaySelected,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
@@ -211,9 +209,17 @@ fun CalendarScreen(
     CalendarDialogs(
         dialog = uiState.dialog,
         onDismiss = onDismissDialog,
+        onLogPeriod = { date ->
+            onDismissDialog()
+            onLogPeriod(date)
+        },
         onEditPeriod = { record ->
             onDismissDialog()
             onEditPeriod(record)
+        },
+        onAddDetails = { date ->
+            onDismissDialog()
+            onAddDetails(date)
         },
         onRemoveDayRequested = onRemoveDayRequested,
         onDeletePeriodRequested = onDeletePeriodRequested,
@@ -226,7 +232,9 @@ fun CalendarScreen(
 private fun CalendarDialogs(
     dialog: CalendarDialog?,
     onDismiss: () -> Unit,
+    onLogPeriod: (LocalDate) -> Unit,
     onEditPeriod: (CycleRecord) -> Unit,
+    onAddDetails: (LocalDate) -> Unit,
     onRemoveDayRequested: (LocalDate) -> Unit,
     onDeletePeriodRequested: (CycleRecord) -> Unit,
     onConfirmRemoveDay: () -> Unit,
@@ -235,9 +243,20 @@ private fun CalendarDialogs(
     when (dialog) {
         null -> Unit
         is CalendarDialog.Actions -> {
+            val record = dialog.record
             AlertDialog(
                 onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.calendar_day_actions_title)) },
+                title = {
+                    Text(
+                        stringResource(
+                            if (record == null) {
+                                R.string.calendar_day_actions_title_any
+                            } else {
+                                R.string.calendar_day_actions_title
+                            },
+                        ),
+                    )
+                },
                 text = {
                     Text(
                         stringResource(
@@ -248,17 +267,28 @@ private fun CalendarDialogs(
                 },
                 confirmButton = {
                     Column(horizontalAlignment = Alignment.End) {
-                        TextButton(onClick = { onEditPeriod(dialog.record) }) {
-                            Text(stringResource(R.string.calendar_action_edit_period))
+                        if (record == null) {
+                            TextButton(onClick = { onLogPeriod(dialog.date) }) {
+                                Text(stringResource(R.string.calendar_action_log_period))
+                            }
+                        } else {
+                            TextButton(onClick = { onEditPeriod(record) }) {
+                                Text(stringResource(R.string.calendar_action_edit_period))
+                            }
                         }
-                        TextButton(onClick = { onRemoveDayRequested(dialog.date) }) {
-                            Text(stringResource(R.string.calendar_action_remove_day))
+                        TextButton(onClick = { onAddDetails(dialog.date) }) {
+                            Text(stringResource(R.string.calendar_action_add_details))
                         }
-                        TextButton(onClick = { onDeletePeriodRequested(dialog.record) }) {
-                            Text(
-                                text = stringResource(R.string.calendar_action_delete_period),
-                                color = MaterialTheme.colorScheme.error,
-                            )
+                        if (record != null) {
+                            TextButton(onClick = { onRemoveDayRequested(dialog.date) }) {
+                                Text(stringResource(R.string.calendar_action_remove_day))
+                            }
+                            TextButton(onClick = { onDeletePeriodRequested(record) }) {
+                                Text(
+                                    text = stringResource(R.string.calendar_action_delete_period),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
                         }
                     }
                 },
@@ -341,7 +371,7 @@ private fun CalendarContent(
     onDaySelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val monthLabel = uiState.month.formatMonthYear(locale)
     val weekdays = DayOfWeek.MONDAY.value.let { first ->
         (0..6).map { offset ->
@@ -395,6 +425,7 @@ private fun CalendarContent(
                                 isToday = date == uiState.today,
                                 isLogged = date in uiState.loggedDays,
                                 isPredicted = date in uiState.predictedDays,
+                                hasDetails = date in uiState.daysWithLogs,
                                 onClick = { onDaySelected(date) },
                             )
                         } else {
@@ -409,7 +440,11 @@ private fun CalendarContent(
             }
         }
 
-        CalendarLegend(hasAnyMarks = uiState.loggedDays.isNotEmpty() || uiState.predictedDays.isNotEmpty())
+        CalendarLegend(
+            hasAnyMarks = uiState.loggedDays.isNotEmpty() ||
+                uiState.predictedDays.isNotEmpty() ||
+                uiState.daysWithLogs.isNotEmpty(),
+        )
     }
 }
 
@@ -419,9 +454,10 @@ private fun DayCell(
     isToday: Boolean,
     isLogged: Boolean,
     isPredicted: Boolean,
+    hasDetails: Boolean,
     onClick: () -> Unit,
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val shape = RoundedCornerShape(8.dp)
     val background = when {
         isLogged -> MaterialTheme.colorScheme.primaryContainer
@@ -436,8 +472,14 @@ private fun DayCell(
     val todayLabel = if (isToday) stringResource(R.string.calendar_day_today) else null
     val loggedLabel = if (isLogged) stringResource(R.string.calendar_day_logged) else null
     val predictedLabel = if (isPredicted) stringResource(R.string.calendar_day_predicted) else null
-    val description = listOfNotNull(dateLabel, todayLabel, loggedLabel, predictedLabel)
-        .joinToString(", ")
+    val detailsLabel = if (hasDetails) stringResource(R.string.calendar_day_has_details) else null
+    val description = listOfNotNull(
+        dateLabel,
+        todayLabel,
+        loggedLabel,
+        predictedLabel,
+        detailsLabel,
+    ).joinToString(", ")
 
     Box(
         modifier = Modifier
@@ -458,16 +500,25 @@ private fun DayCell(
                 fontWeight = if (isToday || isLogged) FontWeight.Bold else FontWeight.Normal,
                 textDecoration = if (isToday) TextDecoration.Underline else null,
             )
-            val marker = when {
-                isLogged -> stringResource(R.string.calendar_marker_logged)
-                isPredicted -> stringResource(R.string.calendar_marker_predicted)
-                else -> null
-            }
-            if (marker != null) {
-                Text(
-                    text = marker,
-                    style = MaterialTheme.typography.labelSmall,
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (isLogged) {
+                    Text(
+                        text = stringResource(R.string.calendar_marker_logged),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                if (isPredicted) {
+                    Text(
+                        text = stringResource(R.string.calendar_marker_predicted),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                if (hasDetails) {
+                    Text(
+                        text = stringResource(R.string.calendar_marker_details),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
             }
         }
     }
@@ -488,6 +539,10 @@ private fun CalendarLegend(hasAnyMarks: Boolean) {
         LegendRow(
             marker = stringResource(R.string.calendar_marker_predicted),
             label = stringResource(R.string.calendar_legend_predicted),
+        )
+        LegendRow(
+            marker = stringResource(R.string.calendar_marker_details),
+            label = stringResource(R.string.calendar_legend_details),
         )
         if (!hasAnyMarks) {
             Text(
