@@ -6,11 +6,13 @@ import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.data.local.toDomain
 import com.paper.thaleia.data.local.toEntity
 import com.paper.thaleia.domain.Cycle
+import com.paper.thaleia.domain.CycleRecord
 import com.paper.thaleia.domain.DayLog
 import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.estimateNextStart
 import com.paper.thaleia.domain.mergeCycle
+import com.paper.thaleia.domain.removeDayFromCycles
 import java.time.LocalDate
 
 class CycleRepository(
@@ -19,8 +21,13 @@ class CycleRepository(
     private val cycleDao = database.cycleDao()
     private val dayLogDao = database.dayLogDao()
 
+    suspend fun getCycleRecords(): List<CycleRecord> =
+        cycleDao.getCyclesOrderedByStartDate().map { entity ->
+            CycleRecord(id = entity.id, cycle = entity.toDomain())
+        }
+
     suspend fun getCycles(): List<Cycle> =
-        cycleDao.getCyclesOrderedByStartDate().map { it.toDomain() }
+        getCycleRecords().map { it.cycle }
 
     suspend fun addCycle(cycle: Cycle): Long {
         requireValidRange(cycle)
@@ -43,8 +50,35 @@ class CycleRepository(
         }
     }
 
-    suspend fun deleteCycle(id: Long) =
-        cycleDao.deleteById(id)
+    suspend fun removeDayFromPeriod(day: LocalDate): List<Cycle>? =
+        database.withTransaction {
+            val existing = cycleDao.getCyclesOrderedByStartDate()
+            val previous = existing.map { it.toDomain() }
+            val result = removeDayFromCycles(previous, day)
+            if (result.removedPeriods.isEmpty()) return@withTransaction null
+
+            val removedSet = result.removedPeriods.toSet()
+            existing
+                .filter { it.toDomain() in removedSet }
+                .forEach { cycleDao.deleteById(it.id) }
+            result.addedPeriods.forEach { cycleDao.insert(it.toEntity()) }
+            previous
+        }
+
+    suspend fun deleteCycle(id: Long): List<Cycle>? =
+        database.withTransaction {
+            val existing = cycleDao.getCyclesOrderedByStartDate()
+            if (existing.none { it.id == id }) return@withTransaction null
+            cycleDao.deleteById(id)
+            existing.map { it.toDomain() }
+        }
+
+    suspend fun restoreCycles(cycles: List<Cycle>) {
+        database.withTransaction {
+            cycleDao.deleteAll()
+            cycles.forEach { cycleDao.insert(it.toEntity()) }
+        }
+    }
 
     suspend fun getAverageCycleLength(): Int? =
         averageCycleLength(getCycles())

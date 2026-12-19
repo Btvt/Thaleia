@@ -21,6 +21,9 @@ interface CycleDao {
     @Query("DELETE FROM cycles WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("DELETE FROM cycles")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM cycles ORDER BY startDate ASC")
     suspend fun getCyclesOrderedByStartDate(): List<CycleEntity>
 

@@ -14,17 +14,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +44,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.CycleRecord
 import com.paper.thaleia.domain.monthGridDates
+import com.paper.thaleia.ui.formatForDisplay
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -50,17 +59,30 @@ import java.util.Locale
 fun CalendarRoute(
     viewModel: CalendarViewModel,
     onBack: () -> Unit,
-    onDaySelected: (LocalDate) -> Unit,
+    onLogPeriod: (LocalDate) -> Unit,
+    onEditPeriod: (CycleRecord) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
+    DisposableEffect(Unit) {
+        onDispose { viewModel.onScreenLeft() }
+    }
     CalendarScreen(
         uiState = uiState,
         onBack = onBack,
         onPreviousMonth = viewModel::showPreviousMonth,
         onNextMonth = viewModel::showNextMonth,
         onRetry = viewModel::refresh,
-        onDaySelected = onDaySelected,
+        onUnloggedDaySelected = onLogPeriod,
+        onLoggedDaySelected = viewModel::onLoggedDaySelected,
+        onDismissDialog = viewModel::dismissDialog,
+        onEditPeriod = onEditPeriod,
+        onRemoveDayRequested = viewModel::onRemoveDayRequested,
+        onDeletePeriodRequested = viewModel::onDeletePeriodRequested,
+        onConfirmRemoveDay = viewModel::confirmRemoveDay,
+        onConfirmDeletePeriod = viewModel::confirmDeletePeriod,
+        onUndo = viewModel::undoLastChange,
+        onMessageHandled = viewModel::onMessageHandled,
     )
 }
 
@@ -72,8 +94,51 @@ fun CalendarScreen(
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onRetry: () -> Unit,
-    onDaySelected: (LocalDate) -> Unit,
+    onUnloggedDaySelected: (LocalDate) -> Unit,
+    onLoggedDaySelected: (LocalDate) -> Unit,
+    onDismissDialog: () -> Unit,
+    onEditPeriod: (CycleRecord) -> Unit,
+    onRemoveDayRequested: (LocalDate) -> Unit,
+    onDeletePeriodRequested: (CycleRecord) -> Unit,
+    onConfirmRemoveDay: () -> Unit,
+    onConfirmDeletePeriod: () -> Unit,
+    onUndo: () -> Unit,
+    onMessageHandled: (CalendarMessage) -> Unit,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarMessage = uiState.message?.let { message ->
+        when (message) {
+            CalendarMessage.DAY_REMOVED -> stringResource(R.string.calendar_day_removed)
+            CalendarMessage.PERIOD_DELETED -> stringResource(R.string.calendar_period_deleted)
+            CalendarMessage.UNDO_DONE -> stringResource(R.string.calendar_undo_done)
+            CalendarMessage.UNDO_FAILED -> stringResource(R.string.calendar_undo_failed)
+            CalendarMessage.ACTION_FAILED -> stringResource(R.string.calendar_action_failed)
+        }
+    }
+    val snackbarActionLabel = when (uiState.message) {
+        CalendarMessage.DAY_REMOVED, CalendarMessage.PERIOD_DELETED ->
+            stringResource(R.string.action_undo)
+        else -> null
+    }
+
+    LaunchedEffect(uiState.message, snackbarMessage) {
+        val message = uiState.message ?: return@LaunchedEffect
+        val text = snackbarMessage ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = text,
+            actionLabel = snackbarActionLabel,
+            duration = if (snackbarActionLabel != null) {
+                SnackbarDuration.Long
+            } else {
+                SnackbarDuration.Short
+            },
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            onUndo()
+        }
+        onMessageHandled(message)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -85,6 +150,7 @@ fun CalendarScreen(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         when {
             uiState.isLoading -> {
@@ -127,12 +193,142 @@ fun CalendarScreen(
                     uiState = uiState,
                     onPreviousMonth = onPreviousMonth,
                     onNextMonth = onNextMonth,
-                    onDaySelected = onDaySelected,
+                    onDaySelected = { date ->
+                        if (date in uiState.loggedDays) {
+                            onLoggedDaySelected(date)
+                        } else {
+                            onUnloggedDaySelected(date)
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
                 )
             }
+        }
+    }
+
+    CalendarDialogs(
+        dialog = uiState.dialog,
+        onDismiss = onDismissDialog,
+        onEditPeriod = { record ->
+            onDismissDialog()
+            onEditPeriod(record)
+        },
+        onRemoveDayRequested = onRemoveDayRequested,
+        onDeletePeriodRequested = onDeletePeriodRequested,
+        onConfirmRemoveDay = onConfirmRemoveDay,
+        onConfirmDeletePeriod = onConfirmDeletePeriod,
+    )
+}
+
+@Composable
+private fun CalendarDialogs(
+    dialog: CalendarDialog?,
+    onDismiss: () -> Unit,
+    onEditPeriod: (CycleRecord) -> Unit,
+    onRemoveDayRequested: (LocalDate) -> Unit,
+    onDeletePeriodRequested: (CycleRecord) -> Unit,
+    onConfirmRemoveDay: () -> Unit,
+    onConfirmDeletePeriod: () -> Unit,
+) {
+    when (dialog) {
+        null -> Unit
+        is CalendarDialog.Actions -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text(stringResource(R.string.calendar_day_actions_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.calendar_day_actions_message,
+                            dialog.date.formatForDisplay(),
+                        ),
+                    )
+                },
+                confirmButton = {
+                    Column(horizontalAlignment = Alignment.End) {
+                        TextButton(onClick = { onEditPeriod(dialog.record) }) {
+                            Text(stringResource(R.string.calendar_action_edit_period))
+                        }
+                        TextButton(onClick = { onRemoveDayRequested(dialog.date) }) {
+                            Text(stringResource(R.string.calendar_action_remove_day))
+                        }
+                        TextButton(onClick = { onDeletePeriodRequested(dialog.record) }) {
+                            Text(
+                                text = stringResource(R.string.calendar_action_delete_period),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+
+        is CalendarDialog.ConfirmRemoveDay -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text(stringResource(R.string.calendar_remove_day_confirm_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.calendar_remove_day_confirm,
+                            dialog.date.formatForDisplay(),
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = onConfirmRemoveDay) {
+                        Text(
+                            text = stringResource(R.string.calendar_action_remove_day),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+
+        is CalendarDialog.ConfirmDeletePeriod -> {
+            val cycle = dialog.record.cycle
+            val startLabel = cycle.startDate.formatForDisplay()
+            val end = cycle.endDate?.takeIf { !it.isBefore(cycle.startDate) }
+            val message = if (end == null || end == cycle.startDate) {
+                stringResource(R.string.calendar_delete_period_confirm_single, startLabel)
+            } else {
+                stringResource(
+                    R.string.calendar_delete_period_confirm_range,
+                    startLabel,
+                    end.formatForDisplay(),
+                )
+            }
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text(stringResource(R.string.calendar_delete_period_confirm_title)) },
+                text = { Text(message) },
+                confirmButton = {
+                    TextButton(onClick = onConfirmDeletePeriod) {
+                        Text(
+                            text = stringResource(R.string.calendar_action_delete_period),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
         }
     }
 }

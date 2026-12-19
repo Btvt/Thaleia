@@ -30,6 +30,7 @@ data class LogPeriodUiState(
     val error: LogPeriodError? = null,
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
+    val isEditing: Boolean = false,
 )
 
 fun validatePeriodDates(startDate: LocalDate, endDate: LocalDate?): LogPeriodError? =
@@ -42,9 +43,16 @@ fun validatePeriodDates(startDate: LocalDate, endDate: LocalDate?): LogPeriodErr
 class LogPeriodViewModel(
     private val repository: CycleRepository,
     initialDate: LocalDate? = null,
+    private val editingCycleId: Long? = null,
+    initialStartDate: LocalDate? = null,
+    initialEndDate: LocalDate? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
-        LogPeriodUiState(startDate = initialDate ?: LocalDate.now()),
+        LogPeriodUiState(
+            startDate = initialStartDate ?: initialDate ?: LocalDate.now(),
+            endDate = initialEndDate,
+            isEditing = editingCycleId != null,
+        ),
     )
     val uiState: StateFlow<LogPeriodUiState> = _uiState.asStateFlow()
 
@@ -73,12 +81,17 @@ class LogPeriodViewModel(
         _uiState.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
             try {
-                repository.addCycle(Cycle(startDate = state.startDate, endDate = state.endDate))
+                val cycle = Cycle(startDate = state.startDate, endDate = state.endDate)
+                if (editingCycleId == null) {
+                    repository.addCycle(cycle)
+                } else {
+                    repository.updateCycle(editingCycleId, cycle)
+                }
                 _uiState.update { it.copy(isSaving = false, isSaved = true) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IllegalArgumentException) {
-                _uiState.update { it.copy(isSaving = false, error = LogPeriodError.END_BEFORE_START) }
+                _uiState.update { it.copy(isSaving = false, error = LogPeriodError.SAVE_FAILED) }
             } catch (e: SQLException) {
                 logFailureType(e)
                 _uiState.update { it.copy(isSaving = false, error = LogPeriodError.DATABASE_FAILURE) }
@@ -101,8 +114,19 @@ class LogPeriodViewModel(
         fun factory(
             repository: CycleRepository,
             initialDate: LocalDate? = null,
+            editingCycleId: Long? = null,
+            initialStartDate: LocalDate? = null,
+            initialEndDate: LocalDate? = null,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { LogPeriodViewModel(repository, initialDate) }
+            initializer {
+                LogPeriodViewModel(
+                    repository = repository,
+                    initialDate = initialDate,
+                    editingCycleId = editingCycleId,
+                    initialStartDate = initialStartDate,
+                    initialEndDate = initialEndDate,
+                )
+            }
         }
     }
 }

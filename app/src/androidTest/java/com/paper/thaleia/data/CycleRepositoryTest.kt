@@ -140,6 +140,68 @@ class CycleRepositoryTest {
     }
 
     @Test
+    fun removingMiddleDaySplitsPeriodAndSnapshotRestoresIt() = runBlocking {
+        repository.addCycle(
+            Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 5)),
+        )
+
+        val snapshot = repository.removeDayFromPeriod(LocalDate.of(2025, 12, 3))
+
+        assertEquals(
+            listOf(
+                Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 2)),
+                Cycle(LocalDate.of(2025, 12, 4), LocalDate.of(2025, 12, 5)),
+            ),
+            repository.getCycles(),
+        )
+
+        repository.restoreCycles(snapshot!!)
+        assertEquals(
+            listOf(Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 5))),
+            repository.getCycles(),
+        )
+    }
+
+    @Test
+    fun removingUnloggedDayReturnsNullAndKeepsPeriods() = runBlocking {
+        repository.addCycle(
+            Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 5)),
+        )
+
+        assertNull(repository.removeDayFromPeriod(LocalDate.of(2025, 12, 7)))
+        assertEquals(
+            listOf(Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 5))),
+            repository.getCycles(),
+        )
+    }
+
+    @Test
+    fun deleteCycleReturnsSnapshotForUndo() = runBlocking {
+        val firstId = repository.addCycle(
+            Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 2)),
+        )
+        repository.addCycle(
+            Cycle(LocalDate.of(2025, 12, 27), LocalDate.of(2025, 12, 28)),
+        )
+
+        val snapshot = repository.deleteCycle(firstId)
+
+        assertEquals(
+            listOf(Cycle(LocalDate.of(2025, 12, 27), LocalDate.of(2025, 12, 28))),
+            repository.getCycles(),
+        )
+
+        repository.restoreCycles(snapshot!!)
+        assertEquals(
+            listOf(
+                Cycle(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 2)),
+                Cycle(LocalDate.of(2025, 12, 27), LocalDate.of(2025, 12, 28)),
+            ),
+            repository.getCycles(),
+        )
+    }
+
+    @Test
     fun dayLogRoundTripsThroughRepository() = runBlocking {
         val date = LocalDate.of(2025, 3, 14)
         repository.saveDayLog(DayLog(date, setOf("cramps"), "fake note"))

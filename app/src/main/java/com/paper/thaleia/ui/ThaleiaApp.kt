@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.domain.CycleRecord
 import com.paper.thaleia.ui.calendar.CalendarRoute
 import com.paper.thaleia.ui.calendar.CalendarViewModel
 import com.paper.thaleia.ui.home.HomeRoute
@@ -21,10 +22,23 @@ private object Routes {
     const val CALENDAR = "calendar"
     const val LOG_PERIOD = "log_period"
     const val LOG_PERIOD_DATE_ARG = "date"
-    const val LOG_PERIOD_ROUTE = "$LOG_PERIOD?$LOG_PERIOD_DATE_ARG={$LOG_PERIOD_DATE_ARG}"
+    const val LOG_PERIOD_ID_ARG = "cycleId"
+    const val LOG_PERIOD_START_ARG = "start"
+    const val LOG_PERIOD_END_ARG = "end"
+    const val LOG_PERIOD_ROUTE =
+        "$LOG_PERIOD?$LOG_PERIOD_DATE_ARG={$LOG_PERIOD_DATE_ARG}" +
+            "&$LOG_PERIOD_ID_ARG={$LOG_PERIOD_ID_ARG}" +
+            "&$LOG_PERIOD_START_ARG={$LOG_PERIOD_START_ARG}" +
+            "&$LOG_PERIOD_END_ARG={$LOG_PERIOD_END_ARG}"
 
     fun logPeriod(date: LocalDate? = null): String =
         if (date == null) LOG_PERIOD else "$LOG_PERIOD?$LOG_PERIOD_DATE_ARG=$date"
+
+    fun editPeriod(record: CycleRecord): String {
+        val end = record.cycle.endDate?.let { "&$LOG_PERIOD_END_ARG=$it" }.orEmpty()
+        return "$LOG_PERIOD?$LOG_PERIOD_ID_ARG=${record.id}" +
+            "&$LOG_PERIOD_START_ARG=${record.cycle.startDate}$end"
+    }
 }
 
 @Composable
@@ -49,7 +63,8 @@ fun ThaleiaApp(repository: CycleRepository) {
             CalendarRoute(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
-                onDaySelected = { date -> navController.navigate(Routes.logPeriod(date)) },
+                onLogPeriod = { date -> navController.navigate(Routes.logPeriod(date)) },
+                onEditPeriod = { record -> navController.navigate(Routes.editPeriod(record)) },
             )
         }
 
@@ -61,13 +76,44 @@ fun ThaleiaApp(repository: CycleRepository) {
                     nullable = true
                     defaultValue = null
                 },
+                navArgument(Routes.LOG_PERIOD_ID_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Routes.LOG_PERIOD_START_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Routes.LOG_PERIOD_END_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
             ),
         ) { backStackEntry ->
-            val initialDate = backStackEntry.arguments
+            val arguments = backStackEntry.arguments
+            val initialDate = arguments
                 ?.getString(Routes.LOG_PERIOD_DATE_ARG)
                 ?.let(LocalDate::parse)
+            val editingCycleId = arguments
+                ?.getString(Routes.LOG_PERIOD_ID_ARG)
+                ?.toLongOrNull()
+            val initialStartDate = arguments
+                ?.getString(Routes.LOG_PERIOD_START_ARG)
+                ?.let(LocalDate::parse)
+            val initialEndDate = arguments
+                ?.getString(Routes.LOG_PERIOD_END_ARG)
+                ?.let(LocalDate::parse)
             val viewModel: LogPeriodViewModel = viewModel(
-                factory = LogPeriodViewModel.factory(repository, initialDate),
+                factory = LogPeriodViewModel.factory(
+                    repository = repository,
+                    initialDate = initialDate,
+                    editingCycleId = editingCycleId,
+                    initialStartDate = initialStartDate,
+                    initialEndDate = initialEndDate,
+                ),
             )
             LogPeriodRoute(
                 viewModel = viewModel,

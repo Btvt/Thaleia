@@ -69,7 +69,17 @@ fun LogPeriodScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.log_period_title)) },
+                title = {
+                    Text(
+                        stringResource(
+                            if (uiState.isEditing) {
+                                R.string.log_period_edit_title
+                            } else {
+                                R.string.log_period_title
+                            },
+                        ),
+                    )
+                },
                 navigationIcon = {
                     TextButton(onClick = onBack) {
                         Text(stringResource(R.string.action_back))
@@ -138,11 +148,12 @@ fun LogPeriodScreen(
                 enabled = !uiState.isSaving && !uiState.isSaved,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    stringResource(
-                        if (uiState.isSaving) R.string.log_period_saving else R.string.log_period_save,
-                    ),
-                )
+                val label = when {
+                    uiState.isSaving -> R.string.log_period_saving
+                    uiState.isEditing -> R.string.log_period_save_changes
+                    else -> R.string.log_period_save
+                }
+                Text(stringResource(label))
             }
         }
     }

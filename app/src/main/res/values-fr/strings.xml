@@ -21,6 +21,7 @@
     </plurals>
 
     <string name="log_period_title">Enregistrer une période</string>
+    <string name="log_period_edit_title">Modifier la période</string>
     <string name="log_period_start_label">Date de début</string>
     <string name="log_period_end_label">Date de fin (facultative)</string>
     <string name="log_period_end_none">Aucune date de fin</string>
@@ -29,6 +30,7 @@
     <string name="log_period_change_end">Modifier la date de fin</string>
     <string name="log_period_clear_end">Effacer la date de fin</string>
     <string name="log_period_save">Enregistrer la période</string>
+    <string name="log_period_save_changes">Enregistrer les modifications</string>
     <string name="log_period_saving">Enregistrement…</string>
     <string name="log_period_error_end_before_start">La date de fin ne peut pas être antérieure à la date de début.</string>
     <string name="log_period_error_database">Impossible d\'enregistrer dans la base de données. Veuillez réessayer.</string>
@@ -48,8 +50,24 @@
     <string name="calendar_day_today">Aujourd\'hui</string>
     <string name="calendar_day_logged">Période enregistrée</string>
     <string name="calendar_day_predicted">Période estimée, estimation uniquement</string>
+    <string name="calendar_day_actions_title">Période enregistrée</string>
+    <string name="calendar_day_actions_message">Que voulez-vous faire pour cette date : %1$s ?</string>
+    <string name="calendar_action_edit_period">Modifier la période</string>
+    <string name="calendar_action_remove_day">Retirer ce jour</string>
+    <string name="calendar_action_delete_period">Supprimer la période</string>
+    <string name="calendar_remove_day_confirm_title">Retirer ce jour ?</string>
+    <string name="calendar_remove_day_confirm">Retirer le %1$s de la période enregistrée ?</string>
+    <string name="calendar_delete_period_confirm_title">Supprimer cette période ?</string>
+    <string name="calendar_delete_period_confirm_single">Supprimer la période enregistrée du %1$s ?</string>
+    <string name="calendar_delete_period_confirm_range">Supprimer la période enregistrée du %1$s au %2$s ?</string>
+    <string name="calendar_day_removed">Jour retiré de la période.</string>
+    <string name="calendar_period_deleted">Période supprimée.</string>
+    <string name="calendar_undo_done">Modification annulée.</string>
+    <string name="calendar_undo_failed">Impossible d\'annuler. Veuillez réessayer.</string>
+    <string name="calendar_action_failed">Impossible de mettre à jour la période. Veuillez réessayer.</string>
 
     <string name="action_back">Retour</string>
     <string name="action_cancel">Annuler</string>
     <string name="action_ok">OK</string>
+    <string name="action_undo">Annuler</string>
 </resources>

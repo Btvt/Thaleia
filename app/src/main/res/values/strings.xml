@@ -21,6 +21,7 @@
     </plurals>
 
     <string name="log_period_title">Log period</string>
+    <string name="log_period_edit_title">Edit period</string>
     <string name="log_period_start_label">Start date</string>
     <string name="log_period_end_label">End date (optional)</string>
     <string name="log_period_end_none">No end date</string>
@@ -29,6 +30,7 @@
     <string name="log_period_change_end">Change end date</string>
     <string name="log_period_clear_end">Clear end date</string>
     <string name="log_period_save">Save period</string>
+    <string name="log_period_save_changes">Save changes</string>
     <string name="log_period_saving">Saving…</string>
     <string name="log_period_error_end_before_start">End date cannot be before the start date.</string>
     <string name="log_period_error_database">Could not save to the database. Please try again.</string>
@@ -48,8 +50,24 @@
     <string name="calendar_day_today">Today</string>
     <string name="calendar_day_logged">Logged period</string>
     <string name="calendar_day_predicted">Estimated period, estimate only</string>
+    <string name="calendar_day_actions_title">Logged period</string>
+    <string name="calendar_day_actions_message">What would you like to do on %1$s?</string>
+    <string name="calendar_action_edit_period">Edit period</string>
+    <string name="calendar_action_remove_day">Remove this day</string>
+    <string name="calendar_action_delete_period">Delete period</string>
+    <string name="calendar_remove_day_confirm_title">Remove this day?</string>
+    <string name="calendar_remove_day_confirm">Remove %1$s from the logged period?</string>
+    <string name="calendar_delete_period_confirm_title">Delete this period?</string>
+    <string name="calendar_delete_period_confirm_single">Delete the logged period on %1$s?</string>
+    <string name="calendar_delete_period_confirm_range">Delete the logged period from %1$s to %2$s?</string>
+    <string name="calendar_day_removed">Day removed from the period.</string>
+    <string name="calendar_period_deleted">Period deleted.</string>
+    <string name="calendar_undo_done">Change undone.</string>
+    <string name="calendar_undo_failed">Could not undo. Please try again.</string>
+    <string name="calendar_action_failed">Could not update the period. Please try again.</string>
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_ok">OK</string>
+    <string name="action_undo">Undo</string>
 </resources>
