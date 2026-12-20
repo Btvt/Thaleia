@@ -371,11 +371,164 @@ Improve interaction on the Thaleia calendar.
 
 ---
 
-#
+# Update SPEC.md for period-day model
 
+Update SPEC.md: periods are now modeled as individual period days (consecutive days form a period). Tapping a day opens a bottom sheet with its details and a (+) button; adding a day to the cycle is tap day, tap (+), Save, with a default flow of medium. Edit only SPEC.md.
+
+---
+
+### CURRENT ###
+# Add phase descriptions, fertile window estimate and daily supportive message
+
+Add phase descriptions and a supportive message to Thaleia.
+
+1. Day details panel: when the selected day has a phase (past or estimated), show a
+   short description of what some people may feel in that phase (energy, mood, body).
+   Use cautious wording ("some people notice...", "you might feel...") and no
+   medical claims.
+2. Fertility information: each phase description includes a short, neutral line
+   on the likelihood of pregnancy. Estimate ovulation about 14 days before the
+   predicted next period start, and show an "estimated fertile window" covering the
+   5 days before ovulation and the day of ovulation, as the days when pregnancy
+   is most likely. Mark these days on the calendar and in the legend, not relying
+   on color alone. Show this warning wherever the fertile window appears: "This is
+   an estimate based on your past cycles. It can be wrong, especially if your
+   cycles are irregular. It must not be used as a contraceptive method." If there
+   are fewer than 3 logged cycles, or the cycles are very irregular (large
+   variation in length), show no fertile window and say why.
+3. A "Cycle phases" screen reachable from the legend bottom sheet and from the Help
+   page. For each phase: a name, roughly when it happens in the cycle, what
+   happens in the body in simple terms, what people commonly feel, the pregnancy
+   likelihood in that phase, and a few gentle tips (rest, food, movement). State
+   that every cycle and every person is different and that all phases shown in the
+   app are estimates.
+4. Home screen, in the card showing the current phase: add one short, warm
+   message to support or lift the mood, not patronizing and not generic
+   "take care of yourself" talk. Write at least 6 different messages per phase,
+   phrased as concrete small suggestions or kind observations. The message is chosen
+   deterministically from the date (it changes daily but stays the same all day).
+   For a late cycle or no data, use a neutral message or none.
+5. All texts in string resources, in English and French, in a clear, simple and
+   kind tone. List the new strings in your final summary so I can review the
+   wording.
+6. Unit tests: the ovulation and fertile window computation (regular cycle,
+   fewer than 3 cycles, irregular cycles, a late cycle), every phase has at least 6
+   messages and a description in both languages, and the message selection is stable
+   for a given date.
+
+---
+
+# Add pause tracking mode
+
+Add a "Pause tracking" mode to Thaleia for pregnancy or any other reason.
+
+1. In Settings, "Pause tracking" with a neutral explanation ("Predictions,
+   phases and period reminders are turned off while tracking is paused"). A
+   separate wording option for pregnancy is welcome but keep it simple: no
+   week-by-week tracker.
+2. While paused: no predictions, no phases, no fertile window, no late-day
+   count and no period-related reminders (custom reminders tied to the predicted start
+   are suspended, not deleted). Daily log reminders stay if enabled. The Home
+   screen shows a calm message and a "Resume tracking" button. Symptoms and notes can
+   still be logged.
+3. Resuming: the paused period is excluded from cycle-length averages (the pause
+   must not count as a very long cycle), reminders are rescheduled, and the first new
+   period starts fresh.
+4. Persist the pause state locally and include it in export and import.
+5. Logic in plain Kotlin with unit tests (a pause covering many weeks must not
+   affect averages, resume behavior, export round trip).
+6. Strings in English and French.
+
+---
+
+# Model periods as individual period days with migration
+
+Change how Thaleia stores periods: a period is no longer a start/end pair,
+it is a set of individual "period days".
+
+1. Data model: each day can be marked as a period day. Per day, store: date,
+   isPeriodDay, flow level (medium by default when a day is marked as a period
+   day), symptom keys, note. Merge the existing day log data into this
+   per-day model so there is one source of truth per date.
+2. Periods are derived: consecutive period days form one period. Write a plain
+   Kotlin function that groups period days into periods (start, end, length).
+   A gap of one or more non-period days starts a new period.
+3. Room migration from the current schema: each existing period (start..end)
+   becomes one period day per date in that range (an open period with no end
+   becomes only its start day). Keep existing flow levels, symptoms and notes.
+   Bump the schema version, export schemas, and write migration tests with
+   realistic fake data: single day, multi-day, open period, day logs outside
+   any period, overlapping entries.
+4. Update the prediction, phase, fertile window and late-cycle logic to use
+   derived periods. Behavior must stay identical for existing data, with tests
+   comparing before and after on the same fake data.
+5. Repository API: markPeriodDay, unmarkPeriodDay, saveDayDetails,
+   deleteDayDetails, each returning the previous state for undo. All changes run
+   in one transaction. Merging and splitting periods is now automatic.
+6. Export and import: bump the format version, write the new format, and still
+   import the previous version (convert it with the same logic). Tests: round
+   trip, old-format import, invalid file.
+7. Change the UI only as much as needed to keep the app compiling and working.
+
+---
+
+# Add day bottom sheet and simplified add-day flow
+
+Rework how days are added and viewed in Thaleia's calendar.
+
+1. Tapping a day opens a bottom sheet covering about half the screen (the calendar
+   stays visible above). It shows: the date, whether it is a period day, its phase
+   with the short description if available, the flow level, symptoms (icons and
+   names), the note, and an "estimate" label for estimated days. If nothing is
+   registered, show a short empty state.
+2. The sheet has a (+) button (accessible label "Add or edit details") that opens
+   the day edit page.
+3. Day edit page, for any date:
+    - a switch "Period day", on by default when the day isn't one yet
+    - flow level first, as a visible selector (light, medium, heavy), with medium
+      preselected for a newly marked day
+    - symptoms (multi-select chips), then the note
+    - Save and Cancel
+      The default path is: tap the day, tap (+), tap Save, with no other choice
+      needed. Saving with only the defaults marks the day as a period day with medium flow.
+4. Removing: turning the switch off and saving removes the period-day mark but keeps
+   symptoms and note. A separate "Delete all details for this day" action clears
+   everything. Both ask for confirmation and then show an Undo Snackbar.
+5. Remove all "start period" and "end period" wording and screens. The Home "Log
+   period" button now opens the day edit page for today.
+6. Strings in English and French, accessible controls, and the sheet must not make
+   the calendar jump.
+7. Update unit tests for changed logic: default values, saving defaults only, mark
+   and unmark, delete all details.
+
+---
+
+# Adapt drag selection, shortcuts and reminders to period days
+
+Adapt the other Thaleia features to the period-day model.
+
+1. Drag selection on the calendar: on release and confirmation, mark every day in
+   the range as a period day with the default flow, keeping the flow, symptoms and
+   notes of days that already have details. Days already marked stay marked.
+2. Launcher shortcuts: replace "Period started today" and "Period ended today" with
+   "Log today as a period day" and "Remove today from period days". Keep the
+   trampoline activity with a Toast and no UI. Labels in English and French.
+3. Check that reminders and the late-cycle count use the derived periods and
+   the predicted start, and still work after the migration.
+4. Remove dead code, strings and tests of the old start/end flow.
+5. Update unit tests for the drag range, shortcuts and reminder scheduling.
+
+---
+
+# 
 
 
 ---
 
-#
+# 
+
+
+---
+
+# 
 
