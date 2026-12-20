@@ -2,6 +2,7 @@ package com.paper.thaleia.data
 
 import androidx.room.withTransaction
 import com.paper.thaleia.data.local.CycleEntity
+import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.data.local.toDomain
 import com.paper.thaleia.data.local.toEntity
@@ -33,6 +34,7 @@ class CycleRepository(
 ) {
     private val cycleDao = database.cycleDao()
     private val dayLogDao = database.dayLogDao()
+    private val dayEntryDao = database.dayEntryDao()
 
     suspend fun getCycleRecords(): List<CycleRecord> =
         cycleDao.getCyclesOrderedByStartDate().map { entity ->
@@ -184,6 +186,85 @@ class CycleRepository(
 
     suspend fun deleteDayLog(date: LocalDate) =
         dayLogDao.deleteByDate(date)
+
+    // NEW FUNCTIONS IMPLEMENTED BELOW
+    suspend fun markPeriodDay(date: LocalDate, flow: FlowLevel = FlowLevel.MEDIUM): DayEntry? {
+        return database.withTransaction {
+            val previousState = dayEntryDao.get(date)
+            dayEntryDao.upsert(
+                DayEntry(
+                    date = date,
+                    isPeriodDay = true,
+                    flowLevel = flow,
+                    symptoms = emptySet(),
+                    note = null
+                )
+            )
+            previousState
+        }
+    }
+
+    suspend fun unmarkPeriodDay(date: LocalDate): DayEntry? {
+        return database.withTransaction {
+            val previousState = dayEntryDao.get(date)
+            if (previousState != null) {
+                // If it was a period day, we'll keep the same date but set isPeriodDay to false
+                // and preserve other fields (flow, symptoms, note)
+                dayEntryDao.upsert(
+                    DayEntry(
+                        date = date,
+                        isPeriodDay = false,
+                        flowLevel = previousState.flowLevel,
+                        symptoms = previousState.symptoms,
+                        note = previousState.note
+                    )
+                )
+            }
+            previousState
+        }
+    }
+
+    suspend fun saveDayDetails(
+        date: LocalDate,
+        isPeriodDay: Boolean,
+        flow: FlowLevel?,
+        note: String?
+    ): DayEntry? {
+        return database.withTransaction {
+            val previousState = dayEntryDao.get(date)
+            
+            // If we're setting a period day, use the provided flow level or default to MEDIUM
+            val finalFlow = if (isPeriodDay) flow ?: FlowLevel.MEDIUM else flow
+            
+            dayEntryDao.upsert(
+                DayEntry(
+                    date = date,
+                    isPeriodDay = isPeriodDay,
+                    flowLevel = finalFlow,
+                    symptoms = emptySet(), // Symptoms are handled separately in UI
+                    note = note
+                )
+            )
+            previousState
+        }
+    }
+
+    suspend fun deleteDayDetails(date: LocalDate): DayEntry? {
+        return database.withTransaction {
+            val previousState = dayEntryDao.get(date)
+            if (previousState != null) {
+                dayEntryDao.delete(date)
+            }
+            previousState
+        }
+    }
+
+    suspend fun getDerivedPeriods(): List<com.paper.thaleia.domain.Period> {
+        return database.withTransaction {
+            val periodDays = dayEntryDao.getAllPeriodDays().map { it.date }.toSet()
+            com.paper.thaleia.domain.groupPeriodDays(periodDays)
+        }
+    }
 
     suspend fun exportData(exportDate: String): ThaleiaExport =
         database.withTransaction {
