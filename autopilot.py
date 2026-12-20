@@ -11,7 +11,7 @@ PROMPTS_FILE = ROOT / "PROMPTS_LOCAL.md"
 INSTRUCTIONS_FILE = ROOT / "AUTOPILOT_INSTRUCTIONS.md"
 AUDIT_FILE = ROOT / "AUTOPILOT_AUDIT.md"
 
-MODEL = "ollama/qwen3-coder:32k"
+MODEL = "ollama/qwen3-coder-32k:latest"
 AGENT = "build"
 
 # One task per execution. Review and commit before running again.
