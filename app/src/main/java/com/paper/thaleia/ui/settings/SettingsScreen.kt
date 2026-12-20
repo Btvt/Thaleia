@@ -1,5 +1,7 @@
 package com.paper.thaleia.ui.settings
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -34,7 +36,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -64,6 +68,28 @@ fun SettingsRoute(
     }
     val exportFileName = remember { "thaleia-backup-${LocalDate.now()}.json" }
     val snackbarHostState = remember { SnackbarHostState() }
+    var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val allowed = viewModel.onNotificationPermissionResult(granted)
+        val pendingAction = pendingPermissionAction
+        pendingPermissionAction = null
+        if (allowed) pendingAction?.invoke()
+    }
+    fun runWithNotificationPermission(required: Boolean, action: () -> Unit) {
+        if (!required || uiState.notificationsAllowed) {
+            action()
+            return
+        }
+        pendingPermissionAction = action
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            pendingPermissionAction = null
+            viewModel.onNotificationPermissionResult(false)
+        }
+    }
     val messageText = uiState.message?.let { message ->
         stringResource(
             when (message) {
@@ -75,7 +101,7 @@ fun SettingsRoute(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.refreshLanguage()
+        viewModel.refresh()
     }
 
     LaunchedEffect(uiState.message, messageText) {
@@ -90,6 +116,28 @@ fun SettingsRoute(
         snackbarHostState = snackbarHostState,
         onBack = onBack,
         onLanguageSelected = viewModel::setLanguage,
+        onDailyEnabledChanged = { enabled ->
+            runWithNotificationPermission(enabled) { viewModel.setDailyEnabled(enabled) }
+        },
+        onDailyTimeChanged = viewModel::setDailyTime,
+        onShowDetailsChanged = viewModel::setShowDetailsOnLockScreen,
+        onAddReminder = viewModel::openAddReminder,
+        onEditReminder = viewModel::openEditReminder,
+        onUpcomingEnabledChanged = { id, enabled ->
+            runWithNotificationPermission(enabled) { viewModel.setUpcomingEnabled(id, enabled) }
+        },
+        onRequestDeleteReminder = viewModel::requestDeleteReminder,
+        onReminderOffsetChanged = viewModel::onReminderOffsetChanged,
+        onReminderLabelChanged = viewModel::onReminderLabelChanged,
+        onReminderEditorEnabledChanged = viewModel::onReminderEditorEnabledChanged,
+        onReminderEditorTimeChanged = viewModel::onReminderEditorTimeChanged,
+        onSaveReminder = {
+            val enabled = uiState.reminderEditor?.enabled == true
+            runWithNotificationPermission(enabled) { viewModel.saveReminder() }
+        },
+        onDismissReminderEditor = viewModel::dismissReminderEditor,
+        onConfirmDeleteReminder = viewModel::confirmDeleteReminder,
+        onDismissDeleteReminder = viewModel::dismissDeleteReminder,
         onOpenHelp = onOpenHelp,
         onExport = { exportLauncher.launch(exportFileName) },
         onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -111,6 +159,21 @@ fun SettingsScreen(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
+    onDailyEnabledChanged: (Boolean) -> Unit,
+    onDailyTimeChanged: (Int, Int) -> Unit,
+    onShowDetailsChanged: (Boolean) -> Unit,
+    onAddReminder: () -> Unit,
+    onEditReminder: (Long) -> Unit,
+    onUpcomingEnabledChanged: (Long, Boolean) -> Unit,
+    onRequestDeleteReminder: (Long) -> Unit,
+    onReminderOffsetChanged: (String) -> Unit,
+    onReminderLabelChanged: (String) -> Unit,
+    onReminderEditorEnabledChanged: (Boolean) -> Unit,
+    onReminderEditorTimeChanged: (Int, Int) -> Unit,
+    onSaveReminder: () -> Unit,
+    onDismissReminderEditor: () -> Unit,
+    onConfirmDeleteReminder: () -> Unit,
+    onDismissDeleteReminder: () -> Unit,
     onOpenHelp: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
@@ -195,6 +258,25 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            ReminderSettingsSection(
+                uiState = uiState,
+                onDailyEnabledChanged = onDailyEnabledChanged,
+                onDailyTimeChanged = onDailyTimeChanged,
+                onShowDetailsChanged = onShowDetailsChanged,
+                onAddReminder = onAddReminder,
+                onEditReminder = onEditReminder,
+                onUpcomingEnabledChanged = onUpcomingEnabledChanged,
+                onRequestDeleteReminder = onRequestDeleteReminder,
+                onReminderOffsetChanged = onReminderOffsetChanged,
+                onReminderLabelChanged = onReminderLabelChanged,
+                onReminderEditorEnabledChanged = onReminderEditorEnabledChanged,
+                onReminderEditorTimeChanged = onReminderEditorTimeChanged,
+                onSaveReminder = onSaveReminder,
+                onDismissReminderEditor = onDismissReminderEditor,
+                onConfirmDeleteReminder = onConfirmDeleteReminder,
+                onDismissDeleteReminder = onDismissDeleteReminder,
+            )
 
             OutlinedButton(
                 onClick = onOpenHelp,
@@ -365,6 +447,7 @@ private fun SettingsError.titleRes(): Int = when (this) {
     SettingsError.IMPORT_UNSUPPORTED_VERSION -> R.string.settings_import_unsupported_title
     SettingsError.IMPORT_FAILED -> R.string.settings_import_failed_title
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_title
+    SettingsError.REMINDER_SAVE_FAILED -> R.string.settings_reminder_save_failed_title
 }
 
 @StringRes
@@ -375,4 +458,5 @@ private fun SettingsError.messageRes(): Int = when (this) {
     SettingsError.IMPORT_UNSUPPORTED_VERSION -> R.string.settings_import_unsupported_message
     SettingsError.IMPORT_FAILED -> R.string.settings_import_failed_message
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_message
+    SettingsError.REMINDER_SAVE_FAILED -> R.string.settings_reminder_save_failed_message
 }

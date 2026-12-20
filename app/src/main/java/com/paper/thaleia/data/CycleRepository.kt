@@ -20,10 +20,12 @@ import com.paper.thaleia.domain.mergeCycle
 import com.paper.thaleia.domain.normalized
 import com.paper.thaleia.domain.planDataImport
 import com.paper.thaleia.domain.removeDayFromCycles
+import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 
 class CycleRepository(
     private val database: ThaleiaDatabase,
+    private val onCyclesChanged: suspend () -> Unit = {},
 ) {
     private val cycleDao = database.cycleDao()
     private val dayLogDao = database.dayLogDao()
@@ -38,12 +40,14 @@ class CycleRepository(
 
     suspend fun addCycle(cycle: Cycle): Long {
         requireValidRange(cycle)
-        return database.withTransaction {
+        val id = database.withTransaction {
             val existing = cycleDao.getCyclesOrderedByStartDate()
             val result = mergeCycle(cycle, existing.map { it.toDomain() })
             deleteAbsorbed(existing, result.absorbed)
             cycleDao.insert(result.merged.toEntity())
         }
+        notifyCyclesChanged()
+        return id
     }
 
     suspend fun updateCycle(id: Long, cycle: Cycle) {
@@ -62,10 +66,11 @@ class CycleRepository(
             val current = otherCycles - result.absorbed.toSet() + result.merged
             clearFlowOnRemovedDays(previous, current)
         }
+        notifyCyclesChanged()
     }
 
-    suspend fun removeDayFromPeriod(day: LocalDate): List<Cycle>? =
-        database.withTransaction {
+    suspend fun removeDayFromPeriod(day: LocalDate): List<Cycle>? {
+        val snapshot = database.withTransaction {
             val existing = cycleDao.getCyclesOrderedByStartDate()
             val previous = existing.map { it.toDomain() }
             val result = removeDayFromCycles(previous, day)
@@ -79,9 +84,12 @@ class CycleRepository(
             clearFlowOnRemovedDays(previous, result.remainingPeriods)
             previous
         }
+        if (snapshot != null) notifyCyclesChanged()
+        return snapshot
+    }
 
-    suspend fun deleteCycle(id: Long): List<Cycle>? =
-        database.withTransaction {
+    suspend fun deleteCycle(id: Long): List<Cycle>? {
+        val snapshot = database.withTransaction {
             val existing = cycleDao.getCyclesOrderedByStartDate()
             if (existing.none { it.id == id }) return@withTransaction null
             val previous = existing.map { it.toDomain() }
@@ -90,12 +98,16 @@ class CycleRepository(
             clearFlowOnRemovedDays(previous, current)
             previous
         }
+        if (snapshot != null) notifyCyclesChanged()
+        return snapshot
+    }
 
     suspend fun restoreCycles(cycles: List<Cycle>) {
         database.withTransaction {
             cycleDao.deleteAll()
             cycles.forEach { cycleDao.insert(it.toEntity()) }
         }
+        notifyCyclesChanged()
     }
 
     suspend fun getAverageCycleLength(): Int? =
@@ -151,6 +163,7 @@ class CycleRepository(
             plan.periods.forEach { cycleDao.insert(it.toEntity()) }
             plan.dayLogs.forEach { dayLogDao.save(it.toEntity()) }
         }
+        notifyCyclesChanged()
     }
 
     suspend fun deleteAllData() {
@@ -164,6 +177,15 @@ class CycleRepository(
         val endDate = cycle.endDate
         require(endDate == null || !endDate.isBefore(cycle.startDate)) {
             "End date must not be before start date"
+        }
+    }
+
+    private suspend fun notifyCyclesChanged() {
+        try {
+            onCyclesChanged()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
     }
 

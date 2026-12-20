@@ -54,6 +54,7 @@ fun HelpScreen(onBack: () -> Unit) {
             HelpSection(R.string.help_fix_title, R.string.help_fix_body)
             HelpSection(R.string.help_privacy_title, R.string.help_privacy_body)
             HelpSection(R.string.help_export_title, R.string.help_export_body)
+            HelpSection(R.string.help_reminders_title, R.string.help_reminders_body)
             HelpSection(R.string.help_language_title, R.string.help_language_body)
             HelpSection(R.string.help_disclaimer_title, R.string.help_disclaimer_body)
         }

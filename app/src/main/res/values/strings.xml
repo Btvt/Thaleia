@@ -130,6 +130,50 @@
     <string name="settings_language_system">System default</string>
     <string name="settings_language_english">English</string>
     <string name="settings_language_french">French</string>
+    <string name="settings_reminders_title">Reminders</string>
+    <string name="settings_reminders_daily_title">Daily check-in</string>
+    <string name="settings_reminders_daily_description">A daily reminder at the time you choose.</string>
+    <string name="settings_reminders_upcoming_title">Upcoming-period reminders</string>
+    <string name="settings_reminders_upcoming_empty">No upcoming-period reminders yet.</string>
+    <string name="settings_reminders_no_estimate">Add at least two periods to schedule upcoming-period reminders.</string>
+    <string name="settings_reminders_add">Add reminder</string>
+    <string name="settings_reminders_edit_action">Edit</string>
+    <string name="settings_reminders_delete">Delete</string>
+    <string name="settings_reminders_delete_confirm_title">Delete this reminder?</string>
+    <string name="settings_reminders_delete_confirm_message">This reminder will be removed from this device. This cannot be undone.</string>
+    <string name="settings_reminders_delete_confirm">Delete reminder</string>
+    <string name="settings_reminders_new">New reminder</string>
+    <string name="settings_reminders_edit_title">Edit reminder</string>
+    <string name="settings_reminders_time">Time</string>
+    <string name="settings_reminders_offset_label">Days from estimated start</string>
+    <string name="settings_reminders_offset_help">Negative for before, 0 for on the estimate, positive for after.</string>
+    <string name="settings_reminders_offset_error">Enter a whole number from %1$d to %2$d.</string>
+    <string name="settings_reminders_label_label">Label (optional)</string>
+    <string name="settings_reminders_label_help">Only shown in notifications when detail display is on.</string>
+    <string name="settings_reminders_enabled">Enabled</string>
+    <string name="settings_reminders_save">Save reminder</string>
+    <string name="settings_reminders_permission_needed">Notifications are blocked. Allow notifications for Thaleia to use reminders; reminders stay off until then.</string>
+    <string name="settings_reminders_show_details_title">Show reminder labels on lock screen</string>
+    <string name="settings_reminders_show_details_help">When off, notifications always use the generic message.</string>
+    <string name="settings_reminder_summary">%1$s · %2$s</string>
+    <string name="settings_reminder_on_estimate">On estimated start</string>
+    <string name="settings_reminder_save_failed_title">Could not save reminder</string>
+    <string name="settings_reminder_save_failed_message">Could not save reminder settings. Please try again.</string>
+
+    <plurals name="settings_reminder_days_before">
+        <item quantity="one">%1$d day before estimated start</item>
+        <item quantity="other">%1$d days before estimated start</item>
+    </plurals>
+
+    <plurals name="settings_reminder_days_after">
+        <item quantity="one">%1$d day after estimated start</item>
+        <item quantity="other">%1$d days after estimated start</item>
+    </plurals>
+
+    <string name="reminder_channel_name">Reminders</string>
+    <string name="reminder_channel_description">Local reminders from Thaleia</string>
+    <string name="reminder_notification_title">Thaleia reminder</string>
+    <string name="reminder_notification_text">Open Thaleia to check in</string>
     <string name="settings_help_action">Help</string>
     <string name="settings_working">Working…</string>
     <string name="settings_export_action">Export my data</string>
@@ -176,6 +220,8 @@
     <string name="help_privacy_body">The periods, day details, and settings you enter stay in private app storage on this phone. There is no account, no cloud sync, and the app does not use the network.</string>
     <string name="help_export_title">Export and delete data</string>
     <string name="help_export_body">In Settings, Export my data saves a JSON backup to a file you choose. The file is not encrypted. Import data restores a backup. Delete all my data permanently removes periods, day logs, and settings from this phone; files you already exported are not affected.</string>
+    <string name="help_reminders_title">Reminders</string>
+    <string name="help_reminders_body">In Settings, turn on the daily check-in or add reminders before, on, or after the estimated next period. Reminders are scheduled locally and may be delayed by the system; upcoming-period reminders need an estimate. Notifications contain no dates, symptoms, or notes, and labels are hidden unless you turn on lock-screen details. Notification permission is requested only when you enable a reminder. Estimates are not medical or contraceptive advice.</string>
     <string name="help_language_title">Language</string>
     <string name="help_language_body">Change the language in Settings: System default, English, or French. The change applies immediately.</string>
     <string name="help_disclaimer_title">Disclaimer</string>

@@ -130,6 +130,52 @@
     <string name="settings_language_system">Langue du système</string>
     <string name="settings_language_english">Anglais</string>
     <string name="settings_language_french">Français</string>
+    <string name="settings_reminders_title">Rappels</string>
+    <string name="settings_reminders_daily_title">Point quotidien</string>
+    <string name="settings_reminders_daily_description">Un rappel quotidien à l\'heure de votre choix.</string>
+    <string name="settings_reminders_upcoming_title">Rappels de prochaine période</string>
+    <string name="settings_reminders_upcoming_empty">Aucun rappel de prochaine période pour le moment.</string>
+    <string name="settings_reminders_no_estimate">Ajoutez au moins deux périodes pour programmer des rappels de prochaine période.</string>
+    <string name="settings_reminders_add">Ajouter un rappel</string>
+    <string name="settings_reminders_edit_action">Modifier</string>
+    <string name="settings_reminders_delete">Supprimer</string>
+    <string name="settings_reminders_delete_confirm_title">Supprimer ce rappel ?</string>
+    <string name="settings_reminders_delete_confirm_message">Ce rappel sera supprimé de cet appareil. Cette action est irréversible.</string>
+    <string name="settings_reminders_delete_confirm">Supprimer le rappel</string>
+    <string name="settings_reminders_new">Nouveau rappel</string>
+    <string name="settings_reminders_edit_title">Modifier le rappel</string>
+    <string name="settings_reminders_time">Heure</string>
+    <string name="settings_reminders_offset_label">Jours par rapport au début estimé</string>
+    <string name="settings_reminders_offset_help">Négatif pour avant, 0 pour le jour estimé, positif pour après.</string>
+    <string name="settings_reminders_offset_error">Saisissez un nombre entier compris entre %1$d et %2$d.</string>
+    <string name="settings_reminders_label_label">Libellé (facultatif)</string>
+    <string name="settings_reminders_label_help">Affiché dans les notifications uniquement si l\'affichage des détails est activé.</string>
+    <string name="settings_reminders_enabled">Activé</string>
+    <string name="settings_reminders_save">Enregistrer le rappel</string>
+    <string name="settings_reminders_permission_needed">Les notifications sont bloquées. Autorisez les notifications pour Thaleia afin d\'utiliser les rappels ; les rappels restent désactivés jusque-là.</string>
+    <string name="settings_reminders_show_details_title">Afficher les libellés des rappels sur l\'écran verrouillé</string>
+    <string name="settings_reminders_show_details_help">Lorsque cette option est désactivée, les notifications utilisent toujours le message générique.</string>
+    <string name="settings_reminder_summary">%1$s · %2$s</string>
+    <string name="settings_reminder_on_estimate">Le jour du début estimé</string>
+    <string name="settings_reminder_save_failed_title">Impossible d\'enregistrer le rappel</string>
+    <string name="settings_reminder_save_failed_message">Impossible d\'enregistrer les paramètres de rappel. Veuillez réessayer.</string>
+
+    <plurals name="settings_reminder_days_before">
+        <item quantity="one">%1$d jour avant le début estimé</item>
+        <item quantity="many">%1$d de jours avant le début estimé</item>
+        <item quantity="other">%1$d jours avant le début estimé</item>
+    </plurals>
+
+    <plurals name="settings_reminder_days_after">
+        <item quantity="one">%1$d jour après le début estimé</item>
+        <item quantity="many">%1$d de jours après le début estimé</item>
+        <item quantity="other">%1$d jours après le début estimé</item>
+    </plurals>
+
+    <string name="reminder_channel_name">Rappels</string>
+    <string name="reminder_channel_description">Rappels locaux de Thaleia</string>
+    <string name="reminder_notification_title">Rappel Thaleia</string>
+    <string name="reminder_notification_text">Ouvrez Thaleia pour faire le point</string>
     <string name="settings_help_action">Aide</string>
     <string name="settings_working">En cours…</string>
     <string name="settings_export_action">Exporter mes données</string>
@@ -176,6 +222,8 @@
     <string name="help_privacy_body">Les périodes, les détails du jour et les paramètres que vous saisissez restent dans le stockage privé de l\'application sur ce téléphone. Il n\'y a ni compte, ni synchronisation cloud, et l\'application n\'utilise pas le réseau.</string>
     <string name="help_export_title">Exporter et supprimer les données</string>
     <string name="help_export_body">Dans les paramètres, « Exporter mes données » enregistre une sauvegarde JSON dans le fichier de votre choix. Le fichier n\'est pas chiffré. « Importer des données » restaure une sauvegarde. « Supprimer toutes mes données » efface définitivement les périodes, les journaux quotidiens et les paramètres de ce téléphone ; les fichiers déjà exportés ne sont pas concernés.</string>
+    <string name="help_reminders_title">Rappels</string>
+    <string name="help_reminders_body">Dans les paramètres, activez le point quotidien ou ajoutez des rappels avant, le jour ou après la prochaine période estimée. Les rappels sont programmés localement et peuvent être retardés par le système ; les rappels de prochaine période nécessitent une estimation. Les notifications ne contiennent ni dates, ni symptômes, ni notes, et les libellés sont masqués tant que vous n\'activez pas l\'affichage des détails sur l\'écran verrouillé. L\'autorisation de notification est demandée uniquement lorsque vous activez un rappel. Les estimations ne constituent pas un avis médical ni une méthode de contraception.</string>
     <string name="help_language_title">Langue</string>
     <string name="help_language_body">Changez la langue dans les paramètres : langue du système, anglais ou français. La modification s\'applique immédiatement.</string>
     <string name="help_disclaimer_title">Avertissement</string>
