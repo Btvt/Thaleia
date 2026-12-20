@@ -7,6 +7,13 @@ import kotlin.math.floor
 const val MIN_CYCLE_LENGTH_DAYS = 15
 const val MAX_CYCLE_LENGTH_DAYS = 60
 const val MAX_CYCLES_USED = 6
+const val MIN_CYCLES_FOR_FERTILE_WINDOW = 3
+const val MAX_CYCLE_VARIATION_DAYS = 7
+
+data class FertileWindowResult(
+    val fertileWindow: ClosedRange<LocalDate>?,
+    val reason: String?
+)
 
 fun recentCycleLengths(cycles: List<Cycle>): List<Int> {
     val starts = cycles.map { it.startDate }.distinct().sorted()
@@ -36,6 +43,52 @@ fun estimateNextStart(cycles: List<Cycle>): LocalDate? {
 
     val average = averageCycleLength(cycles) ?: return null
     return starts.last().plusDays(average.toLong())
+}
+
+fun estimateOvulation(nextPeriodStart: LocalDate): LocalDate {
+    return nextPeriodStart.minusDays(14)
+}
+
+fun fertileWindow(cycles: List<Cycle>, today: LocalDate): FertileWindowResult {
+    // Need at least 3 cycles to calculate a meaningful fertile window
+    val starts = cycles.map { it.startDate }.distinct().sorted()
+    if (starts.size < MIN_CYCLES_FOR_FERTILE_WINDOW) {
+        return FertileWindowResult(
+            fertileWindow = null,
+            reason = "Need at least $MIN_CYCLES_FOR_FERTILE_WINDOW logged cycles"
+        )
+    }
+
+    // Check if cycle lengths vary too much (more than 7 days difference)
+    val cycleLengths = recentCycleLengths(cycles)
+    if (cycleLengths.isNotEmpty()) {
+        val maxCycleLength = cycleLengths.maxOrNull() ?: 0
+        val minCycleLength = cycleLengths.minOrNull() ?: 0
+        if (maxCycleLength - minCycleLength > MAX_CYCLE_VARIATION_DAYS) {
+            return FertileWindowResult(
+                fertileWindow = null,
+                reason = "Cycle lengths vary too much (${maxCycleLength - minCycleLength} days)"
+            )
+        }
+    }
+
+    // Calculate next period start date
+    val nextPeriodStart = estimateNextStart(cycles) ?: return FertileWindowResult(
+        fertileWindow = null,
+        reason = "Could not estimate next period start"
+    )
+
+    // Calculate ovulation (14 days before next period)
+    val ovulationDate = estimateOvulation(nextPeriodStart)
+
+    // Fertile window: 5 days before ovulation to ovulation day (inclusive)
+    val fertileWindowStart = ovulationDate.minusDays(5)
+    val fertileWindowEnd = ovulationDate
+
+    return FertileWindowResult(
+        fertileWindow = fertileWindowStart..fertileWindowEnd,
+        reason = null
+    )
 }
 
 fun averagePeriodDuration(cycles: List<Cycle>): Int? {
