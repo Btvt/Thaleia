@@ -258,7 +258,7 @@ def run_one_task(task_id, task_title):
     prompt = build_prompt(task_id, task_title)
 
     command = [
-        "opencode",
+        r"C:\Users\Paper\AppData\Roaming\npm\opencode.cmd",
         "run",
         "--dir",
         str(ROOT),
