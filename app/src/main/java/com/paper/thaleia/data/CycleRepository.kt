@@ -168,6 +168,9 @@ class CycleRepository(
     suspend fun getDayLogDates(): Set<LocalDate> =
         dayLogDao.getDates().toSet()
 
+    suspend fun getDayLogs(): List<DayLog> =
+        dayLogDao.getAll().map { it.toDomain() }
+
     suspend fun saveDayLog(dayLog: DayLog) {
         val normalized = dayLog.normalized()
         database.withTransaction {

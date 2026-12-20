@@ -86,25 +86,37 @@
     <string name="symptom_nausea">Nausées</string>
 
     <string name="calendar_title">Calendrier</string>
+    <string name="calendar_legend_open">Afficher la légende du calendrier</string>
+    <string name="calendar_legend_title">Légende du calendrier</string>
+    <string name="calendar_legend_days_title">Jours</string>
+    <string name="calendar_legend_flow_title">Flux</string>
+    <string name="calendar_legend_symptoms_title">Symptômes</string>
+    <string name="calendar_legend_note_title">Notes</string>
+    <string name="calendar_legend_note">Note ajoutée</string>
+    <string name="calendar_legend_flow_none">Aucune icône de flux n\'est affichée lorsque le flux est absent.</string>
+    <string name="calendar_day_flow">Flux : %1$s</string>
+    <string name="calendar_day_symptom">Symptôme : %1$s</string>
+    <string name="calendar_day_more_symptoms_short">+%1$d</string>
+    <string name="calendar_day_note">Note ajoutée</string>
+
+    <plurals name="calendar_day_more_symptoms">
+        <item quantity="one">%1$d autre symptôme</item>
+        <item quantity="many">%1$d autres symptômes</item>
+        <item quantity="other">%1$d autres symptômes</item>
+    </plurals>
     <string name="calendar_loading">Chargement…</string>
     <string name="calendar_error">Impossible de charger vos données. Veuillez réessayer.</string>
     <string name="calendar_retry">Réessayer</string>
     <string name="calendar_previous_month">Précédent</string>
     <string name="calendar_next_month">Suivant</string>
-    <string name="calendar_marker_logged">●</string>
-    <string name="calendar_marker_predicted">○</string>
-    <string name="calendar_marker_details">◆</string>
     <string name="calendar_legend_logged">Période enregistrée</string>
     <string name="calendar_legend_predicted">Période estimée (estimation uniquement)</string>
-    <string name="calendar_legend_details">Détails du jour enregistrés</string>
     <string name="calendar_phases_title">Phases estimées</string>
     <string name="calendar_phases_disclaimer">Les phases sont des estimations approximatives et ne constituent pas un avis médical.</string>
-    <string name="calendar_empty">Aucune période ni détail enregistré ce mois-ci.</string>
     <string name="calendar_day_today">Aujourd\'hui</string>
     <string name="calendar_day_logged">Période enregistrée</string>
     <string name="calendar_day_predicted">Période estimée, estimation uniquement</string>
     <string name="calendar_day_phase">Phase estimée : %1$s</string>
-    <string name="calendar_day_has_details">Contient des détails du jour</string>
     <string name="calendar_day_actions_title">Période enregistrée</string>
     <string name="calendar_day_actions_title_any">Actions du jour</string>
     <string name="calendar_day_actions_message">Que voulez-vous faire pour cette date : %1$s ?</string>

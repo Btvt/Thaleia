@@ -86,25 +86,36 @@
     <string name="symptom_nausea">Nausea</string>
 
     <string name="calendar_title">Calendar</string>
+    <string name="calendar_legend_open">Show calendar legend</string>
+    <string name="calendar_legend_title">Calendar legend</string>
+    <string name="calendar_legend_days_title">Days</string>
+    <string name="calendar_legend_flow_title">Flow</string>
+    <string name="calendar_legend_symptoms_title">Symptoms</string>
+    <string name="calendar_legend_note_title">Notes</string>
+    <string name="calendar_legend_note">Note added</string>
+    <string name="calendar_legend_flow_none">No flow icon is shown when flow is none.</string>
+    <string name="calendar_day_flow">Flow: %1$s</string>
+    <string name="calendar_day_symptom">Symptom: %1$s</string>
+    <string name="calendar_day_more_symptoms_short">+%1$d</string>
+    <string name="calendar_day_note">Note added</string>
+
+    <plurals name="calendar_day_more_symptoms">
+        <item quantity="one">%1$d more symptom</item>
+        <item quantity="other">%1$d more symptoms</item>
+    </plurals>
     <string name="calendar_loading">Loading…</string>
     <string name="calendar_error">Could not load your data. Please try again.</string>
     <string name="calendar_retry">Retry</string>
     <string name="calendar_previous_month">Previous</string>
     <string name="calendar_next_month">Next</string>
-    <string name="calendar_marker_logged">●</string>
-    <string name="calendar_marker_predicted">○</string>
-    <string name="calendar_marker_details">◆</string>
     <string name="calendar_legend_logged">Logged period</string>
     <string name="calendar_legend_predicted">Estimated period (estimate only)</string>
-    <string name="calendar_legend_details">Day details logged</string>
     <string name="calendar_phases_title">Estimated phases</string>
     <string name="calendar_phases_disclaimer">Phases are rough estimates, not medical advice.</string>
-    <string name="calendar_empty">No periods or day details logged this month.</string>
     <string name="calendar_day_today">Today</string>
     <string name="calendar_day_logged">Logged period</string>
     <string name="calendar_day_predicted">Estimated period, estimate only</string>
     <string name="calendar_day_phase">Estimated phase: %1$s</string>
-    <string name="calendar_day_has_details">Has day details</string>
     <string name="calendar_day_actions_title">Logged period</string>
     <string name="calendar_day_actions_title_any">Day actions</string>
     <string name="calendar_day_actions_message">What would you like to do on %1$s?</string>

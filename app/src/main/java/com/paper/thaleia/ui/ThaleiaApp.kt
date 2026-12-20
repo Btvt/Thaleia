@@ -97,6 +97,8 @@ fun ThaleiaApp(repository: CycleRepository) {
                 onLogPeriod = { date -> navController.navigate(Routes.logPeriod(date)) },
                 onEditPeriod = { record -> navController.navigate(Routes.editPeriod(record)) },
                 onAddDetails = { date -> navController.navigate(Routes.dayLog(date)) },
+                onOpenHelp = { navController.navigate(Routes.HELP) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
 

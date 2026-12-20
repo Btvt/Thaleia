@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleRecord
+import com.paper.thaleia.domain.DayLog
 import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.containsDay
@@ -38,7 +39,7 @@ sealed interface CalendarDialog {
 data class CalendarUiState(
     val month: YearMonth = YearMonth.now(),
     val today: LocalDate = LocalDate.now(),
-    val daysWithLogs: Set<LocalDate> = emptySet(),
+    val dayLogs: Map<LocalDate, DayLog> = emptyMap(),
     val periods: List<CycleRecord> = emptyList(),
     val averageCycleLengthDays: Int? = null,
     val averagePeriodDurationDays: Int? = null,
@@ -54,7 +55,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
 
     private var records: List<CycleRecord> = emptyList()
-    private var daysWithLogs: Set<LocalDate> = emptySet()
+    private var dayLogs: Map<LocalDate, DayLog> = emptyMap()
     private var estimatedNextStart: LocalDate? = null
     private var averageCycleLengthDays: Int? = null
     private var averagePeriodDurationDays: Int? = null
@@ -190,9 +191,9 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
 
     private suspend fun reloadData(today: LocalDate = _uiState.value.today) {
         val records = repository.getCycleRecords()
-        val daysWithLogs = repository.getDayLogDates()
+        val dayLogs = repository.getDayLogs().associateBy { it.date }
         this.records = records
-        this.daysWithLogs = daysWithLogs
+        this.dayLogs = dayLogs
         val cycles = records.map { it.cycle }
         estimatedNextStart = estimateNextStart(cycles)
         averageCycleLengthDays = averageCycleLength(cycles)
@@ -204,7 +205,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         _uiState.value = _uiState.value.copy(
             today = today,
             periods = records,
-            daysWithLogs = daysWithLogs,
+            dayLogs = dayLogs,
             averageCycleLengthDays = averageCycleLengthDays,
             averagePeriodDurationDays = averagePeriodDurationDays,
             estimatedNextStart = estimatedNextStart,
