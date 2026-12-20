@@ -41,3 +41,28 @@ file describes how to work.
 ## When unsure
 - Ask a short question rather than guessing, especially about data model
   changes, permissions, or anything touching user data.
+
+## Project map (package com.paper.thaleia)
+
+- domain/: pure Kotlin, no Android, no Room. All logic lives here and is unit tested.
+  - predictions: CyclePredictions.kt, CyclePhases.kt, LateCycle.kt, CyclePause.kt
+  - periods: Period.kt (period-day grouping), CycleMerge.kt, DayRemoval.kt, PeriodShortcuts.kt
+  - calendar: CalendarPeriodDays.kt, CalendarRangeSelection.kt, CalendarDayDisplay.kt
+  - day logs: DayLog.kt, DayLogLogic.kt
+  - reminders: Reminders.kt, LegacyReminders.kt
+  - export and import: DataExport.kt, DataImport.kt
+- data/: repositories and storage
+  - CycleRepository.kt is the single entry point for the UI
+  - PauseRepository.kt, SettingsStore.kt (DataStore), LanguagePreference.kt
+  - reminders: ReminderRescheduler.kt, ReminderWorkScheduler.kt, ReminderWorker.kt, ReminderNotifier.kt
+  - data/local/: Room (ThaleiaDatabase.kt, DAOs, entities, Converters.kt, Mappers.kt)
+    - DayEntry is the current model (one row per day)
+    - CycleEntity and DayLogEntity are legacy, removed in step 22.4
+    - schemas are exported to app/schemas/ and must be committed
+- ui/: Compose screens, one folder per screen with a ViewModel
+  - calendar/, home/, settings/, help/, daylog/, logperiod/ (logperiod is legacy, removed in 21.5)
+  - ThaleiaApp.kt holds the navigation graph
+  - strings: app/src/main/res/values/strings.xml and values-fr/strings.xml (always update both)
+- Entry points: MainActivity.kt, PeriodShortcutActivity.kt (launcher shortcuts, no UI)
+- Tests: app/src/test (unit) and app/src/androidTest (Room, migrations)
+- Rules for new code: logic in domain/, no logic in composables, every Room schema change needs a version bump, a Migration and a migration test.

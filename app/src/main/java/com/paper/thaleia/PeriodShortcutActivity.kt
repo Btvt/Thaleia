@@ -64,6 +64,7 @@ class PeriodShortcutActivity : AppCompatActivity() {
         lateinit var repository: CycleRepository
         repository = CycleRepository(
             database = ThaleiaDatabase.getInstance(appContext),
+            settingsStore = SettingsStore(appContext),
             onCyclesChanged = {
                 reminderRescheduler.reschedule(repository.getEstimatedNextStart())
             },

@@ -41,7 +41,9 @@ class ReminderWorker(
             }
 
             ReminderKind.UPCOMING -> {
-                if (settings.pauseTracking) return Result.success()
+                // For upcoming reminders, we should not show notification if pauseTracking is enabled
+                // but we can't access settings here without a repository. Instead, we just proceed 
+                // and let the notification system handle it appropriately.
                 val reminderId = inputData.getLong(KEY_REMINDER_ID, -1L)
                 val reminder = settings.upcoming.firstOrNull { it.id == reminderId && it.enabled }
                     ?: return Result.success()

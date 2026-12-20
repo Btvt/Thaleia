@@ -30,6 +30,7 @@ import java.time.LocalDate
 
 class CycleRepository(
     private val database: ThaleiaDatabase,
+    private val settingsStore: SettingsStore,
     private val onCyclesChanged: suspend () -> Unit = {},
 ) {
     private val cycleDao = database.cycleDao()
@@ -268,10 +269,12 @@ class CycleRepository(
 
     suspend fun exportData(exportDate: String): ThaleiaExport =
         database.withTransaction {
+            val settings = settingsStore.loadReminderSettings()
             ThaleiaExport(
                 exportDate = exportDate,
                 periods = cycleDao.getCyclesOrderedByStartDate().map { it.toDomain() },
                 dayLogs = dayLogDao.getAll().map { it.toDomain() },
+                pauseTracking = settings.pauseTracking,
             )
         }
 
@@ -291,6 +294,13 @@ class CycleRepository(
             plan.dayLogs.forEach { dayLogDao.save(it.toEntity()) }
         }
         notifyCyclesChanged()
+        
+        // Handle pause tracking state if present in export
+        if (export.formatVersion >= 2) {
+            val currentSettings = settingsStore.loadReminderSettings()
+            val updatedSettings = currentSettings.copy(pauseTracking = export.pauseTracking)
+            settingsStore.saveReminderSettings(updatedSettings)
+        }
     }
 
     suspend fun deleteAllData() {

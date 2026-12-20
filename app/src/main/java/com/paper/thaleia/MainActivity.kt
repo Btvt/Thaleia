@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
                     lateinit var created: CycleRepository
                     created = CycleRepository(
                         database = ThaleiaDatabase.getInstance(context),
+                        settingsStore = SettingsStore(context),
                         onCyclesChanged = {
                             reminderRescheduler.reschedule(created.getEstimatedNextStart())
                         },

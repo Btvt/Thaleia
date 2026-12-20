@@ -4,13 +4,14 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-const val DATA_EXPORT_FORMAT_VERSION = 1
+const val DATA_EXPORT_FORMAT_VERSION = 2
 
 data class ThaleiaExport(
     val formatVersion: Int = DATA_EXPORT_FORMAT_VERSION,
     val exportDate: String,
     val periods: List<Cycle>,
     val dayLogs: List<DayLog>,
+    val pauseTracking: Boolean = false,
 )
 
 sealed interface ExportDecodeResult {
@@ -68,7 +69,8 @@ fun encodeDataExport(export: ThaleiaExport): String {
         }
         json.append("  ")
     }
-    json.append("]\n")
+    json.append("],\n")
+    json.append("  \"pauseTracking\": ").append(export.pauseTracking.toString()).append("\n")
     json.append("}\n")
     return json.toString()
 }
@@ -85,16 +87,30 @@ fun decodeDataExport(text: String): ExportDecodeResult {
         ?: return ExportDecodeResult.InvalidFile
     if (!INTEGER_PATTERN.matches(versionValue.raw)) return ExportDecodeResult.InvalidFile
     val version = versionValue.raw.toIntOrNull() ?: return ExportDecodeResult.UnsupportedVersion
+    
+    // Handle backward compatibility - versions 1 and 2 both support pauseTracking
+    val pauseTracking = when {
+        version >= 2 -> {
+            val pauseTrackingValue = root.fields["pauseTracking"]
+            when (pauseTrackingValue) {
+                null, JsonValue.NullValue -> false
+                is JsonValue.BooleanValue -> pauseTrackingValue.value
+                else -> return ExportDecodeResult.InvalidFile
+            }
+        }
+        else -> false // Older versions don't have pause tracking
+    }
+    
     if (version != DATA_EXPORT_FORMAT_VERSION) return ExportDecodeResult.UnsupportedVersion
 
     return try {
-        ExportDecodeResult.Success(decodeBackup(root))
+        ExportDecodeResult.Success(decodeBackup(root, pauseTracking))
     } catch (e: InvalidBackupException) {
         ExportDecodeResult.InvalidFile
     }
 }
 
-private fun decodeBackup(root: JsonValue.ObjectValue): ThaleiaExport {
+private fun decodeBackup(root: JsonValue.ObjectValue, pauseTracking: Boolean): ThaleiaExport {
     val exportDate = root.requiredString("exportDate")
     try {
         Instant.parse(exportDate)
@@ -157,6 +173,7 @@ private fun decodeBackup(root: JsonValue.ObjectValue): ThaleiaExport {
         exportDate = exportDate,
         periods = periods,
         dayLogs = dayLogs,
+        pauseTracking = pauseTracking,
     )
 }
 
