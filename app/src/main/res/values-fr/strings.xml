@@ -135,6 +135,24 @@
     <string name="calendar_undo_done">Modification annulée.</string>
     <string name="calendar_undo_failed">Impossible d\'annuler. Veuillez réessayer.</string>
     <string name="calendar_action_failed">Impossible de mettre à jour la période. Veuillez réessayer.</string>
+    <string name="calendar_day_selected">Sélectionné</string>
+    <string name="calendar_day_in_range">Dans la plage sélectionnée</string>
+    <string name="calendar_day_range_start">Début de la plage</string>
+    <string name="calendar_day_range_end">Fin de la plage</string>
+    <string name="calendar_day_single_day">Plage sur un jour</string>
+    <string name="calendar_day_logged_range">Période enregistrée du %1$s au %2$s</string>
+    <string name="calendar_action_close">Fermer</string>
+    <string name="calendar_details_title">Détails du jour</string>
+    <string name="calendar_details_empty">Touchez un jour pour voir ses détails, ou maintenez le doigt puis faites glisser sur plusieurs jours pour enregistrer une période.</string>
+    <string name="calendar_details_no_data">Aucun flux, symptôme ou note enregistré pour ce jour.</string>
+    <string name="calendar_details_symptoms_label">Symptômes</string>
+    <string name="calendar_details_note_label">Note</string>
+    <string name="calendar_action_edit_details">Modifier les détails</string>
+    <string name="calendar_range_confirm_title">Enregistrer cette période ?</string>
+    <string name="calendar_range_confirm_single">Enregistrer le %1$s comme période ?</string>
+    <string name="calendar_range_confirm_range">Enregistrer la période du %1$s au %2$s ?</string>
+    <string name="calendar_range_logged">Période enregistrée.</string>
+    <string name="calendar_range_confirm_merge_note">Les périodes adjacentes ou chevauchantes seront fusionnées.</string>
 
     <string name="settings_title">Paramètres</string>
     <string name="settings_privacy_note">Tout reste sur cet appareil. L\'export et l\'import utilisent uniquement les fichiers que vous choisissez.</string>
@@ -229,7 +247,7 @@
     <string name="help_estimates_title">Estimations et phases</string>
     <string name="help_estimates_body">Après au moins deux périodes, Thaleia estime votre prochaine date de début à partir de vos cycles récents. Les phases du cycle (menstruelle, folliculaire, milieu du cycle et lutéale) sont de larges estimations approximatives fondées sur des moyennes ; elles ne prédisent ni la fertilité ni l\'ovulation. Si la date estimée passe sans nouvelle période, l\'accueil indique le nombre de jours écoulés, jusqu\'à 60 jours. Les estimations peuvent être fausses.</string>
     <string name="help_fix_title">Corriger une erreur</string>
-    <string name="help_fix_body">Ouvrez le calendrier, touchez le jour concerné, puis choisissez « Modifier la période », « Retirer ce jour » ou « Supprimer la période ». Vous pouvez aussi ajouter ou modifier les symptômes et la note de ce jour. Les suppressions demandent une confirmation.</string>
+    <string name="help_fix_body">Ouvrez le calendrier, touchez un jour pour voir ses détails ci-dessous, ou maintenez le doigt puis faites glisser sur plusieurs jours pour enregistrer une période. Vous pouvez modifier la période ou le journal du jour, retirer un jour ou supprimer une période. Les suppressions demandent une confirmation. Utilisez Enregistrer une période comme solution accessible au glissement.</string>
     <string name="help_privacy_title">Vos données et votre vie privée</string>
     <string name="help_privacy_body">Les périodes, les détails du jour et les paramètres que vous saisissez restent dans le stockage privé de l\'application sur ce téléphone. Il n\'y a ni compte, ni synchronisation cloud, et l\'application n\'utilise pas le réseau.</string>
     <string name="help_export_title">Exporter et supprimer les données</string>

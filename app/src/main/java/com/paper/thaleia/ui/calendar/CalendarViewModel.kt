@@ -11,6 +11,8 @@ import com.paper.thaleia.domain.CycleRecord
 import com.paper.thaleia.domain.DayLog
 import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
+import com.paper.thaleia.domain.CalendarDateRange
+import com.paper.thaleia.domain.CalendarRangeSelection
 import com.paper.thaleia.domain.containsDay
 import com.paper.thaleia.domain.estimateNextStart
 import kotlinx.coroutines.CancellationException
@@ -25,13 +27,14 @@ import java.time.YearMonth
 enum class CalendarMessage {
     DAY_REMOVED,
     PERIOD_DELETED,
+    RANGE_LOGGED,
     UNDO_DONE,
     UNDO_FAILED,
     ACTION_FAILED,
 }
 
 sealed interface CalendarDialog {
-    data class Actions(val date: LocalDate, val record: CycleRecord?) : CalendarDialog
+    data class ConfirmLogRange(val range: CalendarDateRange) : CalendarDialog
     data class ConfirmRemoveDay(val date: LocalDate) : CalendarDialog
     data class ConfirmDeletePeriod(val record: CycleRecord) : CalendarDialog
 }
@@ -44,6 +47,8 @@ data class CalendarUiState(
     val averageCycleLengthDays: Int? = null,
     val averagePeriodDurationDays: Int? = null,
     val estimatedNextStart: LocalDate? = null,
+    val selectedDate: LocalDate? = null,
+    val rangeSelection: CalendarRangeSelection? = null,
     val dialog: CalendarDialog? = null,
     val message: CalendarMessage? = null,
     val isLoading: Boolean = true,
@@ -85,17 +90,65 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
 
     fun showMonth(month: YearMonth) {
         _uiState.update { current ->
-            if (current.month == month) current else current.copy(month = month)
+            if (current.month == month) current
+            else current.copy(month = month, selectedDate = null, rangeSelection = null, dialog = null)
         }
     }
 
     fun onDaySelected(date: LocalDate) {
-        val record = records.firstOrNull { it.cycle.containsDay(date) }
-        _uiState.update { it.copy(dialog = CalendarDialog.Actions(date, record)) }
+        _uiState.update { it.copy(selectedDate = date) }
+    }
+
+    fun clearSelection() {
+        _uiState.update { it.copy(selectedDate = null, rangeSelection = null) }
+    }
+
+    fun onRangeDragStart(date: LocalDate) {
+        if (actionInProgress) return
+        _uiState.update { it.copy(rangeSelection = CalendarRangeSelection(date)) }
+    }
+
+    fun onRangeDragUpdate(date: LocalDate) {
+        val current = _uiState.value.rangeSelection ?: return
+        if (current.focusDate == date) return
+        _uiState.update { it.copy(rangeSelection = current.withFocus(date)) }
+    }
+
+    fun onRangeDragEnd() {
+        val range = _uiState.value.rangeSelection?.range ?: return
+        if (actionInProgress) return
+        _uiState.update { it.copy(dialog = CalendarDialog.ConfirmLogRange(range)) }
+    }
+
+    fun onRangeDragCancel() {
+        _uiState.update { it.copy(rangeSelection = null) }
+    }
+
+    fun confirmLogRange() {
+        val range = (_uiState.value.dialog as? CalendarDialog.ConfirmLogRange)?.range
+            ?: _uiState.value.rangeSelection?.range
+            ?: return
+        if (actionInProgress) return
+        actionInProgress = true
+        _uiState.update { it.copy(dialog = null) }
+        viewModelScope.launch {
+            try {
+                repository.addCycle(range.toCycle())
+                reloadData()
+                _uiState.update { it.copy(selectedDate = range.startDate, rangeSelection = null, message = CalendarMessage.RANGE_LOGGED) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(rangeSelection = null, message = CalendarMessage.ACTION_FAILED) }
+            } finally {
+                actionInProgress = false
+            }
+        }
     }
 
     fun dismissDialog() {
-        _uiState.update { it.copy(dialog = null) }
+        val current = _uiState.value
+        _uiState.update { it.copy(dialog = null, rangeSelection = if (current.dialog is CalendarDialog.ConfirmLogRange) null else current.rangeSelection) }
     }
 
     fun onRemoveDayRequested(date: LocalDate) {
@@ -185,7 +238,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
     }
 
     fun onScreenLeft() {
-        _uiState.update { it.copy(dialog = null, message = null) }
+        _uiState.update { it.copy(dialog = null, message = null, selectedDate = null, rangeSelection = null) }
         pendingUndoSnapshot = null
     }
 

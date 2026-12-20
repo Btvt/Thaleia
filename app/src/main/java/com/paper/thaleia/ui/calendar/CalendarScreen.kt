@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -50,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -61,6 +65,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.CalendarDayDisplay
+import com.paper.thaleia.domain.CalendarRangeSelection
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleRecord
@@ -68,6 +73,7 @@ import com.paper.thaleia.domain.DayLog
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.domain.calendarDayDisplay
+import com.paper.thaleia.domain.containsDay
 import com.paper.thaleia.domain.monthDayMarks
 import com.paper.thaleia.domain.monthGridDates
 import com.paper.thaleia.ui.codeRes
@@ -106,6 +112,11 @@ fun CalendarRoute(
         onMonthSelected = viewModel::showMonth,
         onRetry = viewModel::refresh,
         onDaySelected = viewModel::onDaySelected,
+        onRangeDragStart = viewModel::onRangeDragStart,
+        onRangeDragUpdate = viewModel::onRangeDragUpdate,
+        onRangeDragEnd = viewModel::onRangeDragEnd,
+        onRangeDragCancel = viewModel::onRangeDragCancel,
+        onClearSelection = viewModel::clearSelection,
         onDismissDialog = viewModel::dismissDialog,
         onLogPeriod = onLogPeriod,
         onEditPeriod = onEditPeriod,
@@ -116,6 +127,7 @@ fun CalendarRoute(
         onDeletePeriodRequested = viewModel::onDeletePeriodRequested,
         onConfirmRemoveDay = viewModel::confirmRemoveDay,
         onConfirmDeletePeriod = viewModel::confirmDeletePeriod,
+        onConfirmLogRange = viewModel::confirmLogRange,
         onUndo = viewModel::undoLastChange,
         onMessageHandled = viewModel::onMessageHandled,
     )
@@ -131,6 +143,11 @@ fun CalendarScreen(
     onMonthSelected: (YearMonth) -> Unit,
     onRetry: () -> Unit,
     onDaySelected: (LocalDate) -> Unit,
+    onRangeDragStart: (LocalDate) -> Unit,
+    onRangeDragUpdate: (LocalDate) -> Unit,
+    onRangeDragEnd: () -> Unit,
+    onRangeDragCancel: () -> Unit,
+    onClearSelection: () -> Unit,
     onDismissDialog: () -> Unit,
     onLogPeriod: (LocalDate) -> Unit,
     onEditPeriod: (CycleRecord) -> Unit,
@@ -141,6 +158,7 @@ fun CalendarScreen(
     onDeletePeriodRequested: (CycleRecord) -> Unit,
     onConfirmRemoveDay: () -> Unit,
     onConfirmDeletePeriod: () -> Unit,
+    onConfirmLogRange: () -> Unit,
     onUndo: () -> Unit,
     onMessageHandled: (CalendarMessage) -> Unit,
 ) {
@@ -149,6 +167,7 @@ fun CalendarScreen(
         when (message) {
             CalendarMessage.DAY_REMOVED -> stringResource(R.string.calendar_day_removed)
             CalendarMessage.PERIOD_DELETED -> stringResource(R.string.calendar_period_deleted)
+            CalendarMessage.RANGE_LOGGED -> stringResource(R.string.calendar_range_logged)
             CalendarMessage.UNDO_DONE -> stringResource(R.string.calendar_undo_done)
             CalendarMessage.UNDO_FAILED -> stringResource(R.string.calendar_undo_failed)
             CalendarMessage.ACTION_FAILED -> stringResource(R.string.calendar_action_failed)
@@ -248,6 +267,16 @@ fun CalendarScreen(
                     onNextMonth = onNextMonth,
                     onMonthSelected = onMonthSelected,
                     onDaySelected = onDaySelected,
+                    onRangeDragStart = onRangeDragStart,
+                    onRangeDragUpdate = onRangeDragUpdate,
+                    onRangeDragEnd = onRangeDragEnd,
+                    onRangeDragCancel = onRangeDragCancel,
+                    onClearSelection = onClearSelection,
+                    onLogPeriod = onLogPeriod,
+                    onEditPeriod = onEditPeriod,
+                    onAddDetails = onAddDetails,
+                    onRemoveDayRequested = onRemoveDayRequested,
+                    onDeletePeriodRequested = onDeletePeriodRequested,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
@@ -259,22 +288,11 @@ fun CalendarScreen(
     CalendarDialogs(
         dialog = uiState.dialog,
         onDismiss = onDismissDialog,
-        onLogPeriod = { date ->
-            onDismissDialog()
-            onLogPeriod(date)
-        },
-        onEditPeriod = { record ->
-            onDismissDialog()
-            onEditPeriod(record)
-        },
-        onAddDetails = { date ->
-            onDismissDialog()
-            onAddDetails(date)
-        },
         onRemoveDayRequested = onRemoveDayRequested,
         onDeletePeriodRequested = onDeletePeriodRequested,
         onConfirmRemoveDay = onConfirmRemoveDay,
         onConfirmDeletePeriod = onConfirmDeletePeriod,
+        onConfirmLogRange = onConfirmLogRange,
     )
 }
 
@@ -282,64 +300,39 @@ fun CalendarScreen(
 private fun CalendarDialogs(
     dialog: CalendarDialog?,
     onDismiss: () -> Unit,
-    onLogPeriod: (LocalDate) -> Unit,
-    onEditPeriod: (CycleRecord) -> Unit,
-    onAddDetails: (LocalDate) -> Unit,
     onRemoveDayRequested: (LocalDate) -> Unit,
     onDeletePeriodRequested: (CycleRecord) -> Unit,
     onConfirmRemoveDay: () -> Unit,
     onConfirmDeletePeriod: () -> Unit,
+    onConfirmLogRange: () -> Unit,
 ) {
     when (dialog) {
         null -> Unit
-        is CalendarDialog.Actions -> {
-            val record = dialog.record
+        is CalendarDialog.ConfirmLogRange -> {
+            val range = dialog.range
+            val startLabel = range.startDate.formatForDisplay()
+            val endLabel = range.endDate.formatForDisplay()
+            val message = if (range.startDate == range.endDate) {
+                stringResource(R.string.calendar_range_confirm_single, startLabel)
+            } else {
+                stringResource(R.string.calendar_range_confirm_range, startLabel, endLabel)
+            }
             AlertDialog(
                 onDismissRequest = onDismiss,
-                title = {
-                    Text(
-                        stringResource(
-                            if (record == null) {
-                                R.string.calendar_day_actions_title_any
-                            } else {
-                                R.string.calendar_day_actions_title
-                            },
-                        ),
-                    )
-                },
+                title = { Text(stringResource(R.string.calendar_range_confirm_title)) },
                 text = {
-                    Text(
-                        stringResource(
-                            R.string.calendar_day_actions_message,
-                            dialog.date.formatForDisplay(),
-                        ),
-                    )
+                    Column {
+                        Text(message)
+                        Text(
+                            text = stringResource(R.string.calendar_range_confirm_merge_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 },
                 confirmButton = {
-                    Column(horizontalAlignment = Alignment.End) {
-                        if (record == null) {
-                            TextButton(onClick = { onLogPeriod(dialog.date) }) {
-                                Text(stringResource(R.string.calendar_action_log_period))
-                            }
-                        } else {
-                            TextButton(onClick = { onEditPeriod(record) }) {
-                                Text(stringResource(R.string.calendar_action_edit_period))
-                            }
-                        }
-                        TextButton(onClick = { onAddDetails(dialog.date) }) {
-                            Text(stringResource(R.string.calendar_action_add_details))
-                        }
-                        if (record != null) {
-                            TextButton(onClick = { onRemoveDayRequested(dialog.date) }) {
-                                Text(stringResource(R.string.calendar_action_remove_day))
-                            }
-                            TextButton(onClick = { onDeletePeriodRequested(record) }) {
-                                Text(
-                                    text = stringResource(R.string.calendar_action_delete_period),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
+                    TextButton(onClick = onConfirmLogRange) {
+                        Text(stringResource(R.string.log_period_save))
                     }
                 },
                 dismissButton = {
@@ -420,6 +413,16 @@ private fun CalendarContent(
     onNextMonth: () -> Unit,
     onMonthSelected: (YearMonth) -> Unit,
     onDaySelected: (LocalDate) -> Unit,
+    onRangeDragStart: (LocalDate) -> Unit,
+    onRangeDragUpdate: (LocalDate) -> Unit,
+    onRangeDragEnd: () -> Unit,
+    onRangeDragCancel: () -> Unit,
+    onClearSelection: () -> Unit,
+    onLogPeriod: (LocalDate) -> Unit,
+    onEditPeriod: (CycleRecord) -> Unit,
+    onAddDetails: (LocalDate) -> Unit,
+    onRemoveDayRequested: (LocalDate) -> Unit,
+    onDeletePeriodRequested: (CycleRecord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -430,6 +433,28 @@ private fun CalendarContent(
         }
     }
     val cycles = remember(uiState.periods) { uiState.periods.map { it.cycle } }
+    val selectedDate = uiState.selectedDate
+    val selectedRecord = remember(uiState.periods, selectedDate) {
+        selectedDate?.let { date -> uiState.periods.firstOrNull { it.cycle.containsDay(date) } }
+    }
+    val selectedDayLog = selectedDate?.let { uiState.dayLogs[it] }
+    val selectedMonthMarks = remember(
+        uiState.month,
+        uiState.periods,
+        uiState.estimatedNextStart,
+        uiState.averagePeriodDurationDays,
+        uiState.averageCycleLengthDays,
+    ) {
+        monthDayMarks(
+            cycles = uiState.periods.map { it.cycle },
+            estimatedNextStart = uiState.estimatedNextStart,
+            averagePeriodDurationDays = uiState.averagePeriodDurationDays,
+            month = uiState.month,
+            averageCycleLengthDays = uiState.averageCycleLengthDays,
+        )
+    }
+    val selectedIsPredicted = selectedDate != null && selectedDate in selectedMonthMarks.predictedDays
+    val selectedPhase = selectedDate?.let { selectedMonthMarks.phaseDays[it] }
     val pagerState = rememberPagerState(
         initialPage = pageForMonth(uiState.month),
         pageCount = { Int.MAX_VALUE },
@@ -508,8 +533,30 @@ private fun CalendarContent(
                 averageCycleLengthDays = uiState.averageCycleLengthDays,
                 dayLogs = uiState.dayLogs,
                 onDaySelected = onDaySelected,
+                onRangeDragStart = onRangeDragStart,
+                onRangeDragUpdate = onRangeDragUpdate,
+                onRangeDragEnd = onRangeDragEnd,
+                onRangeDragCancel = onRangeDragCancel,
+                selectedDate = uiState.selectedDate,
+                rangeSelection = uiState.rangeSelection,
             )
         }
+
+        CalendarDayDetailsPanel(
+            selectedDate = uiState.selectedDate,
+            selectedRecord = selectedRecord,
+            selectedDayLog = selectedDayLog,
+            selectedPhase = selectedPhase,
+            selectedIsPredicted = selectedIsPredicted,
+            isToday = selectedDate != null && selectedDate == uiState.today,
+            onLogPeriod = onLogPeriod,
+            onEditPeriod = onEditPeriod,
+            onAddDetails = onAddDetails,
+            onRemoveDayRequested = onRemoveDayRequested,
+            onDeletePeriodRequested = onDeletePeriodRequested,
+            onClearSelection = onClearSelection,
+        )
+
     }
 
     if (showLegend) {
@@ -527,6 +574,12 @@ private fun CalendarMonthGrid(
     averageCycleLengthDays: Int?,
     dayLogs: Map<LocalDate, DayLog>,
     onDaySelected: (LocalDate) -> Unit,
+    onRangeDragStart: (LocalDate) -> Unit,
+    onRangeDragUpdate: (LocalDate) -> Unit,
+    onRangeDragEnd: () -> Unit,
+    onRangeDragCancel: () -> Unit,
+    selectedDate: LocalDate?,
+    rangeSelection: CalendarRangeSelection?,
 ) {
     val weeks = remember(month) {
         val filledWeeks = monthGridDates(month).chunked(7)
@@ -550,7 +603,47 @@ private fun CalendarMonthGrid(
         )
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerInput(month) {
+                var gestureActive = false
+                var currentFocus: LocalDate? = null
+
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { offset ->
+                        val date = dateAtOffset(offset, weeks, size.width.toFloat(), size.height.toFloat())
+                        if (date != null) {
+                            gestureActive = true
+                            currentFocus = date
+                            onRangeDragStart(date)
+                        }
+                    },
+                    onDrag = { change, _ ->
+                        if (!gestureActive) return@detectDragGesturesAfterLongPress
+                        val date = dateAtOffset(change.position, weeks, size.width.toFloat(), size.height.toFloat())
+                        if (date != null && date != currentFocus) {
+                            currentFocus = date
+                            onRangeDragUpdate(date)
+                        }
+                    },
+                    onDragEnd = {
+                        if (gestureActive) {
+                            gestureActive = false
+                            currentFocus = null
+                            onRangeDragEnd()
+                        }
+                    },
+                    onDragCancel = {
+                        if (gestureActive) {
+                            gestureActive = false
+                            currentFocus = null
+                            onRangeDragCancel()
+                        }
+                    },
+                )
+            },
+    ) {
         weeks.forEach { week ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 week.forEach { date ->
@@ -563,6 +656,8 @@ private fun CalendarMonthGrid(
                                 isLogged = date in marks.loggedDays,
                                 isPredicted = date in marks.predictedDays,
                                 display = calendarDayDisplay(dayLogs[date]),
+                                selectedDate = selectedDate,
+                                rangeSelection = rangeSelection,
                                 onClick = { onDaySelected(date) },
                             )
                         } else {
@@ -587,21 +682,35 @@ private fun DayCell(
     isLogged: Boolean,
     isPredicted: Boolean,
     display: CalendarDayDisplay,
+    selectedDate: LocalDate?,
+    rangeSelection: CalendarRangeSelection?,
     onClick: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val shape = RoundedCornerShape(8.dp)
+    val dateLabel = date.format(
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
+    )
+    val inRange = rangeSelection != null && date in rangeSelection
+    val isRangeStart = rangeSelection != null && date == rangeSelection.startDate
+    val isRangeEnd = rangeSelection != null && date == rangeSelection.endDate
+    val isSelected = date == selectedDate
+
     val background = when {
+        inRange -> MaterialTheme.colorScheme.tertiaryContainer
+        isSelected -> MaterialTheme.colorScheme.secondaryContainer
         isLogged -> MaterialTheme.colorScheme.primaryContainer
         isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
         phase != null -> phaseColor(phase)
         else -> Color.Transparent
     }
-    val borderColor = if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent
+    val borderWidth = if (inRange || isSelected || isToday) 2.dp else 0.dp
+    val borderColor = when {
+        inRange -> MaterialTheme.colorScheme.tertiary
+        isSelected || isToday -> MaterialTheme.colorScheme.primary
+        else -> Color.Transparent
+    }
 
-    val dateLabel = date.format(
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
-    )
     val todayLabel = if (isToday) stringResource(R.string.calendar_day_today) else null
     val loggedLabel = if (isLogged) stringResource(R.string.calendar_day_logged) else null
     val predictedLabel = if (isPredicted) stringResource(R.string.calendar_day_predicted) else null
@@ -640,6 +749,19 @@ private fun DayCell(
     } else {
         null
     }
+    val selectionLabel = when {
+        inRange -> if (isRangeStart && isRangeEnd) {
+            stringResource(R.string.calendar_day_single_day)
+        } else if (isRangeStart) {
+            stringResource(R.string.calendar_day_range_start)
+        } else if (isRangeEnd) {
+            stringResource(R.string.calendar_day_range_end)
+        } else {
+            stringResource(R.string.calendar_day_in_range)
+        }
+        isSelected -> stringResource(R.string.calendar_day_selected)
+        else -> null
+    }
     val description = buildList {
         add(dateLabel)
         todayLabel?.let { add(it) }
@@ -650,6 +772,7 @@ private fun DayCell(
         addAll(symptomLabels)
         hiddenSymptomsLabel?.let { add(it) }
         noteLabel?.let { add(it) }
+        selectionLabel?.let { add(it) }
     }.joinToString(", ")
 
     Box(
@@ -659,7 +782,7 @@ private fun DayCell(
             .aspectRatio(1f)
             .clip(shape)
             .background(background)
-            .border(2.dp, borderColor, shape)
+            .border(borderWidth, borderColor, shape)
             .clickable(onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -811,6 +934,224 @@ private fun CalendarLegendSheet(onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun CalendarDayDetailsPanel(
+    selectedDate: LocalDate?,
+    selectedRecord: CycleRecord?,
+    selectedDayLog: DayLog?,
+    selectedPhase: CyclePhase?,
+    selectedIsPredicted: Boolean,
+    isToday: Boolean,
+    onLogPeriod: (LocalDate) -> Unit,
+    onEditPeriod: (CycleRecord) -> Unit,
+    onAddDetails: (LocalDate) -> Unit,
+    onRemoveDayRequested: (LocalDate) -> Unit,
+    onDeletePeriodRequested: (CycleRecord) -> Unit,
+    onClearSelection: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (selectedDate == null) {
+                Text(
+                    text = stringResource(R.string.calendar_details_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.calendar_details_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                val locale = LocalConfiguration.current.locales[0]
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = selectedDate.format(
+                            DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    TextButton(onClick = onClearSelection) {
+                        Text(stringResource(R.string.calendar_action_close))
+                    }
+                }
+
+                val statusLabels = buildList {
+                    selectedRecord?.let { record ->
+                        val end = record.cycle.endDate?.takeIf { !it.isBefore(record.cycle.startDate) }
+                        add(
+                            if (end == null || end == record.cycle.startDate) {
+                                stringResource(R.string.calendar_day_logged, record.cycle.startDate.formatForDisplay())
+                            } else {
+                                stringResource(
+                                    R.string.calendar_day_logged_range,
+                                    record.cycle.startDate.formatForDisplay(),
+                                    end.formatForDisplay(),
+                                )
+                            }
+                        )
+                    }
+                    if (selectedIsPredicted) {
+                        add(stringResource(R.string.calendar_day_predicted))
+                    }
+                    selectedPhase?.let { phase ->
+                        add(stringResource(R.string.calendar_day_phase, stringResource(phase.labelRes())))
+                    }
+                    if (isToday) {
+                        add(stringResource(R.string.calendar_day_today))
+                    }
+                }
+                if (statusLabels.isNotEmpty()) {
+                    Text(
+                        text = statusLabels.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                val hasLogData = selectedDayLog?.flow != FlowLevel.NONE ||
+                    selectedDayLog?.symptoms?.isNotEmpty() == true ||
+                    selectedDayLog?.note?.isNotBlank() == true
+                if (selectedDayLog != null) {
+                    selectedDayLog.flow?.let { flow ->
+                        if (flow != FlowLevel.NONE) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(flow.iconRes()),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(R.string.calendar_day_flow, stringResource(flow.labelRes())),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.calendar_details_symptoms_label),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                        val symptoms = Symptom.entries.filter { it in selectedDayLog.symptoms }
+                        if (symptoms.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.day_log_flow_none),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            symptoms.forEach { symptom ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(symptom.iconRes()),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = stringResource(symptom.labelRes()),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    selectedDayLog.note?.let { note ->
+                        if (note.isNotBlank()) {
+                            Text(
+                                text = stringResource(R.string.calendar_details_note_label),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                            Text(
+                                text = note,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                    if (!hasLogData) {
+                        Text(
+                            text = stringResource(R.string.calendar_details_no_data),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.calendar_details_no_data),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                if (selectedIsPredicted || selectedPhase != null) {
+                    Text(
+                        text = stringResource(R.string.home_estimate_disclaimer),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    if (selectedRecord == null) {
+                        TextButton(onClick = { onLogPeriod(selectedDate) }) {
+                            Text(stringResource(R.string.calendar_action_log_period))
+                        }
+                        TextButton(onClick = { onAddDetails(selectedDate) }) {
+                            Text(stringResource(R.string.calendar_action_add_details))
+                        }
+                    } else {
+                        TextButton(onClick = { onEditPeriod(selectedRecord) }) {
+                            Text(stringResource(R.string.calendar_action_edit_period))
+                        }
+                        TextButton(onClick = { onAddDetails(selectedDate) }) {
+                            Text(stringResource(R.string.calendar_action_edit_details))
+                        }
+                        TextButton(
+                            onClick = { onRemoveDayRequested(selectedDate) },
+                        ) {
+                            Text(
+                                text = stringResource(R.string.calendar_action_remove_day),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        TextButton(
+                            onClick = { onDeletePeriodRequested(selectedRecord) },
+                        ) {
+                            Text(
+                                text = stringResource(R.string.calendar_action_delete_period),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -1005,6 +1346,18 @@ private fun FlowLevel.iconRes(): Int = when (this) {
 
 private const val PAGER_CENTER_PAGE = Int.MAX_VALUE / 2
 private val PAGER_ANCHOR_MONTH: YearMonth = YearMonth.of(2000, 1)
+
+private fun dateAtOffset(
+    offset: Offset,
+    weeks: List<List<LocalDate?>>,
+    width: Float,
+    height: Float,
+): LocalDate? {
+    if (width <= 0f || height <= 0f) return null
+    val col = (offset.x / width * 7).toInt().coerceIn(0, 6)
+    val row = (offset.y / height * 6).toInt().coerceIn(0, 5)
+    return weeks.getOrNull(row)?.getOrNull(col)
+}
 
 private fun pageForMonth(month: YearMonth): Int =
     PAGER_CENTER_PAGE + ChronoUnit.MONTHS.between(PAGER_ANCHOR_MONTH, month).toInt()
