@@ -266,6 +266,7 @@ def run_one_task(task_id, task_title):
         MODEL,
         "--agent",
         AGENT,
+        "--",
         prompt
     ]
 
