@@ -30,6 +30,7 @@ data class ReminderSettings(
     val daily: DailyReminder = DailyReminder(),
     val upcoming: List<UpcomingReminder> = emptyList(),
     val showDetailsOnLockScreen: Boolean = false,
+    val pauseTracking: Boolean = false,
 )
 
 enum class ReminderKind {

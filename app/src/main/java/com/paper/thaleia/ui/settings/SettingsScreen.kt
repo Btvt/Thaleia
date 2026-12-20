@@ -287,6 +287,9 @@ fun SettingsScreen(
                 onDismissReminderEditor = onDismissReminderEditor,
                 onConfirmDeleteReminder = onConfirmDeleteReminder,
                 onDismissDeleteReminder = onDismissDeleteReminder,
+                onPauseTrackingChanged = { enabled ->
+                    runWithNotificationPermission(enabled) { viewModel.setPauseTracking(enabled) }
+                },
             )
 
             Button(

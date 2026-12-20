@@ -23,7 +23,7 @@ class ReminderWorker(
 
         when (kind) {
             ReminderKind.DAILY -> {
-                if (!settings.daily.enabled) return Result.success()
+                if (!settings.daily.enabled || settings.pauseTracking) return Result.success()
                 val shown = ReminderNotifier.notify(
                     context = applicationContext,
                     notificationId = ReminderNotifier.DAILY_NOTIFICATION_ID,
@@ -41,6 +41,7 @@ class ReminderWorker(
             }
 
             ReminderKind.UPCOMING -> {
+                if (settings.pauseTracking) return Result.success()
                 val reminderId = inputData.getLong(KEY_REMINDER_ID, -1L)
                 val reminder = settings.upcoming.firstOrNull { it.id == reminderId && it.enabled }
                     ?: return Result.success()

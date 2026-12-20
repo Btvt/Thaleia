@@ -53,6 +53,7 @@ fun ReminderSettingsSection(
     onDismissReminderEditor: () -> Unit,
     onConfirmDeleteReminder: () -> Unit,
     onDismissDeleteReminder: () -> Unit,
+    onPauseTrackingChanged: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val daily = uiState.reminders.daily
@@ -183,6 +184,33 @@ fun ReminderSettingsSection(
             Switch(
                 checked = uiState.reminders.showDetailsOnLockScreen,
                 onCheckedChange = onShowDetailsChanged,
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_reminders_pause_tracking_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(R.string.settings_reminders_pause_tracking_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = uiState.reminders.pauseTracking,
+                onCheckedChange = onPauseTrackingChanged,
             )
         }
     }

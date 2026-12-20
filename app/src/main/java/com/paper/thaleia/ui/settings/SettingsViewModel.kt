@@ -160,6 +160,12 @@ class SettingsViewModel(
         }
     }
 
+    fun setPauseTracking(pauseTracking: Boolean) {
+        updateReminderSettings { settings ->
+            settings.copy(pauseTracking = pauseTracking)
+        }
+    }
+
     fun setUpcomingEnabled(id: Long, enabled: Boolean) {
         updateReminderSettings { settings ->
             settings.copy(

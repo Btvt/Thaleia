@@ -321,6 +321,9 @@
     <string name="help_cycle_phases_title">Cycle phases</string>
     <string name="help_cycle_phases_body">Learn about the different phases of your menstrual cycle and what to expect during each phase.</string>
 
+    <string name="settings_reminders_pause_tracking_title">Pause tracking</string>
+    <string name="settings_reminders_pause_tracking_help">When enabled, all reminders are disabled and no new periods will be tracked.</string>
+
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_ok">OK</string>

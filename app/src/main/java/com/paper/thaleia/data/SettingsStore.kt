@@ -83,6 +83,7 @@ class SettingsStore(context: Context) {
             daily = daily,
             upcoming = upcoming,
             showDetailsOnLockScreen = preferences.getBoolean(KEY_SHOW_DETAILS, false),
+            pauseTracking = preferences.getBoolean(KEY_PAUSE_TRACKING, false),
         ).normalized()
     }
 
@@ -102,6 +103,7 @@ class SettingsStore(context: Context) {
             .putInt(KEY_DAILY_HOUR, normalized.daily.hour)
             .putInt(KEY_DAILY_MINUTE, normalized.daily.minute)
             .putBoolean(KEY_SHOW_DETAILS, normalized.showDetailsOnLockScreen)
+            .putBoolean(KEY_PAUSE_TRACKING, normalized.pauseTracking)
 
         val ids = normalized.upcoming.map { it.id }
         if (ids.isEmpty()) {
@@ -142,6 +144,7 @@ class SettingsStore(context: Context) {
         const val KEY_DAILY_HOUR = "reminder_daily_hour"
         const val KEY_DAILY_MINUTE = "reminder_daily_minute"
         const val KEY_SHOW_DETAILS = "reminder_show_details_on_lock_screen"
+        const val KEY_PAUSE_TRACKING = "reminder_pause_tracking"
         const val KEY_UPCOMING_IDS = "reminder_upcoming_ids"
         const val KEY_NEXT_UPCOMING_ID = "reminder_next_upcoming_id"
         const val DEFAULT_HOUR = 9

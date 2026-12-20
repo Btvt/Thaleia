@@ -313,6 +313,9 @@
     <string name="help_disclaimer_title">Avertissement</string>
     <string name="help_disclaimer_body">Thaleia n\'est pas un appareil médical ni une méthode de contraception. Il ne fournit pas d\'avis médical. Parlez à un professionnel de santé concernant votre santé ou votre contraception.</string>
 
+    <string name="settings_reminders_pause_tracking_title">Mettre le suivi en pause</string>
+    <string name="settings_reminders_pause_tracking_help">Lorsque cette option est activée, tous les rappels sont désactivés et aucune nouvelle période ne sera suivie.</string>
+
     <string name="action_back">Retour</string>
     <string name="action_cancel">Annuler</string>
     <string name="action_ok">OK</string>

@@ -25,6 +25,12 @@ class WorkManagerReminderScheduler(context: Context) : ReminderScheduler {
     private val workManager = WorkManager.getInstance(appContext)
 
     override suspend fun reschedule(settings: ReminderSettings, estimateDate: LocalDate?) {
+        // If pause tracking is enabled, don't schedule any reminders
+        if (settings.pauseTracking) {
+            cancelAllInternal()
+            return
+        }
+        
         val schedule = buildReminderSchedule(
             settings = settings.normalized(),
             estimateDate = estimateDate,
