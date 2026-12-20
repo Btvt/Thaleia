@@ -44,6 +44,7 @@ fun HomeRoute(
     onOpenCalendar: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenCyclePhases: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -53,6 +54,7 @@ fun HomeRoute(
         onOpenCalendar = onOpenCalendar,
         onOpenSettings = onOpenSettings,
         onOpenHelp = onOpenHelp,
+        onOpenCyclePhases = onOpenCyclePhases,
         onRetry = viewModel::refresh,
     )
 }
@@ -65,6 +67,7 @@ fun HomeScreen(
     onOpenCalendar: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenCyclePhases: () -> Unit,
     onRetry: () -> Unit,
 ) {
     Scaffold(
@@ -257,6 +260,13 @@ fun HomeScreen(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onOpenCyclePhases,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.home_cycle_phases))
+            }
 
             OutlinedButton(
                 onClick = onOpenCalendar,

@@ -12,6 +12,7 @@
     <string name="home_open_calendar">Calendar</string>
     <string name="home_open_help">Help</string>
     <string name="home_open_settings">Settings</string>
+    <string name="home_cycle_phases">Cycle phases</string>
     <string name="home_cycle_day">Cycle day: %1$d</string>
     <string name="home_estimate_title">Next period estimate</string>
     <string name="home_estimate_disclaimer">Estimate only — not contraception</string>
@@ -39,6 +40,9 @@
     <string name="phase_code_follicular">Fol</string>
     <string name="phase_code_mid_cycle">Mid</string>
     <string name="phase_code_luteal">Lut</string>
+
+    <string name="cycle_phases_title">Cycle phases</string>
+    <string name="cycle_phases_disclaimer">Every cycle is different and phases are estimates. This information is for educational purposes only and should not be used as a contraceptive method.</string>
 
     <!-- Phase descriptions -->
     <string name="phase_menstrual_description">This is when your period starts. The uterine lining sheds, and bleeding occurs.</string>
@@ -283,6 +287,9 @@
     <string name="help_language_body">Change the language in Settings: System default, English, or French. The change applies immediately.</string>
     <string name="help_disclaimer_title">Disclaimer</string>
     <string name="help_disclaimer_body">Thaleia is not a medical device or a method of contraception. It does not provide medical advice. Talk to a healthcare professional about your health or contraception.</string>
+
+    <string name="help_cycle_phases_title">Cycle phases</string>
+    <string name="help_cycle_phases_body">Learn about the different phases of your menstrual cycle and what to expect during each phase.</string>
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>

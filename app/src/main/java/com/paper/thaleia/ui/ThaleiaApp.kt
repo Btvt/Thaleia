@@ -28,6 +28,7 @@ private object Routes {
     const val CALENDAR = "calendar"
     const val SETTINGS = "settings"
     const val HELP = "help"
+    const val CYCLE_PHASES = "cycle_phases"
     const val DAY_LOG = "day_log"
     const val DAY_LOG_DATE_ARG = "date"
     const val DAY_LOG_ROUTE = "$DAY_LOG/{$DAY_LOG_DATE_ARG}"
@@ -70,6 +71,7 @@ fun ThaleiaApp(repository: CycleRepository) {
                 onOpenCalendar = { navController.navigate(Routes.CALENDAR) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
+                onOpenCyclePhases = { navController.navigate(Routes.CYCLE_PHASES) },
             )
         }
 
@@ -87,6 +89,10 @@ fun ThaleiaApp(repository: CycleRepository) {
 
         composable(Routes.HELP) {
             HelpRoute(onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.CYCLE_PHASES) {
+            CyclePhasesRoute(onBack = { navController.popBackStack() })
         }
 
         composable(Routes.CALENDAR) {

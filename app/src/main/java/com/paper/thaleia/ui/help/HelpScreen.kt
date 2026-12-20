@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
+import com.paper.thaleia.ui.ThaleiaApp
 
 @Composable
 fun HelpRoute(onBack: () -> Unit) {
@@ -57,6 +58,7 @@ fun HelpScreen(onBack: () -> Unit) {
             HelpSection(R.string.help_reminders_title, R.string.help_reminders_body)
             HelpSection(R.string.help_language_title, R.string.help_language_body)
             HelpSection(R.string.help_disclaimer_title, R.string.help_disclaimer_body)
+            HelpSection(R.string.help_cycle_phases_title, R.string.help_cycle_phases_body)
         }
     }
 }

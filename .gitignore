@@ -15,3 +15,9 @@
 local.properties
 
 .idea/
+
+AGENT_PROGRESS.md
+autopilot.py
+AUTOPILOT_AUDIT.md
+AUTOPILOT_INSTRUCTIONS.md
+TESTS.md
