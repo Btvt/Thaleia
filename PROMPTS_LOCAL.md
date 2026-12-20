@@ -521,8 +521,6 @@ the cycle is: tap the day, tap (+), Save, with a default flow of medium. Edit on
 
 ---
 
-### CURRENT ###
-
 # 18.1 Ovulation and fertile window (pure Kotlin)
 
 In the prediction package add plain Kotlin functions:
@@ -538,6 +536,8 @@ Unit tests: regular cycle, fewer than 3 cycles, irregular cycles, a late cycle.
 Don't touch the UI.
 
 ---
+
+### CURRENT ###
 
 # 18.2 Phase descriptions (English strings)
 

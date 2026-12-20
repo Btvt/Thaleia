@@ -39,6 +39,33 @@
     <string name="phase_code_mid_cycle">Mil</string>
     <string name="phase_code_luteal">Lut</string>
 
+    <!-- Phase descriptions -->
+    <string name="phase_menstrual_description">C\'est quand votre période commence. La paroi utérine se détache et le saignement a lieu.</string>
+    <string name="phase_follicular_description">Cette phase commence avec votre période et continue jusqu\'à l\'ovulation. Les hormones préparent le corps pour l\'ovulation, et l\'ovule mûrit dans l\'ovaire.</string>
+    <string name="phase_mid_cycle_description">C\'est le moment autour de l\'ovulation quand l\'ovule est libéré de l\'ovaire. Certaines personnes peuvent ressentir une légère douleur ou un picotement d\'un côté de l\'abdomen inférieur.</string>
+    <string name="phase_luteal_description">Cette phase commence après l\'ovulation et continue jusqu\'au début de la prochaine période. Les hormones préparent le corps pour une éventuelle grossesse, et la paroi utérine s\'épaissit.</string>
+
+    <!-- Phase feelings -->
+    <string name="phase_menstrual_feelings">Certaines personnes ressentent des crampes, de la fatigue ou des changements d\'humeur pendant cette phase.</string>
+    <string name="phase_follicular_feelings">Certaines personnes peuvent se sentir plus énergiques et avoir une pensée plus claire pendant cette phase.</string>
+    <string name="phase_mid_cycle_feelings">Certaines personnes peuvent remarquer une légère augmentation de la température corporelle ou se sentir plus fertiles à ce moment-là.</string>
+    <string name="phase_luteal_feelings">Certaines personnes notent un gonflement, des changements d\'humeur ou une sensibilité des seins pendant cette phase.</string>
+
+    <!-- Phase pregnancy likelihood -->
+    <string name="phase_menstrual_pregnancy">La probabilité de grossesse est faible pendant cette phase.</string>
+    <string name="phase_follicular_pregnancy">La probabilité de grossesse augmente à mesure que l\'ovulation approche.</string>
+    <string name="phase_mid_cycle_pregnancy">C\'est le moment le plus fertile du cycle, avec une probabilité plus élevée de grossesse.</string>
+    <string name="phase_luteal_pregnancy">La probabilité de grossesse est plus faible après l\'ovulation mais reste possible.</string>
+
+    <!-- Phase tips -->
+    <string name="phase_menstrual_tips">Restez hydraté et reposez-vous quand nécessaire. Un exercice léger peut aider à soulager les crampes.</string>
+    <string name="phase_follicular_tips">C\'est un bon moment pour l\'activité physique et la planification. Certaines personnes se sentent plus créatives pendant cette phase.</string>
+    <string name="phase_mid_cycle_tips">Suivez les symptômes que vous remarquez, car ils peuvent aider à identifier le moment de l\'ovulation.</string>
+    <string name="phase_luteal_tips">Concentrez-vous sur le soin de vous-même et la relaxation. Certaines personnes trouvent utile de garder un journal de leurs symptômes.</string>
+
+    <!-- Disclaimer -->
+    <string name="cycle_prediction_disclaimer">Ceci est une estimation basée sur vos cycles passés. Elle peut être incorrecte, surtout si vos cycles sont irréguliers. Elle ne doit pas être utilisée comme méthode contraceptive.</string>
+
     <string name="log_period_title">Enregistrer une période</string>
     <string name="log_period_edit_title">Modifier la période</string>
     <string name="log_period_start_label">Date de début</string>

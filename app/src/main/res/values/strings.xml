@@ -39,6 +39,33 @@
     <string name="phase_code_mid_cycle">Mid</string>
     <string name="phase_code_luteal">Lut</string>
 
+    <!-- Phase descriptions -->
+    <string name="phase_menstrual_description">This is when your period starts. The uterine lining sheds, and bleeding occurs.</string>
+    <string name="phase_follicular_description">This phase begins with your period and continues until ovulation. Hormones prepare the body for ovulation, and the egg matures in the ovary.</string>
+    <string name="phase_mid_cycle_description">This is the time around ovulation when the egg is released from the ovary. Some people may feel a slight pain or twinge on one side of the lower abdomen.</string>
+    <string name="phase_luteal_description">This phase begins after ovulation and continues until the start of the next period. Hormones prepare the body for possible pregnancy, and the uterine lining thickens.</string>
+
+    <!-- Phase feelings -->
+    <string name="phase_menstrual_feelings">Some people notice cramps, fatigue, or mood changes during this phase.</string>
+    <string name="phase_follicular_feelings">Some people may feel more energetic and have clearer thinking during this phase.</string>
+    <string name="phase_mid_cycle_feelings">Some people may notice a slight increase in body temperature or feel more fertile around this time.</string>
+    <string name="phase_luteal_feelings">Some people notice bloating, mood changes, or breast tenderness during this phase.</string>
+
+    <!-- Phase pregnancy likelihood -->
+    <string name="phase_menstrual_pregnancy">The chance of pregnancy is low during this phase.</string>
+    <string name="phase_follicular_pregnancy">The chance of pregnancy increases as ovulation approaches.</string>
+    <string name="phase_mid_cycle_pregnancy">This is the most fertile time of the cycle, with a higher chance of pregnancy.</string>
+    <string name="phase_luteal_pregnancy">The chance of pregnancy is lower after ovulation but still possible.</string>
+
+    <!-- Phase tips -->
+    <string name="phase_menstrual_tips">Stay hydrated and rest when needed. Gentle exercise can help with cramps.</string>
+    <string name="phase_follicular_tips">This is a good time for physical activity and planning. Some people feel more creative during this phase.</string>
+    <string name="phase_mid_cycle_tips">Track any symptoms you notice, as they may help identify ovulation timing.</string>
+    <string name="phase_luteal_tips">Focus on self-care and relaxation. Some people find it helpful to keep a journal of their symptoms.</string>
+
+    <!-- Disclaimer -->
+    <string name="cycle_prediction_disclaimer">This is an estimate based on your past cycles. It can be wrong, especially if your cycles are irregular. It must not be used as a contraceptive method.</string>
+
     <string name="log_period_title">Log period</string>
     <string name="log_period_edit_title">Edit period</string>
     <string name="log_period_start_label">Start date</string>
