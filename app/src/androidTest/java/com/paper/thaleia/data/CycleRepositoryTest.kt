@@ -8,8 +8,10 @@ import com.paper.thaleia.data.local.CycleEntity
 import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.DayLog
+import com.paper.thaleia.domain.EndPeriodTodayResult
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.ImportMode
+import com.paper.thaleia.domain.StartPeriodTodayResult
 import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.domain.ThaleiaExport
 import kotlinx.coroutines.runBlocking
@@ -385,5 +387,33 @@ class CycleRepositoryTest {
         assertEquals(FlowLevel.MEDIUM, mergedLog.flow)
         assertNull(mergedLog.note)
         assertEquals("imported fake note", repository.getDayLog(LocalDate.of(2025, 3, 5))!!.note)
+    }
+
+    @Test
+    fun startPeriodTodayCreatesOnceAndReportsAlreadyCovered() = runBlocking {
+        val today = LocalDate.of(2025, 3, 10)
+
+        val first = repository.startPeriodToday(today)
+        val second = repository.startPeriodToday(today)
+
+        assertTrue(first is StartPeriodTodayResult.Applied)
+        assertEquals(StartPeriodTodayResult.AlreadyCovered, second)
+        assertEquals(listOf(Cycle(today, null)), repository.getCycles())
+    }
+
+    @Test
+    fun endPeriodTodayClosesOpenPeriodAndReportsWhenNoneIsOpen() = runBlocking {
+        val today = LocalDate.of(2025, 3, 10)
+        repository.addCycle(Cycle(LocalDate.of(2025, 3, 1)))
+
+        val first = repository.endPeriodToday(today)
+        val second = repository.endPeriodToday(today)
+
+        assertTrue(first is EndPeriodTodayResult.Applied)
+        assertEquals(EndPeriodTodayResult.NoOpenPeriod, second)
+        assertEquals(
+            listOf(Cycle(LocalDate.of(2025, 3, 1), today)),
+            repository.getCycles(),
+        )
     }
 }

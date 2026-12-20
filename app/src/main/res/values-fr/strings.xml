@@ -233,4 +233,14 @@
     <string name="action_cancel">Annuler</string>
     <string name="action_ok">OK</string>
     <string name="action_undo">Annuler</string>
+
+    <string name="shortcut_period_start_short">Période commencée aujourd\'hui</string>
+    <string name="shortcut_period_start_long">Période commencée aujourd\'hui</string>
+    <string name="shortcut_period_end_short">Période terminée aujourd\'hui</string>
+    <string name="shortcut_period_end_long">Période terminée aujourd\'hui</string>
+    <string name="shortcut_period_start_logged">Début de période enregistré pour aujourd\'hui.</string>
+    <string name="shortcut_period_already_covered">Aujourd\'hui est déjà inclus dans une période enregistrée.</string>
+    <string name="shortcut_period_end_logged">Fin de période enregistrée pour aujourd\'hui.</string>
+    <string name="shortcut_period_no_open">Aucune période en cours à terminer.</string>
+    <string name="shortcut_period_end_before_start">Impossible de terminer une période avant son début.</string>
 </resources>
