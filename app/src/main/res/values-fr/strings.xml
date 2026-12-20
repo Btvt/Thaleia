@@ -31,11 +31,11 @@
         <item quantity="other">Début estimé passé il y a %1$d jours.</item>
     </plurals>
 
-    <string name="phase_menstrual">Ménstruel</string>
+    <string name="phase_menstrual">Menstruel</string>
     <string name="phase_follicular">Folliculaire</string>
     <string name="phase_mid_cycle">Milieu du cycle</string>
     <string name="phase_luteal">Lutéal</string>
-    <string name="phase_code_menstrual">Mén</string>
+    <string name="phase_code_menstrual">Men</string>
     <string name="phase_code_follicular">Fol</string>
     <string name="phase_code_mid_cycle">Mil</string>
     <string name="phase_code_luteal">Lut</string>
@@ -45,6 +45,35 @@
     <string name="phase_follicular_description">Cette phase commence avec votre période et continue jusqu\'à l\'ovulation. Les hormones préparent le corps pour l\'ovulation, et l\'ovule mûrit dans l\'ovaire.</string>
     <string name="phase_mid_cycle_description">C\'est le moment autour de l\'ovulation quand l\'ovule est libéré de l\'ovaire. Certaines personnes peuvent ressentir une légère douleur ou un picotement d\'un côté de l\'abdomen inférieur.</string>
     <string name="phase_luteal_description">Cette phase commence après l\'ovulation et continue jusqu\'au début de la prochaine période. Les hormones préparent le corps pour une éventuelle grossesse, et la paroi utérine s\'épaissit.</string>
+
+    <!-- Phase warm messages -->
+    <string name="phase_menstrual_message_1">Vous faites un excellent travail - prenez du temps pour vous reposer et prendre soin de vous.</string>
+    <string name="phase_menstrual_message_2">Votre corps se débarrasse naturellement - c\'est un signe de santé.</string>
+    <string name="phase_menstrual_message_3">Un mouvement doux comme une promenade peut aider à soulager les crampes.</string>
+    <string name="phase_menstrual_message_4">N\'oubliez pas de rester hydratée pendant cette période.</string>
+    <string name="phase_menstrual_message_5">Il est normal de se sentir fatiguée - votre corps a besoin de repos.</string>
+    <string name="phase_menstrual_message_6">La chaleur d\'un bain peut aider à soulager le mal-être.</string>
+
+    <string name="phase_follicular_message_1">Vous pouvez vous sentir plus énergique et créative aujourd\'hui !</string>
+    <string name="phase_follicular_message_2">C\'est un excellent moment pour planifier et commencer de nouveaux projets.</string>
+    <string name="phase_follicular_message_3">Votre corps se prépare à l\'ovulation - vous êtes dans une phase puissante.</string>
+    <string name="phase_follicular_message_4">Essayez de prendre un moment pour apprécier la force de votre corps.</string>
+    <string name="phase_follicular_message_5">Les hormones agissent en votre faveur aujourd\'hui.</string>
+    <string name="phase_follicular_message_6">Vous avez l\'énergie nécessaire pour affronter les défis head-on.</string>
+
+    <string name="phase_mid_cycle_message_1">Votre corps se prépare à l\'ovulation - vous êtes dans une période fertile !</string>
+    <string name="phase_mid_cycle_message_2">C\'est le moment où votre fertilité est au maximum - célébrez le rythme de votre corps.</string>
+    <string name="phase_mid_cycle_message_3">Vous pouvez ressentir plus de sensibilité envers les autres autour de vous.</string>
+    <string name="phase_mid_cycle_message_4">Les changements subtils dans votre corps sont beaux et naturels.</string>
+    <string name="phase_mid_cycle_message_5">Votre corps fonctionne parfaitement à cet instant.</string>
+    <string name="phase_mid_cycle_message_6">Cette phase peut apporter une intuition et une conscience accrues.</string>
+
+    <string name="phase_luteal_message_1">Vous êtes dans un temps de réflexion - c\'est précieux aussi.</string>
+    <string name="phase_luteal_message_2">L\'énergie de cette phase est plus interne et réfléchie.</string>
+    <string name="phase_luteal_message_3">Votre corps se prépare pour le prochain cycle - soyez gentille avec vous-même.</string>
+    <string name="phase_luteal_message_4">Cette phase est parfaite pour le repos, la rédaction ou les soins personnels.</string>
+    <string name="phase_luteal_message_5">Vous montrez de la force à travers ce processus naturel.</string>
+    <string name="phase_luteal_message_6">Le calme avant la prochaine période peut être un cadeau de paix.</string>
 
     <!-- Phase feelings -->
     <string name="phase_menstrual_feelings">Certaines personnes ressentent des crampes, de la fatigue ou des changements d\'humeur pendant cette phase.</string>
@@ -270,7 +299,7 @@
     <string name="help_log_title">Enregistrer une période</string>
     <string name="help_log_body">Depuis l\'accueil, appuyez sur Enregistrer une période, ou ouvrez le calendrier et appuyez sur un jour. Choisissez une date de début et, si vous le souhaitez, une date de fin, puis enregistrez.</string>
     <string name="help_estimates_title">Estimations et phases</string>
-    <string name="help_estimates_body">Après au moins deux périodes, Thaleia estime votre prochaine date de début à partir des durées récentes du cycle. Les phases du cycle (ménstruel, folliculaire, milieu du cycle et lutéal) sont des bandes approximatives basées sur les moyennes ; elles ne sont pas des prédictions de fertilité ou d\'ovulation. Si la date estimée passe sans nouvelle période, l\'accueil montre combien de jours se sont écoulés, jusqu\'à 60 jours. Les estimations peuvent être incorrectes.</string>
+    <string name="help_estimates_body">Après au moins deux périodes, Thaleia estime votre prochaine date de début à partir des durées récentes du cycle. Les phases du cycle (menstruel, folliculaire, milieu du cycle et lutéal) sont des bandes approximatives basées sur les moyennes ; elles ne sont pas des prédictions de fertilité ou d\'ovulation. Si la date estimée passe sans nouvelle période, l\'accueil montre combien de jours se sont écoulés, jusqu\'à 60 jours. Les estimations peuvent être incorrectes.</string>
     <string name="help_fix_title">Corriger une erreur</string>
     <string name="help_fix_body">Ouvrez le calendrier, appuyez sur un jour pour voir ses détails ci-dessous, ou touchez et maintenez puis faites glisser sur plusieurs jours pour enregistrer une période. Vous pouvez modifier la période ou le journal du jour, retirer un jour ou supprimer une période. Les suppressions demandent une confirmation. Utilisez Enregistrer une période comme alternative accessible au glisser-déposer.</string>
     <string name="help_privacy_title">Vos données et votre confidentialité</string>

@@ -20,6 +20,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.CyclePhase
+import com.paper.thaleia.domain.cyclePhaseWarmMessage
+import java.time.LocalDate
 
 @Composable
 fun CyclePhasesRoute(onBack: () -> Unit) {
@@ -40,52 +42,33 @@ fun CyclePhasesScreen(onBack: () -> Unit) {
                 },
             )
         },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            CyclePhaseSection(CyclePhase.MENSTRUAL)
-            CyclePhaseSection(CyclePhase.FOLLICULAR)
-            CyclePhaseSection(CyclePhase.MID_CYCLE)
-            CyclePhaseSection(CyclePhase.LUTEAL)
-            
-            Text(
-                text = stringResource(R.string.cycle_phases_disclaimer),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 16.dp)
-            )
+        content = { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // Display messages for each phase
+                CyclePhase.values().forEach { phase ->
+                    val message = cyclePhaseWarmMessage(phase, LocalDate.now())
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(phase.labelRes()),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
         }
-    }
-}
-
-@Composable
-private fun CyclePhaseSection(phase: CyclePhase) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(phase.labelRes()),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            text = stringResource(phase.descriptionRes()),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            text = stringResource(phase.feelingsRes()),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(phase.pregnancyLikelihoodRes()),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(phase.tipsRes()),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+    )
 }

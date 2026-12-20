@@ -50,6 +50,41 @@
     <string name="phase_mid_cycle_description">This is the time around ovulation when the egg is released from the ovary. Some people may feel a slight pain or twinge on one side of the lower abdomen.</string>
     <string name="phase_luteal_description">This phase begins after ovulation and continues until the start of the next period. Hormones prepare the body for possible pregnancy, and the uterine lining thickens.</string>
 
+    <!-- Phase warm messages -->
+    <string name="phase_menstrual_message_1">You\'re doing great - take time to rest and care for yourself.</string>
+    <string name="phase_menstrual_message_2">Your body is naturally shedding - this is a sign of health.</string>
+    <string name="phase_menstrual_message_3">Gentle movement like walking can help with cramps.</string>
+    <string name="phase_menstrual_message_4">Remember to stay hydrated during this time.</string>
+    <string name="phase_menstrual_message_5">It\'s okay to feel tired - your body needs rest.</string>
+    <string name="phase_menstrual_message_6">The warmth of a bath can help ease discomfort.</string>
+
+    <string name="phase_follicular_message_1">You might feel more energetic and creative today!</string>
+    <string name="phase_follicular_message_2">This is a great time for planning and new projects.</string>
+    <string name="phase_follicular_message_3">Your body is preparing for ovulation - you\'re in a powerful phase.</string>
+    <string name="phase_follicular_message_4">Try taking a few moments to appreciate your body\'s strength.</string>
+    <string name="phase_follicular_message_5">The hormones are working in your favor today.</string>
+    <string name="phase_follicular_message_6">You have the energy to tackle challenges head-on.</string>
+
+    <string name="phase_mid_cycle_message_1">Your body is preparing for ovulation - you\'re in a fertile time!</string>
+    <string name="phase_mid_cycle_message_2">This is when your fertility peaks - celebrate your body\'s rhythm.</string>
+    <string name="phase_mid_cycle_message_3">You might feel more sensitive to others around you.</string>
+    <string name="phase_mid_cycle_message_4">The subtle changes in your body are beautiful and natural.</string>
+    <string name="phase_mid_cycle_message_5">Your body is working perfectly at this moment.</string>
+    <string name="phase_mid_cycle_message_6">This phase can bring increased intuition and awareness.</string>
+
+    <string name="phase_luteal_message_1">You\'re in a time of reflection - that\'s valuable too.</string>
+    <string name="phase_luteal_message_2">The energy for this phase is more internal and thoughtful.</string>
+    <string name="phase_luteal_message_3">Your body is preparing for the next cycle - be gentle with yourself.</string>
+    <string name="phase_luteal_message_4">This phase is perfect for rest, journaling, or self-care.</string>
+    <string name="phase_luteal_message_5">You\'re showing strength through this natural process.</string>
+    <string name="phase_luteal_message_6">The calm before the next period can be a gift of peace.</string>
+
+    <!-- Phase descriptions -->
+    <string name="phase_menstrual_description">This is when your period starts. The uterine lining sheds, and bleeding occurs.</string>
+    <string name="phase_follicular_description">This phase begins with your period and continues until ovulation. Hormones prepare the body for ovulation, and the egg matures in the ovary.</string>
+    <string name="phase_mid_cycle_description">This is the time around ovulation when the egg is released from the ovary. Some people may feel a slight pain or twinge on one side of the lower abdomen.</string>
+    <string name="phase_luteal_description">This phase begins after ovulation and continues until the start of the next period. Hormones prepare the body for possible pregnancy, and the uterine lining thickens.</string>
+
     <!-- Phase feelings -->
     <string name="phase_menstrual_feelings">Some people notice cramps, fatigue, or mood changes during this phase.</string>
     <string name="phase_follicular_feelings">Some people may feel more energetic and have clearer thinking during this phase.</string>
