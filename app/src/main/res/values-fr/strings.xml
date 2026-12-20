@@ -18,6 +18,7 @@
     <string name="home_estimate_unavailable">Enregistrez au moins deux périodes pour voir une estimation.</string>
     <string name="home_phase_title">Phase estimée</string>
     <string name="home_phase_disclaimer">Les phases du cycle sont des estimations approximatives, pas un avis médical.</string>
+    <string name="home_fertile_window_title">Fenêtre fertile</string>
     <string name="home_late_too_long">Plus de %1$d jours se sont écoulés depuis le dernier début enregistré.</string>
 
     <plurals name="home_estimate_basis">

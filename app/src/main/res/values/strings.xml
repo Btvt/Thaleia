@@ -18,6 +18,7 @@
     <string name="home_estimate_unavailable">Log at least two periods to see an estimate.</string>
     <string name="home_phase_title">Estimated phase</string>
     <string name="home_phase_disclaimer">Cycle phases are rough estimates, not medical advice.</string>
+    <string name="home_fertile_window_title">Fertile window</string>
     <string name="home_late_too_long">More than %1$d days have passed since your last logged start.</string>
 
     <plurals name="home_estimate_basis">

@@ -170,6 +170,30 @@ fun HomeScreen(
                         }
                     }
 
+                    uiState.fertileWindow?.let { fertileWindow ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_fertile_window_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = "${fertileWindow.start.formatForDisplay()} - ${fertileWindow.endInclusive.formatForDisplay()}",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                )
+                                uiState.fertileWindowReason?.let { reason ->
+                                    Text(
+                                        text = reason,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     val estimateDate = uiState.estimateDate
                     if (estimateDate != null) {
                         Card(modifier = Modifier.fillMaxWidth()) {

@@ -8,10 +8,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CyclePhase
+import com.paper.thaleia.domain.FertileWindowResult
 import com.paper.thaleia.domain.LateCycleStatus
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.currentCycleDay
 import com.paper.thaleia.domain.cyclePhaseForDate
+import com.paper.thaleia.domain.fertileWindow
 import com.paper.thaleia.domain.lateCycleStatus as computeLateCycleStatus
 import com.paper.thaleia.domain.recentCycleLengths
 import kotlinx.coroutines.CancellationException
@@ -33,6 +35,8 @@ data class HomeUiState(
     val currentPhase: CyclePhase? = null,
     val lateCycleStatus: LateCycleStatus? = null,
     val hasError: Boolean = false,
+    val fertileWindow: ClosedRange<LocalDate>? = null,
+    val fertileWindowReason: String? = null,
 )
 
 fun homeUiState(
@@ -42,6 +46,7 @@ fun homeUiState(
     today: LocalDate,
 ): HomeUiState {
     val averagePeriodDurationDays = averagePeriodDuration(cycles)
+    val fertileWindowResult = fertileWindow(cycles, today)
     return HomeUiState(
         isLoading = false,
         hasCycles = cycles.isNotEmpty(),
@@ -57,6 +62,8 @@ fun homeUiState(
             date = today,
         ),
         lateCycleStatus = computeLateCycleStatus(cycles, today),
+        fertileWindow = fertileWindowResult.fertileWindow,
+        fertileWindowReason = fertileWindowResult.reason,
     )
 }
 
