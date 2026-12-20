@@ -9,54 +9,48 @@ ROOT = Path(__file__).resolve().parent
 PROGRESS_FILE = ROOT / "AGENT_PROGRESS.md"
 PROMPTS_FILE = ROOT / "PROMPTS_LOCAL.md"
 INSTRUCTIONS_FILE = ROOT / "AUTOPILOT_INSTRUCTIONS.md"
+AUDIT_FILE = ROOT / "AUTOPILOT_AUDIT.md"
 
-# Start conservatively. Increase only after successful testing.
-MAX_TASKS_PER_RUN = 1
-
-# Replace this with the exact model identifier shown by:
-# opencode models ollama
 MODEL = "ollama/qwen3-coder:32k"
-
 AGENT = "build"
+
+# One task per execution. Review and commit before running again.
+MAX_TASKS_PER_RUN = 1
 
 
 def read_file(path):
     if not path.exists():
         raise RuntimeError(f"Missing file: {path.name}")
-
     return path.read_text(encoding="utf-8")
 
 
 def get_current_task():
     content = read_file(PROMPTS_FILE)
 
-    match = re.search(
-        r"### CURRENT ###\s*#\s*(\d+\.\d+)\s+(.+)",
+    markers = list(re.finditer(
+        r"(?m)^### CURRENT ###\s*$",
         content
+    ))
+
+    if len(markers) != 1:
+        raise RuntimeError(
+            f"Expected exactly one CURRENT marker, found {len(markers)}. "
+            "Fix PROMPTS_LOCAL.md before continuing."
+        )
+
+    remaining = content[markers[0].end():]
+
+    match = re.search(
+        r"(?m)^\s*#\s+(\d+\.\d+)\s+(.+?)\s*$",
+        remaining
     )
 
     if not match:
         raise RuntimeError(
-            "Cannot identify CURRENT task in PROMPTS_LOCAL.md"
+            "Cannot find a task immediately after CURRENT marker."
         )
 
     return match.group(1), match.group(2).strip()
-
-
-def get_progress_status():
-    content = read_file(PROGRESS_FILE)
-
-    match = re.search(
-        r"## Current task\s+(.+)",
-        content
-    )
-
-    if not match:
-        raise RuntimeError(
-            "Cannot identify current task in AGENT_PROGRESS.md"
-        )
-
-    return match.group(1).strip()
 
 
 def git(*args):
@@ -79,64 +73,189 @@ def git(*args):
 def check_initial_state():
     branch = git("branch", "--show-current")
 
-    if branch == "main":
+    if not branch or branch == "main":
         raise RuntimeError(
-            "Refusing to run on main branch."
+            "Must run on a development branch, never main."
         )
-
-    if not branch:
-        raise RuntimeError("Cannot identify Git branch.")
 
     status = git("status", "--porcelain")
 
     if status:
         raise RuntimeError(
             "Working tree is not clean.\n"
-            "Commit or resolve existing changes first:\n"
+            "Review and commit or resolve previous changes first:\n"
             + status
         )
 
-    print(f"Git branch: {branch}")
+    print(f"Branch: {branch}")
     print("Working tree: clean")
 
 
-def run_one_task(task_id, task_title):
-    prompt = """
-Read AUTOPILOT_INSTRUCTIONS.md, AGENTS.md, SPEC.md,
-PROMPTS_LOCAL.md and AGENT_PROGRESS.md.
+def check_cloud_preferred(task_title):
+    if "CLOUD PREFERRED" in task_title.upper():
+        raise RuntimeError(
+            "This task is marked CLOUD PREFERRED. "
+            "Autopilot will not run it with the local model. "
+            "Use a cloud model and review the migration carefully."
+        )
 
-Implement exactly the task currently marked CURRENT
-in PROMPTS_LOCAL.md.
 
-The expected task is:
+def build_prompt(task_id, task_title):
+    return f"""
+You are working on the Android project Thaleia.
+
+Your task is to audit and, if necessary, complete ONE task.
 
 TASK ID: {task_id}
 TASK TITLE: {task_title}
 
-Before implementation, verify that this is still the
-first incomplete task.
+MANDATORY READING
+Read these files completely:
+- AGENTS.md
+- SPEC.md
+- PROMPTS_LOCAL.md
+- AUTOPILOT_INSTRUCTIONS.md
+- AUTOPILOT_AUDIT.md
+- AGENT_PROGRESS.md
 
-Read the task description completely.
+IMPORTANT: Do not assume previous progress information is correct.
+The source code and actual test results are authoritative.
 
-Edit actual project files. Do not merely print code
-or implementation instructions.
+STEP 1 - IDENTIFY THE TASK
 
-Follow AUTOPILOT_INSTRUCTIONS.md strictly.
+Find the task currently marked CURRENT in PROMPTS_LOCAL.md.
 
-Run the required tests and Android build.
-Inspect git diff.
-Commit only after successful validation.
+Verify that its ID and title match:
+{task_id} - {task_title}
 
-Update AGENT_PROGRESS.md and PROMPTS_LOCAL.md
-only after successful commit.
+If they do not match, stop.
 
-Do not push to remote.
+Read the COMPLETE task description.
 
-Stop after this one task.
-""".format(
-        task_id=task_id,
-        task_title=task_title
-    )
+STEP 2 - AUDIT BEFORE CODING
+
+Inspect the existing source code, tests, database schema,
+resources and relevant project configuration.
+
+Break the task into individual requirements.
+
+For every requirement, determine whether it is:
+
+- IMPLEMENTED
+- PARTIAL
+- MISSING
+- UNVERIFIED
+
+Do not rely only on class names, existing tests or progress notes.
+Inspect the actual implementation.
+
+Report the audit findings briefly.
+
+STEP 3 - IMPLEMENT ONLY WHAT IS MISSING
+
+If everything is implemented:
+- Do not rewrite working code.
+- Validate the existing implementation.
+- Fix only problems discovered during validation.
+
+If partially implemented:
+- Preserve working code.
+- Implement only missing or incorrect requirements.
+
+If missing:
+- Implement the task according to its complete description.
+
+IMPORTANT:
+You MUST edit the actual project files.
+Never answer with code snippets instead of editing files.
+Do not merely describe what should be done.
+
+Do not change unrelated functionality.
+Do not add dependencies without permission.
+Never weaken or delete tests to make them pass.
+
+STEP 4 - VALIDATE
+
+Run:
+
+    .\\gradlew.bat assembleDebug
+    .\\gradlew.bat test
+
+Run additional relevant tests when necessary.
+
+If a command fails:
+- Investigate the failure.
+- Fix problems caused by this task.
+- Rerun the relevant tests.
+
+Never claim that a test passed unless you actually ran it.
+
+If validation cannot be completed, STOP.
+Do not advance CURRENT.
+
+STEP 5 - REVIEW
+
+Inspect your changes using git diff.
+
+Check:
+- No unrelated modifications.
+- No accidental deletion of user data.
+- No privacy rule violations.
+- No missing translations.
+- No unnecessary dependencies.
+- No generated secrets or local configuration files.
+
+STEP 6 - UPDATE PROGRESS
+
+Only after successful implementation or successful validation
+of an already implemented task:
+
+1. Update AGENT_PROGRESS.md with:
+   - Task ID and title.
+   - Initial audit result.
+   - Requirements already implemented.
+   - Work performed, if any.
+   - Files inspected and modified.
+   - Tests executed and actual results.
+   - Build result.
+   - Remaining issues.
+
+2. Move the single CURRENT marker in PROMPTS_LOCAL.md
+   to the next task.
+
+3. Do not delete the completed task description.
+
+4. Do not mark the next task as completed.
+
+If this is the last task, do not invent a next task.
+Record that all tasks are complete.
+
+STEP 7 - STOP
+
+Do NOT:
+- Commit.
+- Push.
+- Start another task.
+- Modify unrelated files.
+- Output large source files in chat.
+
+The human will inspect git diff and commit manually.
+
+At the end, provide a concise report:
+- Task ID and title.
+- Initial audit classification.
+- Implemented requirements.
+- Tests and build results.
+- Files changed.
+- Next CURRENT task.
+
+If interrupted or uncertain, preserve the current state and explain
+exactly what remains to be done.
+"""
+
+
+def run_one_task(task_id, task_title):
+    prompt = build_prompt(task_id, task_title)
 
     command = [
         "opencode",
@@ -151,45 +270,47 @@ Stop after this one task.
     ]
 
     print("\n" + "=" * 65)
-    print(f"Starting task {task_id}: {task_title}")
+    print(f"Auditing task {task_id}: {task_title}")
     print("=" * 65 + "\n")
 
-    result = subprocess.run(
+    return subprocess.run(
         command,
         cwd=ROOT
-    )
-
-    return result.returncode
+    ).returncode
 
 
-def verify_task(before_task, before_commit):
+def verify_task(before_task):
     after_task = get_current_task()
-    after_commit = git("rev-parse", "HEAD")
 
     if after_task[0] == before_task[0]:
         raise RuntimeError(
             "CURRENT marker did not advance. "
-            "Task is not considered completed."
+            "Task has NOT been accepted as complete."
         )
 
-    if after_commit == before_commit:
+    progress = git("status", "--porcelain")
+
+    if not progress:
         raise RuntimeError(
-            "No new Git commit was created. "
-            "Task is not considered completed."
+            "No project changes or progress updates were detected."
         )
 
-    status = git("status", "--porcelain")
+    print("\n" + "=" * 65)
+    print("TASK VALIDATION CHECK")
+    print("=" * 65)
 
-    if status:
-        raise RuntimeError(
-            "Working tree is not clean after task.\n"
-            + status
-        )
-
-    print("\nTask verification passed.")
-    print(f"Completed: {before_task[0]}")
+    print(f"Completed: {before_task[0]} - {before_task[1]}")
     print(f"Next task: {after_task[0]} - {after_task[1]}")
-    print(f"Commit: {after_commit}")
+
+    print("\nChanged files:")
+    print(git("status", "--short"))
+
+    print("\nDiff summary:")
+    print(git("diff", "--stat"))
+
+    print("\nAutopilot stopped successfully.")
+    print("No commit or push was performed.")
+    print("Review changes and commit manually.")
 
     return True
 
@@ -201,7 +322,8 @@ def main():
     for required in (
         INSTRUCTIONS_FILE,
         PROGRESS_FILE,
-        PROMPTS_FILE
+        PROMPTS_FILE,
+        AUDIT_FILE
     ):
         if not required.exists():
             raise RuntimeError(
@@ -210,12 +332,13 @@ def main():
 
     check_initial_state()
 
-    for iteration in range(MAX_TASKS_PER_RUN):
+    for _ in range(MAX_TASKS_PER_RUN):
         task_id, task_title = get_current_task()
 
-        print(f"\nNext task: {task_id} - {task_title}")
+        check_cloud_preferred(task_title)
 
-        before_commit = git("rev-parse", "HEAD")
+        print(f"\nCurrent task: {task_id} - {task_title}")
+
         before_task = (task_id, task_title)
 
         exit_code = run_one_task(task_id, task_title)
@@ -223,21 +346,39 @@ def main():
         if exit_code != 0:
             raise RuntimeError(
                 f"OpenCode exited with code {exit_code}. "
-                "Stopping without starting another task."
+                "Inspect the working tree before resuming."
             )
 
-        verify_task(before_task, before_commit)
+        verify_task(before_task)
+        changed_files = set(
+            git("diff", "--name-only").splitlines()
+        )
 
-    print("\nAutopilot finished successfully.")
-    print("No remote push was performed.")
+        required_updates = {
+            "PROMPTS_LOCAL.md",
+            "AGENT_PROGRESS.md"
+        }
+
+        missing_updates = required_updates - changed_files
+
+        if missing_updates:
+            raise RuntimeError(
+                "Required progress files were not updated: "
+                + ", ".join(sorted(missing_updates))
+            )
+
+        git("diff", "--check")
+        print("\nAUTOPILOT FINISHED.")
 
 
 if __name__ == "__main__":
     try:
         main()
+
     except KeyboardInterrupt:
         print("\nInterrupted by user.")
         sys.exit(130)
+
     except Exception as error:
         print(f"\nAUTOPILOT STOPPED: {error}")
         sys.exit(1)
