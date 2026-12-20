@@ -38,6 +38,7 @@ fun HomeRoute(
     onLogPeriod: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -46,6 +47,7 @@ fun HomeRoute(
         onLogPeriod = onLogPeriod,
         onOpenCalendar = onOpenCalendar,
         onOpenSettings = onOpenSettings,
+        onOpenHelp = onOpenHelp,
         onRetry = viewModel::refresh,
     )
 }
@@ -56,6 +58,7 @@ fun HomeScreen(
     onLogPeriod: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit,
     onRetry: () -> Unit,
 ) {
     Scaffold { innerPadding ->
@@ -222,6 +225,13 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.home_log_period))
+            }
+
+            TextButton(
+                onClick = onOpenHelp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.home_open_help))
             }
 
             TextButton(

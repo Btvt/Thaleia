@@ -14,6 +14,7 @@ import com.paper.thaleia.ui.calendar.CalendarRoute
 import com.paper.thaleia.ui.calendar.CalendarViewModel
 import com.paper.thaleia.ui.daylog.DayLogRoute
 import com.paper.thaleia.ui.daylog.DayLogViewModel
+import com.paper.thaleia.ui.help.HelpRoute
 import com.paper.thaleia.ui.home.HomeRoute
 import com.paper.thaleia.ui.home.HomeViewModel
 import com.paper.thaleia.ui.logperiod.LogPeriodRoute
@@ -26,6 +27,7 @@ private object Routes {
     const val HOME = "home"
     const val CALENDAR = "calendar"
     const val SETTINGS = "settings"
+    const val HELP = "help"
     const val DAY_LOG = "day_log"
     const val DAY_LOG_DATE_ARG = "date"
     const val DAY_LOG_ROUTE = "$DAY_LOG/{$DAY_LOG_DATE_ARG}"
@@ -67,6 +69,7 @@ fun ThaleiaApp(repository: CycleRepository) {
                 onLogPeriod = { navController.navigate(Routes.logPeriod()) },
                 onOpenCalendar = { navController.navigate(Routes.CALENDAR) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenHelp = { navController.navigate(Routes.HELP) },
             )
         }
 
@@ -78,7 +81,12 @@ fun ThaleiaApp(repository: CycleRepository) {
             SettingsRoute(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
+                onOpenHelp = { navController.navigate(Routes.HELP) },
             )
+        }
+
+        composable(Routes.HELP) {
+            HelpRoute(onBack = { navController.popBackStack() })
         }
 
         composable(Routes.CALENDAR) {

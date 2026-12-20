@@ -8,7 +8,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.paper.thaleia.data.AppCompatLanguagePreference
+import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.data.LanguagePreference
 import com.paper.thaleia.data.NoOpReminderScheduler
 import com.paper.thaleia.data.ReminderScheduler
 import com.paper.thaleia.data.SettingsStore
@@ -49,6 +52,7 @@ enum class SettingsMessage {
 }
 
 data class SettingsUiState(
+    val language: AppLanguage = AppLanguage.SYSTEM,
     val isBusy: Boolean = false,
     val pendingImport: PendingImport? = null,
     val showDeleteFirstDialog: Boolean = false,
@@ -63,12 +67,28 @@ class SettingsViewModel(
     private val contentResolver: ContentResolver,
     private val settingsStore: SettingsStore,
     private val reminderScheduler: ReminderScheduler,
+    private val languagePreference: LanguagePreference,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(SettingsUiState())
+    private val _uiState = MutableStateFlow(
+        SettingsUiState(language = languagePreference.current()),
+    )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     private var pendingExport: ThaleiaExport? = null
+
+    fun refreshLanguage() {
+        val current = languagePreference.current()
+        if (_uiState.value.language != current) {
+            _uiState.update { it.copy(language = current) }
+        }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        if (_uiState.value.language == language) return
+        _uiState.update { it.copy(language = language) }
+        languagePreference.set(language)
+    }
 
     fun exportTo(uri: Uri) {
         if (_uiState.value.isBusy) return
@@ -213,10 +233,15 @@ class SettingsViewModel(
             try {
                 repository.deleteAllData()
                 settingsStore.clear()
-                reminderScheduler.cancelAll()
                 _uiState.update {
-                    it.copy(isBusy = false, message = SettingsMessage.DELETED)
+                    it.copy(
+                        isBusy = false,
+                        language = AppLanguage.SYSTEM,
+                        message = SettingsMessage.DELETED,
+                    )
                 }
+                languagePreference.set(AppLanguage.SYSTEM)
+                reminderScheduler.cancelAll()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -248,6 +273,7 @@ class SettingsViewModel(
                         contentResolver = appContext.contentResolver,
                         settingsStore = SettingsStore(appContext),
                         reminderScheduler = NoOpReminderScheduler,
+                        languagePreference = AppCompatLanguagePreference,
                     )
                 }
             }

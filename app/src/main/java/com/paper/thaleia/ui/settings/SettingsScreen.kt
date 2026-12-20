@@ -6,10 +6,15 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -18,6 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -32,8 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
+import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.domain.ImportMode
 import java.time.LocalDate
 
@@ -41,6 +49,7 @@ import java.time.LocalDate
 fun SettingsRoute(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
+    onOpenHelp: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val exportLauncher = rememberLauncherForActivityResult(
@@ -65,6 +74,10 @@ fun SettingsRoute(
         )
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.refreshLanguage()
+    }
+
     LaunchedEffect(uiState.message, messageText) {
         val message = uiState.message ?: return@LaunchedEffect
         val text = messageText ?: return@LaunchedEffect
@@ -76,6 +89,8 @@ fun SettingsRoute(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
         onBack = onBack,
+        onLanguageSelected = viewModel::setLanguage,
+        onOpenHelp = onOpenHelp,
         onExport = { exportLauncher.launch(exportFileName) },
         onImport = { importLauncher.launch(arrayOf("*/*")) },
         onConfirmImport = viewModel::confirmImport,
@@ -95,6 +110,8 @@ fun SettingsScreen(
     uiState: SettingsUiState,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
+    onLanguageSelected: (AppLanguage) -> Unit,
+    onOpenHelp: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
     onConfirmImport: (ImportMode) -> Unit,
@@ -144,6 +161,46 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+            }
+
+            Text(
+                text = stringResource(R.string.settings_language_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Column(
+                modifier = Modifier.selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                AppLanguage.entries.forEach { language ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(
+                                selected = uiState.language == language,
+                                onClick = { onLanguageSelected(language) },
+                                role = Role.RadioButton,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = uiState.language == language,
+                            onClick = null,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(language.labelRes()),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = onOpenHelp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_help_action))
             }
 
             Button(
@@ -291,6 +348,13 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+@StringRes
+private fun AppLanguage.labelRes(): Int = when (this) {
+    AppLanguage.SYSTEM -> R.string.settings_language_system
+    AppLanguage.ENGLISH -> R.string.settings_language_english
+    AppLanguage.FRENCH -> R.string.settings_language_french
 }
 
 @StringRes

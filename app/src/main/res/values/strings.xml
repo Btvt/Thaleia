@@ -10,6 +10,7 @@
     <string name="home_empty_body">Log your first period to start tracking your cycle.</string>
     <string name="home_log_period">Log period</string>
     <string name="home_open_calendar">Calendar</string>
+    <string name="home_open_help">Help</string>
     <string name="home_open_settings">Settings</string>
     <string name="home_cycle_day">Cycle day: %1$d</string>
     <string name="home_estimate_title">Next period estimate</string>
@@ -125,6 +126,11 @@
 
     <string name="settings_title">Settings</string>
     <string name="settings_privacy_note">Everything stays on this device. Export and import use only files you choose.</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_french">French</string>
+    <string name="settings_help_action">Help</string>
     <string name="settings_working">Working…</string>
     <string name="settings_export_action">Export my data</string>
     <string name="settings_export_unencrypted_note">Exported files are not encrypted. Store the file somewhere safe.</string>
@@ -158,6 +164,22 @@
     <string name="settings_exported">Your data was exported.</string>
     <string name="settings_imported">Backup imported.</string>
     <string name="settings_deleted">All data deleted.</string>
+
+    <string name="help_title">Help</string>
+    <string name="help_log_title">Log a period</string>
+    <string name="help_log_body">From Home, tap Log period, or open the calendar and tap a day. Choose a start date and, if you want, an end date, then save.</string>
+    <string name="help_estimates_title">Estimates and phases</string>
+    <string name="help_estimates_body">After at least two periods, Thaleia estimates your next start date from recent cycle lengths. Cycle phases (menstrual, follicular, mid-cycle, and luteal) are broad, rough bands based on averages; they are not fertility or ovulation predictions. If the estimated date passes without a new period, Home shows how many days have passed, up to 60 days. Estimates can be wrong.</string>
+    <string name="help_fix_title">Fix a mistake</string>
+    <string name="help_fix_body">Open the calendar, tap the day, and choose Edit period, Remove this day, or Delete period. You can also add or edit symptoms and a note for that day. Deletions ask for confirmation.</string>
+    <string name="help_privacy_title">Your data and privacy</string>
+    <string name="help_privacy_body">The periods, day details, and settings you enter stay in private app storage on this phone. There is no account, no cloud sync, and the app does not use the network.</string>
+    <string name="help_export_title">Export and delete data</string>
+    <string name="help_export_body">In Settings, Export my data saves a JSON backup to a file you choose. The file is not encrypted. Import data restores a backup. Delete all my data permanently removes periods, day logs, and settings from this phone; files you already exported are not affected.</string>
+    <string name="help_language_title">Language</string>
+    <string name="help_language_body">Change the language in Settings: System default, English, or French. The change applies immediately.</string>
+    <string name="help_disclaimer_title">Disclaimer</string>
+    <string name="help_disclaimer_body">Thaleia is not a medical device or a method of contraception. It does not provide medical advice. Talk to a healthcare professional about your health or contraception.</string>
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>

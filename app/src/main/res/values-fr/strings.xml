@@ -10,6 +10,7 @@
     <string name="home_empty_body">Enregistrez votre première période pour commencer à suivre votre cycle.</string>
     <string name="home_log_period">Enregistrer une période</string>
     <string name="home_open_calendar">Calendrier</string>
+    <string name="home_open_help">Aide</string>
     <string name="home_open_settings">Paramètres</string>
     <string name="home_cycle_day">Jour du cycle : %1$d</string>
     <string name="home_estimate_title">Estimation de la prochaine période</string>
@@ -125,6 +126,11 @@
 
     <string name="settings_title">Paramètres</string>
     <string name="settings_privacy_note">Tout reste sur cet appareil. L\'export et l\'import utilisent uniquement les fichiers que vous choisissez.</string>
+    <string name="settings_language_title">Langue</string>
+    <string name="settings_language_system">Langue du système</string>
+    <string name="settings_language_english">Anglais</string>
+    <string name="settings_language_french">Français</string>
+    <string name="settings_help_action">Aide</string>
     <string name="settings_working">En cours…</string>
     <string name="settings_export_action">Exporter mes données</string>
     <string name="settings_export_unencrypted_note">Les fichiers exportés ne sont pas chiffrés. Conservez le fichier en lieu sûr.</string>
@@ -158,6 +164,22 @@
     <string name="settings_exported">Vos données ont été exportées.</string>
     <string name="settings_imported">Sauvegarde importée.</string>
     <string name="settings_deleted">Toutes les données ont été supprimées.</string>
+
+    <string name="help_title">Aide</string>
+    <string name="help_log_title">Enregistrer une période</string>
+    <string name="help_log_body">Depuis l\'accueil, touchez « Enregistrer une période », ou ouvrez le calendrier et touchez un jour. Choisissez une date de début et, si vous le souhaitez, une date de fin, puis enregistrez.</string>
+    <string name="help_estimates_title">Estimations et phases</string>
+    <string name="help_estimates_body">Après au moins deux périodes, Thaleia estime votre prochaine date de début à partir de vos cycles récents. Les phases du cycle (menstruelle, folliculaire, milieu du cycle et lutéale) sont de larges estimations approximatives fondées sur des moyennes ; elles ne prédisent ni la fertilité ni l\'ovulation. Si la date estimée passe sans nouvelle période, l\'accueil indique le nombre de jours écoulés, jusqu\'à 60 jours. Les estimations peuvent être fausses.</string>
+    <string name="help_fix_title">Corriger une erreur</string>
+    <string name="help_fix_body">Ouvrez le calendrier, touchez le jour concerné, puis choisissez « Modifier la période », « Retirer ce jour » ou « Supprimer la période ». Vous pouvez aussi ajouter ou modifier les symptômes et la note de ce jour. Les suppressions demandent une confirmation.</string>
+    <string name="help_privacy_title">Vos données et votre vie privée</string>
+    <string name="help_privacy_body">Les périodes, les détails du jour et les paramètres que vous saisissez restent dans le stockage privé de l\'application sur ce téléphone. Il n\'y a ni compte, ni synchronisation cloud, et l\'application n\'utilise pas le réseau.</string>
+    <string name="help_export_title">Exporter et supprimer les données</string>
+    <string name="help_export_body">Dans les paramètres, « Exporter mes données » enregistre une sauvegarde JSON dans le fichier de votre choix. Le fichier n\'est pas chiffré. « Importer des données » restaure une sauvegarde. « Supprimer toutes mes données » efface définitivement les périodes, les journaux quotidiens et les paramètres de ce téléphone ; les fichiers déjà exportés ne sont pas concernés.</string>
+    <string name="help_language_title">Langue</string>
+    <string name="help_language_body">Changez la langue dans les paramètres : langue du système, anglais ou français. La modification s\'applique immédiatement.</string>
+    <string name="help_disclaimer_title">Avertissement</string>
+    <string name="help_disclaimer_body">Thaleia n\'est pas un dispositif médical et ne constitue pas une méthode de contraception. L\'application ne fournit pas d\'avis médical. Parlez-en à un professionnel de santé pour toute question sur votre santé ou votre contraception.</string>
 
     <string name="action_back">Retour</string>
     <string name="action_cancel">Annuler</string>
