@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.CyclePhase
-import com.paper.thaleia.domain.cyclePhaseWarmMessage
+import com.paper.thaleia.ui.cyclePhaseWarmMessage
 import java.time.LocalDate
 
 @Composable
@@ -53,7 +53,7 @@ fun CyclePhasesScreen(onBack: () -> Unit) {
             ) {
                 // Display messages for each phase
                 CyclePhase.values().forEach { phase ->
-                    val message = cyclePhaseWarmMessage(phase, LocalDate.now())
+                    val messageId = cyclePhaseWarmMessage(phase, LocalDate.now())
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -63,7 +63,7 @@ fun CyclePhasesScreen(onBack: () -> Unit) {
                             modifier = Modifier.semantics { heading() }
                         )
                         Text(
-                            text = message,
+                            text = stringResource(messageId),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }

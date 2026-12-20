@@ -317,6 +317,7 @@
     <string name="action_cancel">Annuler</string>
     <string name="action_ok">OK</string>
     <string name="action_undo">Annuler</string>
+    <string name="home_phase_neutral_message">Prenez soin de vous aujourd\'hui.</string>
 
     <string name="shortcut_period_start_short">Période commencée aujourd\'hui</string>
     <string name="shortcut_period_start_long">Période commencée aujourd\'hui</string>

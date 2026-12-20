@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.LateCycleStatus
 import com.paper.thaleia.domain.MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT
+import com.paper.thaleia.ui.cyclePhaseWarmMessage
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.labelRes
 
@@ -164,6 +165,23 @@ fun HomeScreen(
                                     text = stringResource(phase.labelRes()),
                                     style = MaterialTheme.typography.headlineSmall,
                                 )
+                                // Add daily warm message if we have a current phase and not late
+                                if (uiState.lateCycleStatus == null && uiState.hasCycles) {
+                                    val currentDate = java.time.LocalDate.now()
+                                    val messageId = cyclePhaseWarmMessage(phase, currentDate)
+                                    Text(
+                                        text = stringResource(messageId),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                } else if (!uiState.hasCycles || uiState.lateCycleStatus != null) {
+                                    // Show neutral message when no data or cycle is late
+                                    Text(
+                                        text = stringResource(R.string.home_phase_neutral_message),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
                                 Text(
                                     text = stringResource(R.string.home_phase_disclaimer),
                                     style = MaterialTheme.typography.bodySmall,
