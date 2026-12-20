@@ -160,6 +160,55 @@ class CalendarPeriodDaysTest {
     }
 
     @Test
+    fun `phase days use estimate averages and mark logged period days as menstrual`() {
+        val cycles = listOf(
+            Cycle(
+                startDate = LocalDate.of(2025, 3, 10),
+                endDate = LocalDate.of(2025, 3, 13),
+            ),
+        )
+
+        val marks = monthDayMarks(
+            cycles = cycles,
+            estimatedNextStart = null,
+            averagePeriodDurationDays = 3,
+            month = march2025,
+            averageCycleLengthDays = 28,
+        )
+
+        assertEquals(CyclePhase.MENSTRUAL, marks.phaseDays[LocalDate.of(2025, 3, 13)])
+        assertEquals(CyclePhase.FOLLICULAR, marks.phaseDays[LocalDate.of(2025, 3, 16)])
+        assertEquals(CyclePhase.MID_CYCLE, marks.phaseDays[LocalDate.of(2025, 3, 24)])
+        assertEquals(CyclePhase.LUTEAL, marks.phaseDays[LocalDate.of(2025, 3, 31)])
+    }
+
+    @Test
+    fun `predicted period days are menstrual phase`() {
+        val marks = monthDayMarks(
+            cycles = emptyList(),
+            estimatedNextStart = LocalDate.of(2025, 3, 29),
+            averagePeriodDurationDays = 5,
+            month = march2025,
+            averageCycleLengthDays = 28,
+        )
+
+        assertEquals(CyclePhase.MENSTRUAL, marks.phaseDays[LocalDate.of(2025, 3, 29)])
+        assertEquals(CyclePhase.MENSTRUAL, marks.phaseDays[LocalDate.of(2025, 3, 31)])
+    }
+
+    @Test
+    fun `no averages produce no phase days`() {
+        val marks = monthDayMarks(
+            cycles = listOf(Cycle(LocalDate.of(2025, 3, 10))),
+            estimatedNextStart = null,
+            averagePeriodDurationDays = null,
+            month = march2025,
+        )
+
+        assertTrue(marks.phaseDays.isEmpty())
+    }
+
+    @Test
     fun `predicted days do not override logged period days`() {
         val cycles = listOf(
             Cycle(

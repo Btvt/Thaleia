@@ -7,7 +7,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.domain.Cycle
+import com.paper.thaleia.domain.CyclePhase
+import com.paper.thaleia.domain.LateCycleStatus
+import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.currentCycleDay
+import com.paper.thaleia.domain.cyclePhaseForDate
+import com.paper.thaleia.domain.lateCycleStatus as computeLateCycleStatus
 import com.paper.thaleia.domain.recentCycleLengths
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,8 +27,11 @@ data class HomeUiState(
     val hasCycles: Boolean = false,
     val estimateDate: LocalDate? = null,
     val averageCycleLengthDays: Int? = null,
+    val averagePeriodDurationDays: Int? = null,
     val cyclesInAverage: Int = 0,
     val cycleDay: Int? = null,
+    val currentPhase: CyclePhase? = null,
+    val lateCycleStatus: LateCycleStatus? = null,
     val hasError: Boolean = false,
 )
 
@@ -32,14 +40,25 @@ fun homeUiState(
     estimateDate: LocalDate?,
     averageCycleLengthDays: Int?,
     today: LocalDate,
-): HomeUiState = HomeUiState(
-    isLoading = false,
-    hasCycles = cycles.isNotEmpty(),
-    estimateDate = estimateDate,
-    averageCycleLengthDays = averageCycleLengthDays,
-    cyclesInAverage = recentCycleLengths(cycles).size,
-    cycleDay = currentCycleDay(cycles, today),
-)
+): HomeUiState {
+    val averagePeriodDurationDays = averagePeriodDuration(cycles)
+    return HomeUiState(
+        isLoading = false,
+        hasCycles = cycles.isNotEmpty(),
+        estimateDate = estimateDate,
+        averageCycleLengthDays = averageCycleLengthDays,
+        averagePeriodDurationDays = averagePeriodDurationDays,
+        cyclesInAverage = recentCycleLengths(cycles).size,
+        cycleDay = currentCycleDay(cycles, today),
+        currentPhase = cyclePhaseForDate(
+            cycles = cycles,
+            averageCycleLengthDays = averageCycleLengthDays,
+            averagePeriodDurationDays = averagePeriodDurationDays,
+            date = today,
+        ),
+        lateCycleStatus = computeLateCycleStatus(cycles, today),
+    )
+}
 
 class HomeViewModel(private val repository: CycleRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())

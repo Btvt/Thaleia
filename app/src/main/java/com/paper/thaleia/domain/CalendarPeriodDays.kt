@@ -7,6 +7,7 @@ import java.time.YearMonth
 data class MonthDayMarks(
     val loggedDays: Set<LocalDate>,
     val predictedDays: Set<LocalDate>,
+    val phaseDays: Map<LocalDate, CyclePhase> = emptyMap(),
 )
 
 fun monthGridDates(month: YearMonth): List<LocalDate?> {
@@ -22,6 +23,7 @@ fun monthDayMarks(
     estimatedNextStart: LocalDate?,
     averagePeriodDurationDays: Int?,
     month: YearMonth,
+    averageCycleLengthDays: Int? = null,
 ): MonthDayMarks {
     val monthStart = month.atDay(1)
     val monthEnd = month.atEndOfMonth()
@@ -49,9 +51,27 @@ fun monthDayMarks(
         if (from.isAfter(to)) emptySet() else datesBetween(from, to).toSet()
     }
 
+    val predicted = predictedDays - loggedDays
+    val phaseDays = buildMap {
+        if (averageCycleLengthDays != null && averagePeriodDurationDays != null) {
+            for (day in 1..month.lengthOfMonth()) {
+                val date = month.atDay(day)
+                cyclePhaseForDate(
+                    cycles = cycles,
+                    averageCycleLengthDays = averageCycleLengthDays,
+                    averagePeriodDurationDays = averagePeriodDurationDays,
+                    date = date,
+                )?.let { phase -> put(date, phase) }
+            }
+            loggedDays.forEach { put(it, CyclePhase.MENSTRUAL) }
+            predicted.forEach { put(it, CyclePhase.MENSTRUAL) }
+        }
+    }
+
     return MonthDayMarks(
         loggedDays = loggedDays,
-        predictedDays = predictedDays - loggedDays,
+        predictedDays = predicted,
+        phaseDays = phaseDays,
     )
 }
 

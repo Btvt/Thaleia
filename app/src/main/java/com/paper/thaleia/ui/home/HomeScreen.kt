@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,7 +27,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.LateCycleStatus
+import com.paper.thaleia.domain.MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT
 import com.paper.thaleia.ui.formatForDisplay
+import com.paper.thaleia.ui.labelRes
 
 @Composable
 fun HomeRoute(
@@ -57,6 +63,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -116,6 +123,29 @@ fun HomeScreen(
                         )
                     }
 
+                    uiState.currentPhase?.let { phase ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_phase_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = stringResource(phase.labelRes()),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_phase_disclaimer),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+
                     val estimateDate = uiState.estimateDate
                     if (estimateDate != null) {
                         Card(modifier = Modifier.fillMaxWidth()) {
@@ -148,6 +178,25 @@ fun HomeScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                when (val late = uiState.lateCycleStatus) {
+                                    null -> Unit
+                                    is LateCycleStatus.Late -> Text(
+                                        text = pluralStringResource(
+                                            R.plurals.home_late_days,
+                                            late.daysLate,
+                                            late.daysLate,
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+
+                                    LateCycleStatus.TooLongSinceLastStart -> Text(
+                                        text = stringResource(
+                                            R.string.home_late_too_long,
+                                            MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT,
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -159,7 +208,7 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(8.dp))
 
             OutlinedButton(
                 onClick = onOpenCalendar,

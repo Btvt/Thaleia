@@ -15,11 +15,28 @@
     <string name="home_estimate_title">Estimation de la prochaine période</string>
     <string name="home_estimate_disclaimer">Estimation uniquement — ne remplace pas une contraception</string>
     <string name="home_estimate_unavailable">Enregistrez au moins deux périodes pour voir une estimation.</string>
+    <string name="home_phase_title">Phase estimée</string>
+    <string name="home_phase_disclaimer">Les phases du cycle sont des estimations approximatives et ne constituent pas un avis médical.</string>
+    <string name="home_late_too_long">Plus de %1$d jours se sont écoulés depuis le début de votre dernière période enregistrée.</string>
 
     <plurals name="home_estimate_basis">
         <item quantity="one">D\'après %1$d cycle, moyenne de %2$d jours.</item>
         <item quantity="other">D\'après %1$d cycles, moyenne de %2$d jours.</item>
     </plurals>
+
+    <plurals name="home_late_days">
+        <item quantity="one">Le début estimé est passé il y a %1$d jour.</item>
+        <item quantity="other">Le début estimé est passé il y a %1$d jours.</item>
+    </plurals>
+
+    <string name="phase_menstrual">Menstruelle</string>
+    <string name="phase_follicular">Folliculaire</string>
+    <string name="phase_mid_cycle">Milieu du cycle</string>
+    <string name="phase_luteal">Lutéale</string>
+    <string name="phase_code_menstrual">Mén</string>
+    <string name="phase_code_follicular">Fol</string>
+    <string name="phase_code_mid_cycle">Mil</string>
+    <string name="phase_code_luteal">Lut</string>
 
     <string name="log_period_title">Enregistrer une période</string>
     <string name="log_period_edit_title">Modifier la période</string>
@@ -79,10 +96,13 @@
     <string name="calendar_legend_logged">Période enregistrée</string>
     <string name="calendar_legend_predicted">Période estimée (estimation uniquement)</string>
     <string name="calendar_legend_details">Détails du jour enregistrés</string>
+    <string name="calendar_phases_title">Phases estimées</string>
+    <string name="calendar_phases_disclaimer">Les phases sont des estimations approximatives et ne constituent pas un avis médical.</string>
     <string name="calendar_empty">Aucune période ni détail enregistré ce mois-ci.</string>
     <string name="calendar_day_today">Aujourd\'hui</string>
     <string name="calendar_day_logged">Période enregistrée</string>
     <string name="calendar_day_predicted">Période estimée, estimation uniquement</string>
+    <string name="calendar_day_phase">Phase estimée : %1$s</string>
     <string name="calendar_day_has_details">Contient des détails du jour</string>
     <string name="calendar_day_actions_title">Période enregistrée</string>
     <string name="calendar_day_actions_title_any">Actions du jour</string>

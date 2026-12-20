@@ -15,11 +15,28 @@
     <string name="home_estimate_title">Next period estimate</string>
     <string name="home_estimate_disclaimer">Estimate only — not contraception</string>
     <string name="home_estimate_unavailable">Log at least two periods to see an estimate.</string>
+    <string name="home_phase_title">Estimated phase</string>
+    <string name="home_phase_disclaimer">Cycle phases are rough estimates, not medical advice.</string>
+    <string name="home_late_too_long">More than %1$d days have passed since your last logged start.</string>
 
     <plurals name="home_estimate_basis">
         <item quantity="one">Based on %1$d cycle, average %2$d days.</item>
         <item quantity="other">Based on %1$d cycles, average %2$d days.</item>
     </plurals>
+
+    <plurals name="home_late_days">
+        <item quantity="one">Estimated start passed %1$d day ago.</item>
+        <item quantity="other">Estimated start passed %1$d days ago.</item>
+    </plurals>
+
+    <string name="phase_menstrual">Menstrual</string>
+    <string name="phase_follicular">Follicular</string>
+    <string name="phase_mid_cycle">Mid-cycle</string>
+    <string name="phase_luteal">Luteal</string>
+    <string name="phase_code_menstrual">Men</string>
+    <string name="phase_code_follicular">Fol</string>
+    <string name="phase_code_mid_cycle">Mid</string>
+    <string name="phase_code_luteal">Lut</string>
 
     <string name="log_period_title">Log period</string>
     <string name="log_period_edit_title">Edit period</string>
@@ -79,10 +96,13 @@
     <string name="calendar_legend_logged">Logged period</string>
     <string name="calendar_legend_predicted">Estimated period (estimate only)</string>
     <string name="calendar_legend_details">Day details logged</string>
+    <string name="calendar_phases_title">Estimated phases</string>
+    <string name="calendar_phases_disclaimer">Phases are rough estimates, not medical advice.</string>
     <string name="calendar_empty">No periods or day details logged this month.</string>
     <string name="calendar_day_today">Today</string>
     <string name="calendar_day_logged">Logged period</string>
     <string name="calendar_day_predicted">Estimated period, estimate only</string>
+    <string name="calendar_day_phase">Estimated phase: %1$s</string>
     <string name="calendar_day_has_details">Has day details</string>
     <string name="calendar_day_actions_title">Logged period</string>
     <string name="calendar_day_actions_title_any">Day actions</string>

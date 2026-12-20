@@ -8,10 +8,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleRecord
+import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.containsDay
 import com.paper.thaleia.domain.estimateNextStart
-import com.paper.thaleia.domain.monthDayMarks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,10 +38,11 @@ sealed interface CalendarDialog {
 data class CalendarUiState(
     val month: YearMonth = YearMonth.now(),
     val today: LocalDate = LocalDate.now(),
-    val loggedDays: Set<LocalDate> = emptySet(),
-    val predictedDays: Set<LocalDate> = emptySet(),
     val daysWithLogs: Set<LocalDate> = emptySet(),
     val periods: List<CycleRecord> = emptyList(),
+    val averageCycleLengthDays: Int? = null,
+    val averagePeriodDurationDays: Int? = null,
+    val estimatedNextStart: LocalDate? = null,
     val dialog: CalendarDialog? = null,
     val message: CalendarMessage? = null,
     val isLoading: Boolean = true,
@@ -55,6 +56,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
     private var records: List<CycleRecord> = emptyList()
     private var daysWithLogs: Set<LocalDate> = emptySet()
     private var estimatedNextStart: LocalDate? = null
+    private var averageCycleLengthDays: Int? = null
     private var averagePeriodDurationDays: Int? = null
     private var actionInProgress = false
     private var pendingUndoSnapshot: List<Cycle>? = null
@@ -73,13 +75,17 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
     }
 
     fun showPreviousMonth() {
-        _uiState.update { it.copy(month = it.month.minusMonths(1)) }
-        updateMarks()
+        showMonth(_uiState.value.month.minusMonths(1))
     }
 
     fun showNextMonth() {
-        _uiState.update { it.copy(month = it.month.plusMonths(1)) }
-        updateMarks()
+        showMonth(_uiState.value.month.plusMonths(1))
+    }
+
+    fun showMonth(month: YearMonth) {
+        _uiState.update { current ->
+            if (current.month == month) current else current.copy(month = month)
+        }
     }
 
     fun onDaySelected(date: LocalDate) {
@@ -189,25 +195,19 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         this.daysWithLogs = daysWithLogs
         val cycles = records.map { it.cycle }
         estimatedNextStart = estimateNextStart(cycles)
+        averageCycleLengthDays = averageCycleLength(cycles)
         averagePeriodDurationDays = averagePeriodDuration(cycles)
-        updateMarks(today)
+        updateDataState(today)
     }
 
-    private fun updateMarks(today: LocalDate = _uiState.value.today) {
-        val current = _uiState.value
-        val cycles = records.map { it.cycle }
-        val marks = monthDayMarks(
-            cycles = cycles,
-            estimatedNextStart = estimatedNextStart,
-            averagePeriodDurationDays = averagePeriodDurationDays,
-            month = current.month,
-        )
-        _uiState.value = current.copy(
+    private fun updateDataState(today: LocalDate = _uiState.value.today) {
+        _uiState.value = _uiState.value.copy(
             today = today,
             periods = records,
             daysWithLogs = daysWithLogs,
-            loggedDays = marks.loggedDays,
-            predictedDays = marks.predictedDays,
+            averageCycleLengthDays = averageCycleLengthDays,
+            averagePeriodDurationDays = averagePeriodDurationDays,
+            estimatedNextStart = estimatedNextStart,
             isLoading = false,
             hasError = false,
         )

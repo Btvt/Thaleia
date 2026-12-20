@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,15 +49,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.Cycle
+import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleRecord
+import com.paper.thaleia.domain.monthDayMarks
 import com.paper.thaleia.domain.monthGridDates
+import com.paper.thaleia.ui.codeRes
 import com.paper.thaleia.ui.formatForDisplay
+import com.paper.thaleia.ui.labelRes
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 @Composable
@@ -74,6 +85,7 @@ fun CalendarRoute(
         onBack = onBack,
         onPreviousMonth = viewModel::showPreviousMonth,
         onNextMonth = viewModel::showNextMonth,
+        onMonthSelected = viewModel::showMonth,
         onRetry = viewModel::refresh,
         onDaySelected = viewModel::onDaySelected,
         onDismissDialog = viewModel::dismissDialog,
@@ -96,6 +108,7 @@ fun CalendarScreen(
     onBack: () -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
+    onMonthSelected: (YearMonth) -> Unit,
     onRetry: () -> Unit,
     onDaySelected: (LocalDate) -> Unit,
     onDismissDialog: () -> Unit,
@@ -197,6 +210,7 @@ fun CalendarScreen(
                     uiState = uiState,
                     onPreviousMonth = onPreviousMonth,
                     onNextMonth = onNextMonth,
+                    onMonthSelected = onMonthSelected,
                     onDaySelected = onDaySelected,
                     modifier = Modifier
                         .fillMaxSize()
@@ -368,6 +382,7 @@ private fun CalendarContent(
     uiState: CalendarUiState,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
+    onMonthSelected: (YearMonth) -> Unit,
     onDaySelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -378,7 +393,38 @@ private fun CalendarContent(
             DayOfWeek.of(((first - 1 + offset) % 7) + 1).getDisplayName(TextStyle.SHORT, locale)
         }
     }
-    val weeks = monthGridDates(uiState.month).chunked(7)
+    val cycles = remember(uiState.periods) { uiState.periods.map { it.cycle } }
+    val pagerState = rememberPagerState(
+        initialPage = pageForMonth(uiState.month),
+        pageCount = { Int.MAX_VALUE },
+    )
+    val currentMarks = remember(
+        uiState.month,
+        cycles,
+        uiState.estimatedNextStart,
+        uiState.averagePeriodDurationDays,
+        uiState.averageCycleLengthDays,
+    ) {
+        monthDayMarks(
+            cycles = cycles,
+            estimatedNextStart = uiState.estimatedNextStart,
+            averagePeriodDurationDays = uiState.averagePeriodDurationDays,
+            month = uiState.month,
+            averageCycleLengthDays = uiState.averageCycleLengthDays,
+        )
+    }
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { page -> onMonthSelected(monthForPage(page)) }
+    }
+    LaunchedEffect(uiState.month) {
+        val targetPage = pageForMonth(uiState.month)
+        if (pagerState.currentPage != targetPage) {
+            pagerState.animateScrollToPage(targetPage)
+        }
+    }
 
     Column(
         modifier = modifier
@@ -415,6 +461,62 @@ private fun CalendarContent(
             }
         }
 
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth(),
+            pageSpacing = 8.dp,
+        ) { page ->
+            CalendarMonthGrid(
+                month = monthForPage(page),
+                cycles = cycles,
+                today = uiState.today,
+                estimatedNextStart = uiState.estimatedNextStart,
+                averagePeriodDurationDays = uiState.averagePeriodDurationDays,
+                averageCycleLengthDays = uiState.averageCycleLengthDays,
+                daysWithLogs = uiState.daysWithLogs,
+                onDaySelected = onDaySelected,
+            )
+        }
+
+        CalendarLegend(
+            hasAnyMarks = currentMarks.loggedDays.isNotEmpty() ||
+                currentMarks.predictedDays.isNotEmpty() ||
+                uiState.daysWithLogs.isNotEmpty(),
+            showPhases = uiState.averageCycleLengthDays != null &&
+                uiState.averagePeriodDurationDays != null,
+        )
+    }
+}
+
+@Composable
+private fun CalendarMonthGrid(
+    month: YearMonth,
+    cycles: List<Cycle>,
+    today: LocalDate,
+    estimatedNextStart: LocalDate?,
+    averagePeriodDurationDays: Int?,
+    averageCycleLengthDays: Int?,
+    daysWithLogs: Set<LocalDate>,
+    onDaySelected: (LocalDate) -> Unit,
+) {
+    val weeks = remember(month) { monthGridDates(month).chunked(7) }
+    val marks = remember(
+        month,
+        cycles,
+        estimatedNextStart,
+        averagePeriodDurationDays,
+        averageCycleLengthDays,
+    ) {
+        monthDayMarks(
+            cycles = cycles,
+            estimatedNextStart = estimatedNextStart,
+            averagePeriodDurationDays = averagePeriodDurationDays,
+            month = month,
+            averageCycleLengthDays = averageCycleLengthDays,
+        )
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
         weeks.forEach { week ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 week.forEach { date ->
@@ -422,10 +524,11 @@ private fun CalendarContent(
                         if (date != null) {
                             DayCell(
                                 date = date,
-                                isToday = date == uiState.today,
-                                isLogged = date in uiState.loggedDays,
-                                isPredicted = date in uiState.predictedDays,
-                                hasDetails = date in uiState.daysWithLogs,
+                                phase = marks.phaseDays[date],
+                                isToday = date == today,
+                                isLogged = date in marks.loggedDays,
+                                isPredicted = date in marks.predictedDays,
+                                hasDetails = date in daysWithLogs,
                                 onClick = { onDaySelected(date) },
                             )
                         } else {
@@ -439,18 +542,13 @@ private fun CalendarContent(
                 }
             }
         }
-
-        CalendarLegend(
-            hasAnyMarks = uiState.loggedDays.isNotEmpty() ||
-                uiState.predictedDays.isNotEmpty() ||
-                uiState.daysWithLogs.isNotEmpty(),
-        )
     }
 }
 
 @Composable
 private fun DayCell(
     date: LocalDate,
+    phase: CyclePhase?,
     isToday: Boolean,
     isLogged: Boolean,
     isPredicted: Boolean,
@@ -462,6 +560,7 @@ private fun DayCell(
     val background = when {
         isLogged -> MaterialTheme.colorScheme.primaryContainer
         isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        phase != null -> phaseColor(phase)
         else -> Color.Transparent
     }
     val borderColor = if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent
@@ -472,12 +571,20 @@ private fun DayCell(
     val todayLabel = if (isToday) stringResource(R.string.calendar_day_today) else null
     val loggedLabel = if (isLogged) stringResource(R.string.calendar_day_logged) else null
     val predictedLabel = if (isPredicted) stringResource(R.string.calendar_day_predicted) else null
+    val phaseLabel = if (phase != null) stringResource(phase.labelRes()) else null
+    val phaseCode = if (phase != null) stringResource(phase.codeRes()) else null
+    val phaseDescription = if (phaseLabel != null) {
+        stringResource(R.string.calendar_day_phase, phaseLabel)
+    } else {
+        null
+    }
     val detailsLabel = if (hasDetails) stringResource(R.string.calendar_day_has_details) else null
     val description = listOfNotNull(
         dateLabel,
         todayLabel,
         loggedLabel,
         predictedLabel,
+        phaseDescription,
         detailsLabel,
     ).joinToString(", ")
 
@@ -493,6 +600,16 @@ private fun DayCell(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
+        if (phaseCode != null) {
+            Text(
+                text = phaseCode,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 2.dp, end = 4.dp),
+            )
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = date.dayOfMonth.toString(),
@@ -525,7 +642,10 @@ private fun DayCell(
 }
 
 @Composable
-private fun CalendarLegend(hasAnyMarks: Boolean) {
+private fun CalendarLegend(
+    hasAnyMarks: Boolean,
+    showPhases: Boolean,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -544,6 +664,22 @@ private fun CalendarLegend(hasAnyMarks: Boolean) {
             marker = stringResource(R.string.calendar_marker_details),
             label = stringResource(R.string.calendar_legend_details),
         )
+        if (showPhases) {
+            Text(
+                text = stringResource(R.string.calendar_phases_title),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            PhaseLegendRow(CyclePhase.MENSTRUAL)
+            PhaseLegendRow(CyclePhase.FOLLICULAR)
+            PhaseLegendRow(CyclePhase.MID_CYCLE)
+            PhaseLegendRow(CyclePhase.LUTEAL)
+            Text(
+                text = stringResource(R.string.calendar_phases_disclaimer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (!hasAnyMarks) {
             Text(
                 text = stringResource(R.string.calendar_empty),
@@ -570,6 +706,50 @@ private fun LegendRow(marker: String, label: String) {
         )
     }
 }
+
+@Composable
+private fun PhaseLegendRow(phase: CyclePhase) {
+    val shape = RoundedCornerShape(6.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(shape)
+                .background(phaseColor(phase))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(phase.codeRes()),
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Text(
+            text = stringResource(phase.labelRes()),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun phaseColor(phase: CyclePhase): Color = when (phase) {
+    CyclePhase.MENSTRUAL -> MaterialTheme.colorScheme.primaryContainer
+    CyclePhase.FOLLICULAR -> MaterialTheme.colorScheme.secondaryContainer
+    CyclePhase.MID_CYCLE -> MaterialTheme.colorScheme.tertiaryContainer
+    CyclePhase.LUTEAL -> MaterialTheme.colorScheme.surfaceVariant
+}
+
+private const val PAGER_CENTER_PAGE = Int.MAX_VALUE / 2
+private val PAGER_ANCHOR_MONTH: YearMonth = YearMonth.of(2000, 1)
+
+private fun pageForMonth(month: YearMonth): Int =
+    PAGER_CENTER_PAGE + ChronoUnit.MONTHS.between(PAGER_ANCHOR_MONTH, month).toInt()
+
+private fun monthForPage(page: Int): YearMonth =
+    PAGER_ANCHOR_MONTH.plusMonths((page - PAGER_CENTER_PAGE).toLong())
 
 private fun YearMonth.formatMonthYear(locale: Locale): String {
     val formatted = DateTimeFormatter.ofPattern("MMMM yyyy", locale).format(this)
