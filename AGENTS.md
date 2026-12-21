@@ -54,7 +54,7 @@ tree to find files: use the map.
   - predictions and phases: CyclePredictions.kt, CyclePhases.kt, LateCycle.kt
   - periods: Period.kt (period-day grouping), CycleMerge.kt, DayRemoval.kt
   - day edit and logs: DayEditLogic.kt, DayLog.kt, DayLogLogic.kt
-  - calendar: CalendarPeriodDays.kt, CalendarRangeSelection.kt, CalendarDayDisplay.kt
+  - calendar: CalendarPeriodDays.kt, CalendarRangeSelection.kt, CalendarDayDisplay.kt, CalendarDragPaging.kt (drag edge and cell mapping)
   - shortcuts: PeriodShortcutLogic.kt; reminders: Reminders.kt, LegacyReminders.kt
   - export and import: DataExport.kt, DataImport.kt
 - data/: CycleRepository.kt is the single entry point for the UI

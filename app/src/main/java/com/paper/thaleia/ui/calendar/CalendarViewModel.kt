@@ -12,6 +12,7 @@ import com.paper.thaleia.domain.CalendarRangeSelection
 import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.estimateNextStart
+import com.paper.thaleia.domain.focusDateInMonth
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
 import com.paper.thaleia.ui.dayedit.DayEditOutcomeAction
 import kotlinx.coroutines.CancellationException
@@ -92,8 +93,27 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
 
     fun showMonth(month: YearMonth) {
         _uiState.update { current ->
-            if (current.month == month) current
-            else current.copy(month = month, selectedDate = null, rangeSelection = null, dialog = null)
+            when {
+                current.month == month -> current
+                // A drag selection stays active across months; move its focus into the new month.
+                current.rangeSelection != null -> {
+                    val selection = current.rangeSelection
+                    current.copy(
+                        month = month,
+                        selectedDate = null,
+                        rangeSelection = selection.withFocus(
+                            focusDateInMonth(month, selection.focusDate),
+                        ),
+                        dialog = null,
+                    )
+                }
+                else -> current.copy(
+                    month = month,
+                    selectedDate = null,
+                    rangeSelection = null,
+                    dialog = null,
+                )
+            }
         }
     }
 

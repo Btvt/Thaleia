@@ -4,7 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -53,6 +55,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -65,15 +69,19 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.data.local.DayEntry
+import com.paper.thaleia.domain.CALENDAR_EDGE_DELAY_MILLIS
 import com.paper.thaleia.domain.CalendarDayDisplay
+import com.paper.thaleia.domain.CalendarDragEdge
 import com.paper.thaleia.domain.CalendarRangeSelection
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.domain.calendarDayDisplay
+import com.paper.thaleia.domain.calendarDragEdge
+import com.paper.thaleia.domain.calendarGridWeeks
+import com.paper.thaleia.domain.dateAtCalendarOffset
 import com.paper.thaleia.domain.monthDayMarks
-import com.paper.thaleia.domain.monthGridDates
 import com.paper.thaleia.ui.codeRes
 import com.paper.thaleia.ui.descriptionRes
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
@@ -81,7 +89,9 @@ import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.toDayLog
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -371,6 +381,24 @@ private fun CalendarContent(
         pageCount = { Int.MAX_VALUE },
     )
     var showLegend by rememberSaveable { mutableStateOf(false) }
+    var dragEdge by remember { mutableStateOf(CalendarDragEdge.NONE) }
+    var dragPaged by remember { mutableStateOf(false) }
+    val latestWeeks by rememberUpdatedState(
+        remember(uiState.month) { calendarGridWeeks(uiState.month) },
+    )
+
+    LaunchedEffect(dragEdge) {
+        val edge = dragEdge
+        if (edge == CalendarDragEdge.NONE) return@LaunchedEffect
+        delay(CALENDAR_EDGE_DELAY_MILLIS)
+        dragPaged = true
+        dragEdge = CalendarDragEdge.NONE
+        when (edge) {
+            CalendarDragEdge.PREVIOUS -> onPreviousMonth()
+            CalendarDragEdge.NEXT -> onNextMonth()
+            CalendarDragEdge.NONE -> Unit
+        }
+    }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
@@ -430,27 +458,81 @@ private fun CalendarContent(
             }
         }
 
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxWidth(),
-            pageSpacing = 8.dp,
-        ) { page ->
-            CalendarMonthGrid(
-                month = monthForPage(page),
-                cycles = cycles,
-                today = uiState.today,
-                estimatedNextStart = uiState.estimatedNextStart,
-                averagePeriodDurationDays = uiState.averagePeriodDurationDays,
-                averageCycleLengthDays = uiState.averageCycleLengthDays,
-                dayEntries = uiState.dayEntries,
-                onDaySelected = onDaySelected,
-                onRangeDragStart = onRangeDragStart,
-                onRangeDragUpdate = onRangeDragUpdate,
-                onRangeDragEnd = onRangeDragEnd,
-                onRangeDragCancel = onRangeDragCancel,
-                selectedDate = uiState.selectedDate,
-                rangeSelection = uiState.rangeSelection,
-            )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(Unit) {
+                    var dragActive = false
+                    detectCalendarDrag(
+                        onStart = { offset ->
+                            val date = dateAtCalendarOffset(
+                                offsetX = offset.x,
+                                offsetY = offset.y,
+                                weeks = latestWeeks,
+                                width = size.width.toFloat(),
+                                height = size.height.toFloat(),
+                            )
+                            if (date != null) {
+                                dragActive = true
+                                dragPaged = false
+                                onRangeDragStart(date)
+                                dragEdge = calendarDragEdge(offset.x, size.width.toFloat())
+                            }
+                            date != null
+                        },
+                        onDrag = { offset ->
+                            if (!dragActive) return@detectCalendarDrag
+                            dragEdge = if (dragPaged) {
+                                CalendarDragEdge.NONE
+                            } else {
+                                calendarDragEdge(offset.x, size.width.toFloat())
+                            }
+                            val date = dateAtCalendarOffset(
+                                offsetX = offset.x,
+                                offsetY = offset.y,
+                                weeks = latestWeeks,
+                                width = size.width.toFloat(),
+                                height = size.height.toFloat(),
+                            )
+                            if (date != null) onRangeDragUpdate(date)
+                        },
+                        onEnd = {
+                            if (dragActive) {
+                                dragActive = false
+                                dragPaged = false
+                                dragEdge = CalendarDragEdge.NONE
+                                onRangeDragEnd()
+                            }
+                        },
+                        onCancel = {
+                            if (dragActive) {
+                                dragActive = false
+                                dragPaged = false
+                                dragEdge = CalendarDragEdge.NONE
+                                onRangeDragCancel()
+                            }
+                        },
+                    )
+                },
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxWidth(),
+                pageSpacing = 8.dp,
+            ) { page ->
+                CalendarMonthGrid(
+                    month = monthForPage(page),
+                    cycles = cycles,
+                    today = uiState.today,
+                    estimatedNextStart = uiState.estimatedNextStart,
+                    averagePeriodDurationDays = uiState.averagePeriodDurationDays,
+                    averageCycleLengthDays = uiState.averageCycleLengthDays,
+                    dayEntries = uiState.dayEntries,
+                    onDaySelected = onDaySelected,
+                    selectedDate = uiState.selectedDate,
+                    rangeSelection = uiState.rangeSelection,
+                )
+            }
         }
     }
 
@@ -483,19 +565,10 @@ private fun CalendarMonthGrid(
     averageCycleLengthDays: Int?,
     dayEntries: Map<LocalDate, DayEntry>,
     onDaySelected: (LocalDate) -> Unit,
-    onRangeDragStart: (LocalDate) -> Unit,
-    onRangeDragUpdate: (LocalDate) -> Unit,
-    onRangeDragEnd: () -> Unit,
-    onRangeDragCancel: () -> Unit,
     selectedDate: LocalDate?,
     rangeSelection: CalendarRangeSelection?,
 ) {
-    val weeks = remember(month) {
-        val filledWeeks = monthGridDates(month).chunked(7)
-        filledWeeks + List(6 - filledWeeks.size) {
-            List<LocalDate?>(7) { null }
-        }
-    }
+    val weeks = remember(month) { calendarGridWeeks(month) }
     val marks = remember(
         month,
         cycles,
@@ -512,47 +585,7 @@ private fun CalendarMonthGrid(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pointerInput(month) {
-                var gestureActive = false
-                var currentFocus: LocalDate? = null
-
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { offset ->
-                        val date = dateAtOffset(offset, weeks, size.width.toFloat(), size.height.toFloat())
-                        if (date != null) {
-                            gestureActive = true
-                            currentFocus = date
-                            onRangeDragStart(date)
-                        }
-                    },
-                    onDrag = { change, _ ->
-                        if (!gestureActive) return@detectDragGesturesAfterLongPress
-                        val date = dateAtOffset(change.position, weeks, size.width.toFloat(), size.height.toFloat())
-                        if (date != null && date != currentFocus) {
-                            currentFocus = date
-                            onRangeDragUpdate(date)
-                        }
-                    },
-                    onDragEnd = {
-                        if (gestureActive) {
-                            gestureActive = false
-                            currentFocus = null
-                            onRangeDragEnd()
-                        }
-                    },
-                    onDragCancel = {
-                        if (gestureActive) {
-                            gestureActive = false
-                            currentFocus = null
-                            onRangeDragCancel()
-                        }
-                    },
-                )
-            },
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         weeks.forEach { week ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 week.forEach { date ->
@@ -618,6 +651,13 @@ private fun DayCell(
         inRange -> MaterialTheme.colorScheme.tertiary
         isSelected || isToday -> MaterialTheme.colorScheme.primary
         else -> Color.Transparent
+    }
+    
+    // Add visual indicator for drag selection
+    val dragIndicatorColor = if (inRange) {
+        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)
+    } else {
+        Color.Transparent
     }
 
     val todayLabel = if (isToday) stringResource(R.string.calendar_day_today) else null
@@ -696,6 +736,15 @@ private fun DayCell(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
+        // Visual indicator for drag selection
+        if (inRange) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(dragIndicatorColor)
+            )
+        }
+        
         if (isLogged) {
             Box(
                 modifier = Modifier
@@ -1169,16 +1218,48 @@ private fun phaseColor(phase: CyclePhase): Color = when (phase) {
 private const val PAGER_CENTER_PAGE = Int.MAX_VALUE / 2
 private val PAGER_ANCHOR_MONTH: YearMonth = YearMonth.of(2000, 1)
 
-private fun dateAtOffset(
-    offset: Offset,
-    weeks: List<List<LocalDate?>>,
-    width: Float,
-    height: Float,
-): LocalDate? {
-    if (width <= 0f || height <= 0f) return null
-    val col = (offset.x / width * 7).toInt().coerceIn(0, 6)
-    val row = (offset.y / height * 6).toInt().coerceIn(0, 5)
-    return weeks.getOrNull(row)?.getOrNull(col)
+/**
+ * Long-press drag detector that runs before children see pointer events, so the
+ * pager and day clicks do not steal a drag selection. Short taps and swipes are
+ * left untouched. Returns whether the drag started on a real day.
+ */
+private suspend fun PointerInputScope.detectCalendarDrag(
+    onStart: (Offset) -> Boolean,
+    onDrag: (Offset) -> Unit,
+    onEnd: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val longPressed = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            var cancelled = false
+            while (!cancelled) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id }
+                cancelled = change == null || !change.pressed ||
+                    (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+            }
+            false
+        } ?: true
+        if (!longPressed) return@awaitEachGesture
+        if (!onStart(down.position)) return@awaitEachGesture
+        down.consume()
+
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id }
+            if (change == null) {
+                onCancel()
+                break
+            }
+            change.consume()
+            if (!change.pressed) {
+                onEnd()
+                break
+            }
+            onDrag(change.position)
+        }
+    }
 }
 
 private fun pageForMonth(month: YearMonth): Int =

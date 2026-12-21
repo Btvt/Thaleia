@@ -96,7 +96,7 @@ Milestone numbers are identical to the prompt numbers in PROMPTS_CLOUD.md and PR
 | M21 | Day bottom sheet and simplified add-day flow (edit page, defaults, Undo). | Tap day, tap (+), Save marks a period day with medium flow. | Done |
 | M22 | Drag selection, shortcuts and reminders adapted to period days. | Drag keeps existing details; no dead start/end code. | Done |
 | M23 | Drop the old Cycle and DayLog tables. | Per-day data survives; old tables gone; tests pass. | To do |
-| M24 | Fix calendar swiping across months (continuous, both directions). | Page-to-month mapping tests pass; buttons and layout still work. | Current |
+| M24 | Fix drag selection across months: the anchor stays fixed, auto-paging at the calendar edges or over empty cells, live highlight across months. | Edge and range tests pass; normal swipe, buttons and layout still work. | Current |
 | M25 | Fix squeezed action buttons in day details. | Labels fully visible in French at the largest font size. | To do |
 | M26 | Remove the short "estimate only - not contraception" caption. | Fertile window warning and Help disclaimer stay; no unused strings. | To do |
 | M27 | Day details under the calendar instead of a bottom sheet. | Calendar fixed; only the zone scrolls; state tests pass. | To do |

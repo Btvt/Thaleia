@@ -300,17 +300,22 @@ Add a Room migration that drops their tables. Their data already lives in the pe
 Add a migration test with realistic fake data: it must check that the per-day data survives and the old tables are gone.
 Make sure the app builds and all tests pass. Don't change the UI.
 
-# 24 — Fix calendar swiping across months [CURRENT]
+# 24 — Fix drag selection across months [CURRENT]
 
-Bug: on the calendar, swiping left or right stops at the first or last page of the current month window, so I can't swipe from the end of a month to the next one (or back) in a single gesture.
+Bug: on the calendar, when I long-press a day and drag, the selection stops at the first or last day of the visible month (for example dragging from 03/11 to 01/11, or from 28/11 to 30/11), and dragging to the edge of the calendar does not change the month. Swiping between months already works, don't change it.
 
-Fix it so swiping works continuously in both directions, like the previous and next buttons: one swipe moves exactly one month, with no limit in either direction (for example, a pager with a very large page count centered on the current month, mapping the page index to a month offset).
+Fix it so a drag selection can continue into the previous or next month:
 
-The buttons, the title, the 6-row fixed layout, the drag selection and rotation stability must keep working.
+The day where the long press started stays the fixed anchor, even when the visible month changes.
+When the finger is held near the left or right edge of the calendar, or over an empty cell outside the current month (before the 1st or after the last day), the calendar moves one month toward that side after a short delay (about 600 ms), then again at a steady interval (about 800 ms) while the finger stays there. Moving the finger back inside the grid stops the auto-paging.
+The days between the anchor and the day under the finger are highlighted live, even when they span several months (backward and forward, across a year boundary too).
+Releasing the finger shows the same confirmation as now ("Log period from X to Y?") with the real start and end dates, then saves as now (every day in the range marked as a period day, existing details kept).
+A normal swipe still changes the month, a long press released without moving still opens the remove dialog, and the buttons, the title, the 6-row layout and rotation stability keep working. If the screen rotates during a drag, cancel the drag cleanly.
+Keep the day edit page as the accessible alternative.
 
-Add or update unit tests for the page-to-month mapping (first page, center, month and year boundaries, going back before the start).
+Plain Kotlin with unit tests: the edge detection (position to previous, next or none), the auto-paging timing (first delay, repeat interval, stops when the finger leaves the edge), and the range between the anchor and the current day across months (forward, backward, across a year boundary, same day, 3 months apart).
 
-Don't change the database or other screens.
+Strings don't change. Don't change the database. Make sure the app builds and the tests pass.
 
 # 25 — Fix squeezed action buttons in the day details
 
@@ -420,3 +425,41 @@ Remove the old "cycle phases" button from the Home cell.
 Strings in English and French. The parity test must pass.
 
 Don't change the database. Make sure the app builds and the tests pass.
+
+# 34 — Clear the flow level when a day is removed from the period
+
+Bug: when I remove a logged day with the "Period day" toggle in the day details, only the "day on cycle" mark is removed, the flow level stays. It should be cleared too.
+
+New rule, everywhere a day stops being a period day (the toggle in the day details, the switch on the day edit page, and any other unmark path):
+
+The period-day mark and the flow level are both cleared.
+Symptoms and the note are kept.
+If nothing is left on that day (no symptoms, no note), the entry is deleted.
+Marking the day again starts from the default flow (medium).
+Undo restores the previous state exactly, including the flow level.
+
+Put the rule in one place in the repository (unmarkPeriodDay) so every caller gets it. The edit page and the toggle must use it, with no duplicated logic in the ViewModels.
+
+Unit tests: unmark a day with flow only, with flow and symptoms, with flow and a note, with nothing else; mark again gives medium; undo restores the flow; the "Delete all details" action is unchanged. Update the existing tests that expected the flow to be kept.
+
+Strings don't change. Don't change the database schema. Make sure the app builds and the tests pass.
+
+# 35 — Remove a day or a whole period with a long press
+
+Bug: on a logged day, a single tap and a long press do exactly the same thing, and there is no way to remove a whole period. Releasing a long press on a logged day should ask what to remove.
+
+Behavior on the calendar:
+
+Single tap on any day: selects it and fills the details zone, as now.
+Long press on a logged day, released without moving: opens a dialog naming the date, with three choices: "Remove this day", "Remove the whole period" (the consecutive run of period days containing that day, with its first and last dates shown), and "Cancel". The choice is the confirmation, so there is no second dialog. If the period has only one day, show only "Remove this day" and "Cancel".
+Long press then drag, on any day: still starts the range selection, unchanged. A long press on a day that is not logged keeps its current behavior.
+
+Also add a visible "Remove..." button in the day details zone, shown only when the selected day is a period day, which opens the same dialog. The long press must not be the only way (accessibility). Add an accessibility custom action "Remove day or period" on logged day cells.
+
+Both removals apply the rule from the previous milestone: the period-day mark and the flow are cleared, symptoms and notes are kept, and entries that become empty are deleted. "Remove this day" uses unmarkPeriodDay (the period is split, shrunk or deleted automatically). Add a repository function unmarkPeriod(date) for the whole period that runs in one database transaction and returns the previous state of every changed day. After either removal show an Undo Snackbar that restores all changed days in one transaction.
+
+Plain Kotlin: a function that returns the period (start, end) containing a given date from the set of period days, or null. Unit tests: first day, middle day, last day, single-day period, a day that is not in any period, two periods separated by a one-day gap, month boundary. Repository tests: removing a whole period of several days, a period with details on some days, undo restores everything, the other periods are untouched.
+
+Strings in English and French (dialog title and options, the dates text, button label, Snackbar texts, accessibility action).
+
+Don't change the database schema. Make sure the app builds and the tests pass.
