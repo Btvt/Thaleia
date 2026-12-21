@@ -22,4 +22,7 @@ interface DayEntryDao {
 
     @Query("DELETE FROM day_entries WHERE date = :date")
     suspend fun delete(date: LocalDate)
+
+    @Query("SELECT COUNT(*) FROM day_entries")
+    suspend fun count(): Int
 }

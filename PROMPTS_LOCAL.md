@@ -537,8 +537,6 @@ Don't touch the UI.
 
 ---
 
-### CURRENT ###
-
 # 18.2 Phase descriptions (English strings)
 
 Add English string resources with a description for each phase (menstrual, follicular,
@@ -718,6 +716,8 @@ version, empty data.
 Don't change the Settings screen layout.
 
 ---
+
+### CURRENT ###
 
 # 21.1 Day bottom sheet (read only)
 

@@ -377,7 +377,6 @@ Update SPEC.md: periods are now modeled as individual period days (consecutive d
 
 ---
 
-### CURRENT ###
 # Add phase descriptions, fertile window estimate and daily supportive message
 
 Add phase descriptions and a supportive message to Thaleia.
@@ -471,6 +470,8 @@ it is a set of individual "period days".
 7. Change the UI only as much as needed to keep the app compiling and working.
 
 ---
+
+### CURRENT ###
 
 # Add day bottom sheet and simplified add-day flow
 
