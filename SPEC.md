@@ -68,23 +68,45 @@ Room database, schema v1 (no destructive migration; export schema with the build
 
 ## 6. Build milestones (in order)
 
-| Milestone | Deliverable | Exit check |
-|---|---|---|
-| M0 | Project skeleton, manifest guardrails, CI running lint/unit tests, static check of merged manifest and dependency list. | No `INTERNET`, backups disabled, app launches. |
-| M1 | Room entities/DAOs, DataStore settings, period validation/overlap logic, repository. | In-memory DB and period-rule unit tests pass. |
-| M2 | Calendar/home and day bottom sheet: log/edit/delete period days. | Period days render and persist across restart; adding a day defaults to medium flow; invalid runs are rejected. |
-| M3 | Derived cycles, estimate rules, summary card, estimate/empty/overdue states, disclaimers. | Estimate unit tests pass; disclaimer present in all estimate views. |
-| M4 | Daily symptoms and notes in the day bottom sheet; calendar day indicators. | Optional logging works with no period present; notes/symptoms persist independently. |
-| M5 | Reminder settings, WorkManager scheduling/rescheduling, notification permission flow, generic notifications. | Reminders fire after reboot; cancel on disable/delete; no health content in notifications. |
-| M6 | Export JSON and delete-all. | Export round-trips all data; delete leaves no app data. |
-| M7 | Calendar month swiping: horizontal swipe between months with animated transition, synchronized with previous/next/today controls. | Swiping changes months in both directions; buttons and selected-day state stay correct; markers refresh per month. |
-| M8 | Cycle phase estimates: broad menstrual/follicular/estimated-ovulation/luteal bands derived from cycle history, with estimate disclaimers and insufficient-data/overdue states. | Phase boundary, fallback, and overdue tests pass; every phase view includes the estimate disclaimer; no fertile-day, precise-ovulation, or contraception claims. |
-| M9 | Late-cycle day count: when the estimate passes without a logged start, show days from the estimated start to today. | Count is correct across DST, time-zone, and date rollover; resets on a new period; no auto-created periods or rolled-forward estimate. |
-| M10 | Help page: offline FAQ for logging, estimates, phases, late counts, reminders, export/import/delete, privacy, and language. | Reachable from Settings/About; EN/FR text; estimate disclaimer included; works with no network. |
-| M11 | In-app language toggle: English/French selection persisted locally, defaulting to the system language. | Selection survives restart and applies without losing state; all visible text comes from resources; no missing translations. |
-| M12 | Custom reminders relative to predicted start: user-selected day offsets and times for upcoming-period reminders, alongside the daily check-in. | Offsets before/on/after the estimate schedule correctly; rescheduled when periods, estimate, or settings change; no reminders without an estimate; generic notification text; canceled on disable/delete-all. |
-| M13 | Launcher shortcuts: "Log period day" opens the validated period-day logging flow. | Shortcuts appear in the launcher; period-day rules and confirmations still apply. |
-| M14 | Hardening: accessibility labels/focus order, edge-case fixes, full test pass, offline/privacy audit, release checklist. | All tests green; merged release manifest and dependency audit confirm offline constraints. |
+Milestone numbers are identical to the prompt numbers in PROMPTS_CLOUD.md and PROMPTS_LOCAL.md.
+
+| Milestone | Deliverable | Exit check | Status |
+|---|---|---|---|
+| M00 | Backups disabled, no `INTERNET` permission. | Manifest check passes; app launches. | Done |
+| M01 | Cycle prediction logic in plain Kotlin: average cycle length, next-start estimate, average period duration. | Unit tests pass, including unsorted, duplicate and no-data cases. | Done |
+| M02 | Room database and repository. | In-memory DAO tests pass; schema exported. | Done |
+| M03 | Home and Log period screens, Navigation Compose. | Estimate labelled as an estimate; friendly empty state; EN/FR strings. | Done |
+| M04 | Calendar screen: month grid, Monday first, estimated days, today, accessible cells. | Period-day computation tests pass; cells not color-only. | Done |
+| M05 | Merge overlapping or adjacent periods when logging; specific error messages. | Merge tests pass; one entry per real period. | Done |
+| M06 | Edit, remove and undo for periods. | Removal and split tests pass; Undo restores the previous state. | Done |
+| M07 | Daily symptoms, flow level and notes. | Enum stored as stable keys; migration tested; day indicator on the calendar. | Done |
+| M08 | Local reminders (WorkManager, DataStore, notification channel, permission flow). | Reminders survive reboot; discreet lock screen text; scheduling tests pass. | Done |
+| M09 | Export, import and delete-all data. | Round trip, invalid file and unknown version tested; delete needs double confirmation. | Done |
+| M10 | SPEC.md: first set of new feature milestones. | SPEC.md only. | Done |
+| M11 | Calendar swipe, cycle phases, late-cycle count. | Phase and late-day tests pass; neutral wording; estimates labelled. | Done |
+| M12 | Language setting and Help page. | Per-app locales work; EN/FR parity test passes. | Done |
+| M13 | Custom reminders relative to the predicted start, with migration of the old fixed reminders. | Offset and migration tests pass; no reminder without a prediction. | Done |
+| M14 | Launcher shortcuts to log period start and end (trampoline activity). | Shortcut logic tests pass; no UI, Toast only. | Done |
+| M15 | Fixed 6-row calendar, legend bottom sheet, per-day symbols, corner Help/Settings icons. | Grid never moves; display-model tests pass; symbols not color-only. | Done |
+| M16 | Drag-to-log period range and inline day details. | Range tests pass; drag does not conflict with swipe. | Done |
+| M17 | SPEC.md: period-day model. | SPEC.md only. | Done |
+| M18 | Phase descriptions, fertile window estimate, Cycle phases screen, daily supportive message. | No window with fewer than 3 cycles or irregular cycles; 6+ messages per phase in EN/FR. | Done |
+| M19 | Pause tracking mode. | Pause excluded from averages; export round trip passes. | Done |
+| M20 | Period-day model: per-day entries, derived periods, Room migration, export format bump. | Migration tests pass; predictions identical to before; old exports still import. | Done |
+| M21 | Day bottom sheet and simplified add-day flow (edit page, defaults, Undo). | Tap day, tap (+), Save marks a period day with medium flow. | Done |
+| M22 | Drag selection, shortcuts and reminders adapted to period days. | Drag keeps existing details; no dead start/end code. | Done |
+| M23 | Drop the old Cycle and DayLog tables. | Per-day data survives; old tables gone; tests pass. | To do |
+| M24 | Fix calendar swiping across months (continuous, both directions). | Page-to-month mapping tests pass; buttons and layout still work. | Current |
+| M25 | Fix squeezed action buttons in day details. | Labels fully visible in French at the largest font size. | To do |
+| M26 | Remove the short "estimate only - not contraception" caption. | Fertile window warning and Help disclaimer stay; no unused strings. | To do |
+| M27 | Day details under the calendar instead of a bottom sheet. | Calendar fixed; only the zone scrolls; state tests pass. | To do |
+| M28 | Quick period-day toggle and centered (+) button. | Mark, unmark and Undo tested; button stays fixed. | To do |
+| M29 | Fertile window icon on estimated days. | Icon in legend; absent when no window or paused; display-model tests pass. | To do |
+| M30 | Home layout cleanup and last cycle line. | Home state tests pass. | To do |
+| M31 | Home cells link to the calendar with highlight. | Highlight not color-only; cells without data not clickable. | To do |
+| M32 | Cycle progression row on Home. | Hidden with no prediction or when paused; one summary content description. | To do |
+| M33 | Phase info (i) button with factual description. | Dialog links to Cycle phases screen; parity test passes. | To do |
+| M34+ | Next features. | | To do |
 
 ## 7. Testing plan
 
