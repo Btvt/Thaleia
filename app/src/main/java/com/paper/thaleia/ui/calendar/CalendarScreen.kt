@@ -210,7 +210,7 @@ fun CalendarScreen(
         val result = snackbarHostState.showSnackbar(
             message = text,
             actionLabel = snackbarActionLabel,
-            duration = if (snackbarActionLabel != null) {
+            duration = if (snackbarActionLabel != null && message != CalendarMessage.DAY_MARKED) {
                 SnackbarDuration.Long
             } else {
                 SnackbarDuration.Short
