@@ -11,7 +11,7 @@ import com.paper.thaleia.domain.CyclePhase
 fun CyclePhase.labelRes(): Int = when (this) {
     CyclePhase.MENSTRUAL -> R.string.phase_menstrual
     CyclePhase.FOLLICULAR -> R.string.phase_follicular
-    CyclePhase.MID_CYCLE -> R.string.phase_mid_cycle
+    CyclePhase.OVULATORY -> R.string.phase_ovulatory
     CyclePhase.LUTEAL -> R.string.phase_luteal
 }
 
@@ -19,7 +19,7 @@ fun CyclePhase.labelRes(): Int = when (this) {
 fun CyclePhase.codeRes(): Int = when (this) {
     CyclePhase.MENSTRUAL -> R.string.phase_code_menstrual
     CyclePhase.FOLLICULAR -> R.string.phase_code_follicular
-    CyclePhase.MID_CYCLE -> R.string.phase_code_mid_cycle
+    CyclePhase.OVULATORY -> R.string.phase_code_ovulatory
     CyclePhase.LUTEAL -> R.string.phase_code_luteal
 }
 
@@ -27,15 +27,23 @@ fun CyclePhase.codeRes(): Int = when (this) {
 fun CyclePhase.descriptionRes(): Int = when (this) {
     CyclePhase.MENSTRUAL -> R.string.phase_menstrual_description
     CyclePhase.FOLLICULAR -> R.string.phase_follicular_description
-    CyclePhase.MID_CYCLE -> R.string.phase_mid_cycle_description
+    CyclePhase.OVULATORY -> R.string.phase_ovulatory_description
     CyclePhase.LUTEAL -> R.string.phase_luteal_description
+}
+
+@StringRes
+fun CyclePhase.personalityRes(): Int = when (this) {
+    CyclePhase.MENSTRUAL -> R.string.phase_personality_menstrual
+    CyclePhase.FOLLICULAR -> R.string.phase_personality_follicular
+    CyclePhase.OVULATORY -> R.string.phase_personality_ovulatory
+    CyclePhase.LUTEAL -> R.string.phase_personality_luteal
 }
 
 @StringRes
 fun CyclePhase.feelingsRes(): Int = when (this) {
     CyclePhase.MENSTRUAL -> R.string.phase_menstrual_feelings
     CyclePhase.FOLLICULAR -> R.string.phase_follicular_feelings
-    CyclePhase.MID_CYCLE -> R.string.phase_mid_cycle_feelings
+    CyclePhase.OVULATORY -> R.string.phase_ovulatory_feelings
     CyclePhase.LUTEAL -> R.string.phase_luteal_feelings
 }
 
@@ -43,7 +51,7 @@ fun CyclePhase.feelingsRes(): Int = when (this) {
 fun CyclePhase.pregnancyRes(): Int = when (this) {
     CyclePhase.MENSTRUAL -> R.string.phase_menstrual_pregnancy
     CyclePhase.FOLLICULAR -> R.string.phase_follicular_pregnancy
-    CyclePhase.MID_CYCLE -> R.string.phase_mid_cycle_pregnancy
+    CyclePhase.OVULATORY -> R.string.phase_ovulatory_pregnancy
     CyclePhase.LUTEAL -> R.string.phase_luteal_pregnancy
 }
 
@@ -51,7 +59,7 @@ fun CyclePhase.pregnancyRes(): Int = when (this) {
 fun CyclePhase.tipsRes(): Int = when (this) {
     CyclePhase.MENSTRUAL -> R.string.phase_menstrual_tips
     CyclePhase.FOLLICULAR -> R.string.phase_follicular_tips
-    CyclePhase.MID_CYCLE -> R.string.phase_mid_cycle_tips
+    CyclePhase.OVULATORY -> R.string.phase_ovulatory_tips
     CyclePhase.LUTEAL -> R.string.phase_luteal_tips
 }
 
@@ -59,6 +67,6 @@ fun CyclePhase.tipsRes(): Int = when (this) {
 fun phaseColor(phase: CyclePhase): Color = when (phase) {
     CyclePhase.MENSTRUAL -> MaterialTheme.colorScheme.primaryContainer
     CyclePhase.FOLLICULAR -> MaterialTheme.colorScheme.secondaryContainer
-    CyclePhase.MID_CYCLE -> MaterialTheme.colorScheme.tertiaryContainer
+    CyclePhase.OVULATORY -> MaterialTheme.colorScheme.tertiaryContainer
     CyclePhase.LUTEAL -> MaterialTheme.colorScheme.surfaceVariant
 }

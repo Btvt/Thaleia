@@ -6,7 +6,7 @@ import java.time.temporal.ChronoUnit
 enum class CyclePhase {
     MENSTRUAL,
     FOLLICULAR,
-    MID_CYCLE,
+    OVULATORY,
     LUTEAL,
 }
 
@@ -43,14 +43,14 @@ fun cyclePhaseForCycleDay(
     if (cycleDay > cycleLength) return null
     if (cycleDay <= periodLength) return CyclePhase.MENSTRUAL
 
-    val midCycleDay = (cycleLength + 1) / 2
-    val midCycleStart = maxOf(periodLength + 1, midCycleDay - 1)
-    val midCycleEnd = minOf(cycleLength - 1, midCycleDay + 1)
+    val ovulatoryDay = (cycleLength + 1) / 2
+    val ovulatoryStart = maxOf(periodLength + 1, ovulatoryDay - 1)
+    val ovulatoryEnd = minOf(cycleLength - 1, ovulatoryDay + 1)
 
     return when {
-        midCycleStart <= midCycleEnd && cycleDay in midCycleStart..midCycleEnd ->
-            CyclePhase.MID_CYCLE
-        cycleDay < midCycleStart -> CyclePhase.FOLLICULAR
+        ovulatoryStart <= ovulatoryEnd && cycleDay in ovulatoryStart..ovulatoryEnd ->
+            CyclePhase.OVULATORY
+        cycleDay < ovulatoryStart -> CyclePhase.FOLLICULAR
         else -> CyclePhase.LUTEAL
     }
 }

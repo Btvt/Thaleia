@@ -1,4 +1,4 @@
-﻿# Thaleia - Menstruation cycle Android app
+﻿# Thaleia - A "Menstruation cycle tracking" Android app
 
 [![Thaleia app icon](app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp)](app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp)
 

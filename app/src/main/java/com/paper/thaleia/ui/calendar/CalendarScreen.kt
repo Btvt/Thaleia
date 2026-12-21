@@ -1121,7 +1121,7 @@ private fun CalendarLegendSheet(onDismiss: () -> Unit) {
             LegendSectionTitle(R.string.calendar_phases_title)
             PhaseLegendRow(CyclePhase.MENSTRUAL)
             PhaseLegendRow(CyclePhase.FOLLICULAR)
-            PhaseLegendRow(CyclePhase.MID_CYCLE)
+            PhaseLegendRow(CyclePhase.OVULATORY)
             PhaseLegendRow(CyclePhase.LUTEAL)
             LegendSectionTitle(R.string.calendar_legend_flow_title)
             FlowLegendRow(FlowLevel.LIGHT)

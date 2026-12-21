@@ -178,7 +178,7 @@ class CalendarPeriodDaysTest {
 
         assertEquals(CyclePhase.MENSTRUAL, marks.phaseDays[LocalDate.of(2025, 3, 13)])
         assertEquals(CyclePhase.FOLLICULAR, marks.phaseDays[LocalDate.of(2025, 3, 16)])
-        assertEquals(CyclePhase.MID_CYCLE, marks.phaseDays[LocalDate.of(2025, 3, 24)])
+        assertEquals(CyclePhase.OVULATORY, marks.phaseDays[LocalDate.of(2025, 3, 24)])
         assertEquals(CyclePhase.LUTEAL, marks.phaseDays[LocalDate.of(2025, 3, 31)])
     }
 

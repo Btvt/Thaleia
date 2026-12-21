@@ -25,6 +25,7 @@
     <string name="home_phase_title">Estimated phase</string>
     <string name="home_phase_disclaimer">Cycle phases are rough estimates, not medical advice.</string>
     <string name="home_phase_neutral_message">Take care of yourself today.</string>
+    <string name="home_phase_new_message">Show another message</string>
     <string name="home_fertile_window_title">Fertile window</string>
     <string name="home_late_too_long">More than %1$d days have passed since your last logged start.</string>
 
@@ -40,67 +41,126 @@
 
     <string name="phase_menstrual">Menstrual</string>
     <string name="phase_follicular">Follicular</string>
-    <string name="phase_mid_cycle">Mid-cycle</string>
+    <string name="phase_ovulatory">Ovulatory</string>
     <string name="phase_luteal">Luteal</string>
     <string name="phase_code_menstrual">Men</string>
     <string name="phase_code_follicular">Fol</string>
-    <string name="phase_code_mid_cycle">Mid</string>
+    <string name="phase_code_ovulatory">Ovu</string>
     <string name="phase_code_luteal">Lut</string>
 
     <string name="cycle_phases_title">Cycle phases</string>
     <string name="cycle_phases_disclaimer">Every cycle is different and phases are estimates. This information is for educational purposes only and should not be used as a contraceptive method.</string>
 
     <!-- Phase descriptions -->
-    <string name="phase_menstrual_description">This is when your period starts. The uterine lining sheds, and bleeding occurs.</string>
-    <string name="phase_follicular_description">This phase begins with your period and continues until ovulation. Hormones prepare the body for ovulation, and the egg matures in the ovary.</string>
-    <string name="phase_mid_cycle_description">This is the time around ovulation when the egg is released from the ovary. Some people may feel a slight pain or twinge on one side of the lower abdomen.</string>
-    <string name="phase_luteal_description">This phase begins after ovulation and continues until the start of the next period. Hormones prepare the body for possible pregnancy, and the uterine lining thickens.</string>
+    <string name="phase_menstrual_description">THE BLOOD ERA · Rest, reset, and romanticize doing absolutely nothing.</string>
+    <string name="phase_follicular_description">THE REBIRTH ERA · New energy, new ideas, questionable levels of confidence.</string>
+    <string name="phase_ovulatory_description">THE GODDESS ERA · Confidence, charisma, and an unreasonable amount of slay.</string>
+    <string name="phase_luteal_description">THE PROTECT YOUR PEACE ERA · Big feelings, lower battery, stronger boundaries.</string>
+
+    <!-- Phase personalities -->
+    <string name="phase_personality_menstrual">The cozy menace</string>
+    <string name="phase_personality_follicular">The chaotic optimist</string>
+    <string name="phase_personality_ovulatory">The delusional diva</string>
+    <string name="phase_personality_luteal">The protective gremlin</string>
 
     <!-- Phase warm messages -->
-    <string name="phase_menstrual_message_1">You\'re doing great - take time to rest and care for yourself.</string>
-    <string name="phase_menstrual_message_2">Your body is naturally shedding - this is a sign of health.</string>
-    <string name="phase_menstrual_message_3">Gentle movement like walking can help with cramps.</string>
-    <string name="phase_menstrual_message_4">Remember to stay hydrated during this time.</string>
-    <string name="phase_menstrual_message_5">It\'s okay to feel tired - your body needs rest.</string>
-    <string name="phase_menstrual_message_6">The warmth of a bath can help ease discomfort.</string>
+    <string name="phase_menstrual_message_1">You\'re not dying, you\'re just shedding your uterine wallpaper. Iconic.</string>
+    <string name="phase_menstrual_message_2">Cancel the plans. Become the plan.</string>
+    <string name="phase_menstrual_message_3">Your uterus is redecorating. Please respect the construction zone.</string>
+    <string name="phase_menstrual_message_4">Main character energy, currently running on 3% battery.</string>
+    <string name="phase_menstrual_message_5">You are a goddess. A slightly dehydrated, crampy goddess, but a goddess.</string>
+    <string name="phase_menstrual_message_6">Rest is productive. Being horizontal is a career choice.</string>
+    <string name="phase_menstrual_message_7">Bleeding and still being fabulous? That\'s range.</string>
+    <string name="phase_menstrual_message_8">Today, we romanticize doing absolutely nothing.</string>
+    <string name="phase_menstrual_message_9">Your only job today is to exist. And perhaps drink some water.</string>
+    <string name="phase_menstrual_message_10">The world can wait. Your uterus has entered its villain origin story.</string>
+    <string name="phase_menstrual_message_11">You\'re not lazy. You\'re literally running a monthly biological software update.</string>
+    <string name="phase_menstrual_message_12">Soft life. Heated blanket. Zero explanations.</string>
+    <string name="phase_menstrual_message_13">Plot twist: you don\'t actually have to be productive today.</string>
+    <string name="phase_menstrual_message_14">Give yourself the same love you give everyone else. Immediately.</string>
+    <string name="phase_menstrual_message_15">Your body is doing the absolute most. You may do the absolute least.</string>
 
-    <string name="phase_follicular_message_1">You might feel more energetic and creative today!</string>
-    <string name="phase_follicular_message_2">This is a great time for planning and new projects.</string>
-    <string name="phase_follicular_message_3">Your body is preparing for ovulation - you\'re in a powerful phase.</string>
-    <string name="phase_follicular_message_4">Try taking a few moments to appreciate your body\'s strength.</string>
-    <string name="phase_follicular_message_5">The hormones are working in your favor today.</string>
-    <string name="phase_follicular_message_6">You have the energy to tackle challenges head-on.</string>
+    <string name="phase_follicular_message_1">Oh? She\'s BACK. Everybody act accordingly.</string>
+    <string name="phase_follicular_message_2">The world is your oyster. Go be a slightly unhinged pearl.</string>
+    <string name="phase_follicular_message_3">New cycle, new delusions, same iconic personality.</string>
+    <string name="phase_follicular_message_4">You could literally do anything. Have you considered world domination?</string>
+    <string name="phase_follicular_message_5">Your potential is concerning. In a good way.</string>
+    <string name="phase_follicular_message_6">The comeback is always louder than the breakdown.</string>
+    <string name="phase_follicular_message_7">Wake up babe, your serotonin fanfiction is loading.</string>
+    <string name="phase_follicular_message_8">You are the plot twist. Act like it.</string>
+    <string name="phase_follicular_message_9">Dream bigger. Be louder. Send that email.</string>
+    <string name="phase_follicular_message_10">The universe said: let her cook.</string>
+    <string name="phase_follicular_message_11">Your ideas are valid. Even the slightly illegal-to-your-sleep-schedule ones.</string>
+    <string name="phase_follicular_message_12">Today feels like a good day to become ridiculously successful.</string>
+    <string name="phase_follicular_message_13">New energy unlocked. Side quests encouraged.</string>
+    <string name="phase_follicular_message_14">You\'re entering your \'actually, I can do this\' era.</string>
+    <string name="phase_follicular_message_15">If not now, when? If not you, who? If not dramatically, why?</string>
 
-    <string name="phase_mid_cycle_message_1">Your body is preparing for ovulation - you\'re in a fertile time!</string>
-    <string name="phase_mid_cycle_message_2">This is when your fertility peaks - celebrate your body\'s rhythm.</string>
-    <string name="phase_mid_cycle_message_3">You might feel more sensitive to others around you.</string>
-    <string name="phase_mid_cycle_message_4">The subtle changes in your body are beautiful and natural.</string>
-    <string name="phase_mid_cycle_message_5">Your body is working perfectly at this moment.</string>
-    <string name="phase_mid_cycle_message_6">This phase can bring increased intuition and awareness.</string>
+    <string name="phase_ovulatory_message_1">The face card is facing. The energy is energizing.</string>
+    <string name="phase_ovulatory_message_2">You\'re not everyone\'s cup of tea. You\'re the entire damn cocktail menu.</string>
+    <string name="phase_ovulatory_message_3">Respectfully, the room should be grateful you\'re in it.</string>
+    <string name="phase_ovulatory_message_4">Your aura has a waiting list.</string>
+    <string name="phase_ovulatory_message_5">Walk in like the Wi-Fi password is your birthday.</string>
+    <string name="phase_ovulatory_message_6">You\'re not intimidating. They\'re just experiencing excellence.</string>
+    <string name="phase_ovulatory_message_7">Confidence level: legally concerning.</string>
+    <string name="phase_ovulatory_message_8">The universe really said: let\'s make her everyone\'s problem.</string>
+    <string name="phase_ovulatory_message_9">Your presence is a public service. You\'re welcome.</string>
+    <string name="phase_ovulatory_message_10">You are the moment. The event. The entire festival.</string>
+    <string name="phase_ovulatory_message_11">Go flirt with life. Make it nervous.</string>
+    <string name="phase_ovulatory_message_12">You\'re a walking green flag with excellent lighting.</string>
+    <string name="phase_ovulatory_message_13">Don\'t chase. Attract. And maybe moisturize.</string>
+    <string name="phase_ovulatory_message_14">The audacity? The beauty? The sheer nerve? Magnificent.</string>
+    <string name="phase_ovulatory_message_15">If confidence were a crime, you\'d be serving multiple life sentences.</string>
 
-    <string name="phase_luteal_message_1">You\'re in a time of reflection - that\'s valuable too.</string>
-    <string name="phase_luteal_message_2">The energy for this phase is more internal and thoughtful.</string>
-    <string name="phase_luteal_message_3">Your body is preparing for the next cycle - be gentle with yourself.</string>
-    <string name="phase_luteal_message_4">This phase is perfect for rest, journaling, or self-care.</string>
-    <string name="phase_luteal_message_5">You\'re showing strength through this natural process.</string>
-    <string name="phase_luteal_message_6">The calm before the next period can be a gift of peace.</string>
+    <string name="phase_luteal_message_1">Not every thought deserves a microphone. Especially that one.</string>
+    <string name="phase_luteal_message_2">You\'re not dramatic. You\'re a limited-edition emotional experience.</string>
+    <string name="phase_luteal_message_3">Please do not make life-changing decisions while your uterus is writing a screenplay.</string>
+    <string name="phase_luteal_message_4">Your peace is expensive. Stop giving out free trials.</string>
+    <string name="phase_luteal_message_5">It\'s okay to be a little gremlin today. Hydrate your gremlin self.</string>
+    <string name="phase_luteal_message_6">You can be a masterpiece and still need a nap.</string>
+    <string name="phase_luteal_message_7">Today we\'re choosing peace over committing verbal arson.</string>
+    <string name="phase_luteal_message_8">You don\'t need to fix your entire life by 4 PM.</string>
+    <string name="phase_luteal_message_9">Your feelings are valid. Their unsolicited opinions are not.</string>
+    <string name="phase_luteal_message_10">The world is not ending. You may just need a snack.</string>
+    <string name="phase_luteal_message_11">Boundaries, baby. Even with people who share your DNA.</string>
+    <string name="phase_luteal_message_12">You are allowed to disappear, recharge, and return hotter.</string>
+    <string name="phase_luteal_message_13">If it\'s not urgent, it can wait until tomorrow. Including your existential crisis.</string>
+    <string name="phase_luteal_message_14">Be gentle with yourself. You\'re not a machine, you\'re a limited-edition human.</string>
+    <string name="phase_luteal_message_15">Your brain is currently producing a drama series. You do not have to renew it.</string>
+
+    <!-- Messages shown in any phase -->
+    <string name="phase_any_message_1">Reminder: you\'re hot, hydrated (hopefully), and wildly capable.</string>
+    <string name="phase_any_message_2">Somebody out there is having a worse day. Don\'t worry about them. Focus on your slay.</string>
+    <string name="phase_any_message_3">You deserve a little treat. This is not a drill.</string>
+    <string name="phase_any_message_4">Stop being mean to someone I love (you).</string>
+    <string name="phase_any_message_5">Your existence is literally the flex.</string>
+    <string name="phase_any_message_6">Delusion is temporary. The confidence it gives you? Revolutionary.</string>
+    <string name="phase_any_message_7">You have survived 100% of your weird little days so far.</string>
+    <string name="phase_any_message_8">The CEO of figuring it out, even when absolutely nothing is figured out.</string>
+    <string name="phase_any_message_9">Breathe. Unclench your jaw. Release the imaginary beef.</string>
+    <string name="phase_any_message_10">You\'re allowed to be a work in progress and still be the hottest person in the room.</string>
+    <string name="phase_any_message_11">Drink water. Take up space. Be a little unreasonable.</string>
+    <string name="phase_any_message_12">No thoughts, just main character privileges.</string>
+    <string name="phase_any_message_13">You are not behind. You\'re on your own ridiculously complicated timeline.</string>
+    <string name="phase_any_message_14">Respectfully, stop underestimating the woman in the mirror.</string>
+    <string name="phase_any_message_15">Everything is figureoutable. Even your questionable decisions.</string>
 
     <!-- Phase feelings -->
     <string name="phase_menstrual_feelings">Some people notice cramps, fatigue, or mood changes during this phase.</string>
     <string name="phase_follicular_feelings">Some people may feel more energetic and have clearer thinking during this phase.</string>
-    <string name="phase_mid_cycle_feelings">Some people may notice a slight increase in body temperature or feel more fertile around this time.</string>
+    <string name="phase_ovulatory_feelings">Some people may notice a slight increase in body temperature or feel more fertile around this time.</string>
     <string name="phase_luteal_feelings">Some people notice bloating, mood changes, or breast tenderness during this phase.</string>
 
     <!-- Phase pregnancy likelihood -->
     <string name="phase_menstrual_pregnancy">The chance of pregnancy is low during this phase.</string>
     <string name="phase_follicular_pregnancy">The chance of pregnancy increases as ovulation approaches.</string>
-    <string name="phase_mid_cycle_pregnancy">This is the most fertile time of the cycle, with a higher chance of pregnancy.</string>
+    <string name="phase_ovulatory_pregnancy">This is the most fertile time of the cycle, with a higher chance of pregnancy.</string>
     <string name="phase_luteal_pregnancy">The chance of pregnancy is lower after ovulation but still possible.</string>
 
     <!-- Phase tips -->
     <string name="phase_menstrual_tips">Stay hydrated and rest when needed. Gentle exercise can help with cramps.</string>
     <string name="phase_follicular_tips">This is a good time for physical activity and planning. Some people feel more creative during this phase.</string>
-    <string name="phase_mid_cycle_tips">Track any symptoms you notice, as they may help identify ovulation timing.</string>
+    <string name="phase_ovulatory_tips">Track any symptoms you notice, as they may help identify ovulation timing.</string>
     <string name="phase_luteal_tips">Focus on self-care and relaxation. Some people find it helpful to keep a journal of their symptoms.</string>
 
     <!-- Disclaimer -->
@@ -295,7 +355,7 @@
     <string name="help_log_title">Log a period</string>
     <string name="help_log_body">From Home, tap Log period, or open the calendar and tap a day. Turn on period day, choose flow if you want, then save. You can also add symptoms and a note.</string>
     <string name="help_estimates_title">Estimates and phases</string>
-    <string name="help_estimates_body">After at least two periods, Thaleia estimates your next period from recent cycle lengths. Cycle phases (menstrual, follicular, mid-cycle, and luteal) are broad, rough bands based on averages; they are not fertility or ovulation predictions. If the estimated date passes without a new period, Home shows how many days have passed, up to 60 days. Estimates can be wrong.</string>
+    <string name="help_estimates_body">After at least two periods, Thaleia estimates your next period from recent cycle lengths. Cycle phases (menstrual, follicular, ovulatory, and luteal) are broad, rough bands based on averages; they are not fertility or ovulation predictions. If the estimated date passes without a new period, Home shows how many days have passed, up to 60 days. Estimates can be wrong.</string>
     <string name="help_fix_title">Fix a mistake</string>
     <string name="help_fix_body">Open the calendar and tap a day to see its details, or touch and hold then drag across days to mark a period. Tap + on a day to edit it: turn off period day or delete all details for that day. Unmarking and deletions ask for confirmation, and you can undo. You can also use the app shortcuts to mark or unmark today as a period day.</string>
     <string name="help_privacy_title">Your data and privacy</string>

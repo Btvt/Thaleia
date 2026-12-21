@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -49,14 +51,19 @@ import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleProgression
 import com.paper.thaleia.domain.LateCycleStatus
 import com.paper.thaleia.domain.MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT
-import com.paper.thaleia.ui.cyclePhaseWarmMessage
+import com.paper.thaleia.ui.nextCyclePhaseWarmMessage
+import com.paper.thaleia.ui.randomCyclePhaseWarmMessage
 import com.paper.thaleia.ui.descriptionRes
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.formatShortForDisplay
 import com.paper.thaleia.ui.labelRes
+import com.paper.thaleia.ui.personalityRes
 import com.paper.thaleia.ui.phaseColor
 import com.paper.thaleia.ui.theme.LocalSkin
-import java.time.LocalDate
+import com.paper.thaleia.ui.theme.phaseIcon
+import kotlinx.coroutines.delay
+
+private const val MESSAGE_ROTATION_MILLIS = 4 * 60 * 60 * 1000L
 
 @Composable
 fun HomeRoute(
@@ -191,11 +198,24 @@ fun HomeScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = stringResource(phase.labelRes()),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        modifier = Modifier.weight(1f),
+                                    Icon(
+                                        painter = painterResource(LocalSkin.current.icons.phaseIcon(phase)),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(32.dp),
                                     )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(phase.labelRes()),
+                                            style = MaterialTheme.typography.headlineSmall,
+                                        )
+                                        Text(
+                                            text = stringResource(phase.personalityRes()),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                     IconButton(onClick = { showPhaseInfo = true }) {
                                         Icon(
                                             painter = painterResource(LocalSkin.current.icons.info),
@@ -204,13 +224,34 @@ fun HomeScreen(
                                     }
                                 }
                                 if (uiState.lateCycleStatus == null && uiState.hasCycles) {
-                                    val currentDate = LocalDate.now()
-                                    val messageId = cyclePhaseWarmMessage(phase, currentDate)
-                                    Text(
-                                        text = stringResource(messageId),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(top = 4.dp),
-                                    )
+                                    var messageRes by rememberSaveable(phase) {
+                                        mutableIntStateOf(randomCyclePhaseWarmMessage(phase))
+                                    }
+                                    LaunchedEffect(phase) {
+                                        while (true) {
+                                            delay(MESSAGE_ROTATION_MILLIS)
+                                            messageRes = nextCyclePhaseWarmMessage(phase, messageRes)
+                                        }
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = stringResource(messageRes),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(top = 4.dp),
+                                        )
+                                        IconButton(
+                                            onClick = {
+                                                messageRes = nextCyclePhaseWarmMessage(phase, messageRes)
+                                            },
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(LocalSkin.current.icons.refresh),
+                                                contentDescription = stringResource(R.string.home_phase_new_message),
+                                            )
+                                        }
+                                    }
                                 } else {
                                     Text(
                                         text = stringResource(R.string.home_phase_neutral_message),

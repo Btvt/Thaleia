@@ -39,66 +39,125 @@
 
     <string name="phase_menstrual">Menstruel</string>
     <string name="phase_follicular">Folliculaire</string>
-    <string name="phase_mid_cycle">Milieu du cycle</string>
+    <string name="phase_ovulatory">Ovulatoire</string>
     <string name="phase_luteal">Lutéal</string>
     <string name="cycle_phases_title">Phases du cycle</string>
     <string name="cycle_phases_disclaimer">Chaque cycle est différent et les phases sont des estimations. Ces informations sont uniquement éducatives et ne doivent pas être utilisées comme méthode de contraception.</string>
     <string name="phase_code_menstrual">Men</string>
     <string name="phase_code_follicular">Fol</string>
-    <string name="phase_code_mid_cycle">Mil</string>
+    <string name="phase_code_ovulatory">Ovu</string>
     <string name="phase_code_luteal">Lut</string>
 
     <!-- Phase descriptions -->
     <string name="phase_menstrual_description">C\'est quand votre règle commence. La paroi utérine se détache et le saignement a lieu.</string>
     <string name="phase_follicular_description">Cette phase commence avec votre règle et continue jusqu\'à l\'ovulation. Les hormones préparent le corps pour l\'ovulation, et l\'ovule mûrit dans l\'ovaire.</string>
-    <string name="phase_mid_cycle_description">C\'est le moment autour de l\'ovulation quand l\'ovule est libéré de l\'ovaire. Certaines personnes peuvent ressentir une légère douleur ou un picotement d\'un côté de l\'abdomen inférieur.</string>
+    <string name="phase_ovulatory_description">C\'est le moment autour de l\'ovulation quand l\'ovule est libéré de l\'ovaire. Certaines personnes peuvent ressentir une légère douleur ou un picotement d\'un côté de l\'abdomen inférieur.</string>
     <string name="phase_luteal_description">Cette phase commence après l\'ovulation et continue jusqu\'au début de la prochaine règle. Les hormones préparent le corps pour une éventuelle grossesse, et la paroi utérine s\'épaissit.</string>
 
+    <!-- Phase personalities -->
+    <string name="phase_personality_menstrual">La menace douillette</string>
+    <string name="phase_personality_follicular">L\'optimiste chaotique</string>
+    <string name="phase_personality_ovulatory">La diva délirante</string>
+    <string name="phase_personality_luteal">Le gremlin protecteur</string>
+
     <!-- Phase warm messages -->
-    <string name="phase_menstrual_message_1">Vous faites un excellent travail - prenez du temps pour vous reposer et prendre soin de vous.</string>
-    <string name="phase_menstrual_message_2">Votre corps se débarrasse naturellement - c\'est un signe de santé.</string>
-    <string name="phase_menstrual_message_3">Un mouvement doux comme une promenade peut aider à soulager les crampes.</string>
-    <string name="phase_menstrual_message_4">N\'oubliez pas de rester hydratée pendant cette règle.</string>
-    <string name="phase_menstrual_message_5">Il est normal de se sentir fatiguée - votre corps a besoin de repos.</string>
-    <string name="phase_menstrual_message_6">La chaleur d\'un bain peut aider à soulager le mal-être.</string>
+    <string name="phase_menstrual_message_1">Tu n\'es pas en train de mourir, tu te débarrasses juste de ton papier peint utérin. Iconique.</string>
+    <string name="phase_menstrual_message_2">Annule les plans. Deviens le plan.</string>
+    <string name="phase_menstrual_message_3">Ton utérus refait la déco. Merci de respecter le chantier.</string>
+    <string name="phase_menstrual_message_4">Énergie de personnage principal, actuellement à 3 % de batterie.</string>
+    <string name="phase_menstrual_message_5">Tu es une déesse. Une déesse un peu déshydratée et qui a des crampes, mais une déesse.</string>
+    <string name="phase_menstrual_message_6">Le repos est productif. Être à l\'horizontale est un choix de carrière.</string>
+    <string name="phase_menstrual_message_7">Tu saignes et tu restes fabuleuse ? C\'est ça, avoir du style.</string>
+    <string name="phase_menstrual_message_8">Aujourd\'hui, on romance le fait de ne rien faire du tout.</string>
+    <string name="phase_menstrual_message_9">Ton seul travail aujourd\'hui, c\'est d\'exister. Et peut-être de boire de l\'eau.</string>
+    <string name="phase_menstrual_message_10">Le monde peut attendre. Ton utérus a entamé son arc de méchante.</string>
+    <string name="phase_menstrual_message_11">Tu n\'es pas paresseuse. Tu fais littéralement une mise à jour biologique mensuelle.</string>
+    <string name="phase_menstrual_message_12">Douceur de vivre. Couverture chauffante. Zéro explication.</string>
+    <string name="phase_menstrual_message_13">Twist : tu n\'as pas vraiment besoin d\'être productive aujourd\'hui.</string>
+    <string name="phase_menstrual_message_14">Offre-toi le même amour que tu donnes aux autres. Immédiatement.</string>
+    <string name="phase_menstrual_message_15">Ton corps fait vraiment le maximum. Tu peux faire le minimum absolu.</string>
 
-    <string name="phase_follicular_message_1">Vous pouvez vous sentir plus énergique et créative aujourd\'hui !</string>
-    <string name="phase_follicular_message_2">C\'est un excellent moment pour planifier et commencer de nouveaux projets.</string>
-    <string name="phase_follicular_message_3">Votre corps se prépare à l\'ovulation - vous êtes dans une phase puissante.</string>
-    <string name="phase_follicular_message_4">Essayez de prendre un moment pour apprécier la force de votre corps.</string>
-    <string name="phase_follicular_message_5">Les hormones agissent en votre faveur aujourd\'hui.</string>
-    <string name="phase_follicular_message_6">Vous avez l\'énergie nécessaire pour affronter les défis head-on.</string>
+    <string name="phase_follicular_message_1">Oh ? Elle est DE RETOUR. Que tout le monde s\'adapte.</string>
+    <string name="phase_follicular_message_2">Le monde est ton huître. Va être une perle légèrement dérangée.</string>
+    <string name="phase_follicular_message_3">Nouveau cycle, nouveaux délires, même personnalité iconique.</string>
+    <string name="phase_follicular_message_4">Tu peux littéralement faire n\'importe quoi. Tu as pensé à dominer le monde ?</string>
+    <string name="phase_follicular_message_5">Ton potentiel est inquiétant. Dans le bon sens.</string>
+    <string name="phase_follicular_message_6">Le retour est toujours plus fort que l\'effondrement.</string>
+    <string name="phase_follicular_message_7">Réveille-toi chérie, ta fanfiction de sérotonine est en cours de chargement.</string>
+    <string name="phase_follicular_message_8">Tu es le twist. Comporte-toi comme tel.</string>
+    <string name="phase_follicular_message_9">Rêve plus grand. Sois plus bruyante. Envoie cet e-mail.</string>
+    <string name="phase_follicular_message_10">L\'univers a dit : laisse-la cuisiner.</string>
+    <string name="phase_follicular_message_11">Tes idées sont valables. Même celles qui sont un peu illégales pour ton horaire de sommeil.</string>
+    <string name="phase_follicular_message_12">Aujourd\'hui semble être un bon jour pour devenir ridiculement réussie.</string>
+    <string name="phase_follicular_message_13">Nouvelle énergie débloquée. Quêtes secondaires encouragées.</string>
+    <string name="phase_follicular_message_14">Tu entres dans ton ère « en fait, je peux le faire ».</string>
+    <string name="phase_follicular_message_15">Si ce n\'est pas maintenant, quand ? Si ce n\'est pas toi, qui ? Si ce n\'est pas dramatique, pourquoi ?</string>
 
-    <string name="phase_mid_cycle_message_1">Votre corps se prépare à l\'ovulation - vous êtes dans une période fertile !</string>
-    <string name="phase_mid_cycle_message_2">C\'est le moment où votre fertilité est au maximum - célébrez le rythme de votre corps.</string>
-    <string name="phase_mid_cycle_message_3">Vous pouvez ressentir plus de sensibilité envers les autres autour de vous.</string>
-    <string name="phase_mid_cycle_message_4">Les changements subtils dans votre corps sont beaux et naturels.</string>
-    <string name="phase_mid_cycle_message_5">Votre corps fonctionne parfaitement à cet instant.</string>
-    <string name="phase_mid_cycle_message_6">Cette phase peut apporter une intuition et une conscience accrues.</string>
+    <string name="phase_ovulatory_message_1">La carte du visage est là. L\'énergie est énergisante.</string>
+    <string name="phase_ovulatory_message_2">Tu n\'es pas le thé de tout le monde. Tu es toute la carte des cocktails, bon sang.</string>
+    <string name="phase_ovulatory_message_3">Respectueusement, la pièce devrait être reconnaissante que tu y sois.</string>
+    <string name="phase_ovulatory_message_4">Ton aura a une liste d\'attente.</string>
+    <string name="phase_ovulatory_message_5">Entre comme si le mot de passe Wi-Fi était ton anniversaire.</string>
+    <string name="phase_ovulatory_message_6">Tu n\'es pas intimidante. Ils vivent juste l\'excellence.</string>
+    <string name="phase_ovulatory_message_7">Niveau de confiance : légalement inquiétant.</string>
+    <string name="phase_ovulatory_message_8">L\'univers a vraiment dit : faisons d\'elle le problème de tout le monde.</string>
+    <string name="phase_ovulatory_message_9">Ta présence est un service public. De rien.</string>
+    <string name="phase_ovulatory_message_10">Tu es le moment. L\'événement. Tout le festival.</string>
+    <string name="phase_ovulatory_message_11">Flirte avec la vie. Rends-la nerveuse.</string>
+    <string name="phase_ovulatory_message_12">Tu es un green flag ambulant avec un éclairage parfait.</string>
+    <string name="phase_ovulatory_message_13">Ne poursuis pas. Attire. Et hydrate ta peau, tant qu\'à faire.</string>
+    <string name="phase_ovulatory_message_14">L\'aplomb ? La beauté ? Le culot ? Magnifique.</string>
+    <string name="phase_ovulatory_message_15">Si la confiance était un crime, tu purgerais plusieurs peines à perpétuité.</string>
 
-    <string name="phase_luteal_message_1">Vous êtes dans un temps de réflexion - c\'est précieux aussi.</string>
-    <string name="phase_luteal_message_2">L\'énergie de cette phase est plus interne et réfléchie.</string>
-    <string name="phase_luteal_message_3">Votre corps se prépare pour le prochain cycle - soyez gentille avec vous-même.</string>
-    <string name="phase_luteal_message_4">Cette phase est parfaite pour le repos, la rédaction ou les soins personnels.</string>
-    <string name="phase_luteal_message_5">Vous montrez de la force à travers ce processus naturel.</string>
-    <string name="phase_luteal_message_6">Le calme avant la prochaine règle peut être un cadeau de paix.</string>
+    <string name="phase_luteal_message_1">Toutes les pensées ne méritent pas un micro. Surtout celle-là.</string>
+    <string name="phase_luteal_message_2">Tu n\'es pas dramatique. Tu es une expérience émotionnelle en édition limitée.</string>
+    <string name="phase_luteal_message_3">Merci de ne pas prendre de décisions qui changent la vie pendant que ton utérus écrit un scénario.</string>
+    <string name="phase_luteal_message_4">Ta paix coûte cher. Arrête d\'offrir des essais gratuits.</string>
+    <string name="phase_luteal_message_5">C\'est ok d\'être un peu un gremlin aujourd\'hui. Hydrate ton petit gremlin.</string>
+    <string name="phase_luteal_message_6">Tu peux être un chef-d\'œuvre et avoir quand même besoin d\'une sieste.</string>
+    <string name="phase_luteal_message_7">Aujourd\'hui, on choisit la paix plutôt que l\'incendie verbal.</string>
+    <string name="phase_luteal_message_8">Tu n\'as pas besoin de réparer toute ta vie avant 16 h.</string>
+    <string name="phase_luteal_message_9">Tes sentiments sont valables. Leurs avis non sollicités ne le sont pas.</string>
+    <string name="phase_luteal_message_10">Le monde ne s\'écroule pas. Tu as peut-être juste besoin d\'une collation.</string>
+    <string name="phase_luteal_message_11">Des limites, chérie. Même avec les gens qui partagent ton ADN.</string>
+    <string name="phase_luteal_message_12">Tu as le droit de disparaître, de recharger, et de revenir encore plus canon.</string>
+    <string name="phase_luteal_message_13">Si ce n\'est pas urgent, ça peut attendre demain. Même ta crise existentielle.</string>
+    <string name="phase_luteal_message_14">Sois douce avec toi-même. Tu n\'es pas une machine, tu es un humain en édition limitée.</string>
+    <string name="phase_luteal_message_15">Ton cerveau produit actuellement une série dramatique. Tu n\'es pas obligée de la renouveler.</string>
+
+    <!-- Messages shown in any phase -->
+    <string name="phase_any_message_1">Rappel : tu es canon, hydratée (normalement) et sacrément capable.</string>
+    <string name="phase_any_message_2">Quelqu\'un passe une pire journée que toi. Ne t\'en occupe pas. Concentre-toi sur ton glow.</string>
+    <string name="phase_any_message_3">Tu mérites un petit plaisir. Ceci n\'est pas un exercice.</string>
+    <string name="phase_any_message_4">Arrête d\'être méchante avec quelqu\'un que j\'aime (toi).</string>
+    <string name="phase_any_message_5">Ton existence est littéralement une fierté.</string>
+    <string name="phase_any_message_6">L\'illusion est temporaire. La confiance qu\'elle te donne ? Révolutionnaire.</string>
+    <string name="phase_any_message_7">Tu as survécu à 100 % de tes jours bizarres jusqu\'ici.</string>
+    <string name="phase_any_message_8">La PDG qui gère tout, même quand absolument rien n\'est géré.</string>
+    <string name="phase_any_message_9">Respire. Détends ta mâchoire. Relâche la rancune imaginaire.</string>
+    <string name="phase_any_message_10">Tu as le droit d\'être un chantier et d\'être quand même la personne la plus canon de la pièce.</string>
+    <string name="phase_any_message_11">Bois de l\'eau. Prends de la place. Sois un peu déraisonnable.</string>
+    <string name="phase_any_message_12">Aucune pensée, juste les privilèges de personnage principal.</string>
+    <string name="phase_any_message_13">Tu n\'es pas en retard. Tu es sur ta propre chronologie ridiculement compliquée.</string>
+    <string name="phase_any_message_14">Respectueusement, arrête de sous-estimer la femme dans le miroir.</string>
+    <string name="phase_any_message_15">Tout est gérable. Même tes décisions douteuses.</string>
 
     <!-- Phase feelings -->
     <string name="phase_menstrual_feelings">Certaines personnes ressentent des crampes, de la fatigue ou des changements d\'humeur pendant cette phase.</string>
     <string name="phase_follicular_feelings">Certaines personnes peuvent se sentir plus énergiques et avoir une pensée plus claire pendant cette phase.</string>
-    <string name="phase_mid_cycle_feelings">Certaines personnes peuvent remarquer une légère augmentation de la température corporelle ou se sentir plus fertiles à ce moment-là.</string>
+    <string name="phase_ovulatory_feelings">Certaines personnes peuvent remarquer une légère augmentation de la température corporelle ou se sentir plus fertiles à ce moment-là.</string>
     <string name="phase_luteal_feelings">Certaines personnes notent un gonflement, des changements d\'humeur ou une sensibilité des seins pendant cette phase.</string>
 
     <!-- Phase pregnancy likelihood -->
     <string name="phase_menstrual_pregnancy">La probabilité de grossesse est faible pendant cette phase.</string>
     <string name="phase_follicular_pregnancy">La probabilité de grossesse augmente à mesure que l\'ovulation approche.</string>
-    <string name="phase_mid_cycle_pregnancy">C\'est le moment le plus fertile du cycle, avec une probabilité plus élevée de grossesse.</string>
+    <string name="phase_ovulatory_pregnancy">C\'est le moment le plus fertile du cycle, avec une probabilité plus élevée de grossesse.</string>
     <string name="phase_luteal_pregnancy">La probabilité de grossesse est plus faible après l\'ovulation mais reste possible.</string>
 
     <!-- Phase tips -->
     <string name="phase_menstrual_tips">Restez hydraté et reposez-vous quand nécessaire. Un exercice léger peut aider à soulager les crampes.</string>
     <string name="phase_follicular_tips">C\'est un bon moment pour l\'activité physique et la planification. Certaines personnes se sentent plus créatives pendant cette phase.</string>
-    <string name="phase_mid_cycle_tips">Suivez les symptômes que vous remarquez, car ils peuvent aider à identifier le moment de l\'ovulation.</string>
+    <string name="phase_ovulatory_tips">Suivez les symptômes que vous remarquez, car ils peuvent aider à identifier le moment de l\'ovulation.</string>
     <string name="phase_luteal_tips">Concentrez-vous sur le soin de vous-même et la relaxation. Certaines personnes trouvent utile de garder un journal de leurs symptômes.</string>
 
     <!-- Disclaimer -->
@@ -162,14 +221,14 @@
     <string name="calendar_retry">Réessayer</string>
     <string name="calendar_previous_month">Précédent</string>
     <string name="calendar_next_month">Suivant</string>
-    <string name="calendar_legend_logged">règle enregistrée</string>
-    <string name="calendar_legend_predicted">règle estimée (estimation uniquement)</string>
+    <string name="calendar_legend_logged">Règle enregistrée</string>
+    <string name="calendar_legend_predicted">Règle estimée (estimation uniquement)</string>
     <string name="calendar_legend_fertile">Fenêtre fertile estimée</string>
     <string name="calendar_phases_title">Phases estimées</string>
     <string name="calendar_phases_disclaimer">Les phases sont des estimations approximatives, pas un avis médical.</string>
     <string name="calendar_day_today">Aujourd\'hui</string>
-    <string name="calendar_day_logged">règle enregistrée</string>
-    <string name="calendar_day_predicted">règle estimée, estimation uniquement</string>
+    <string name="calendar_day_logged">Règle enregistrée</string>
+    <string name="calendar_day_predicted">Règle estimée, estimation uniquement</string>
     <string name="calendar_day_fertile">Fenêtre fertile estimée</string>
     <string name="calendar_day_highlighted">Mis en évidence depuis l\'accueil</string>
     <string name="calendar_day_marked">Jour marqué comme jour de règle.</string>
@@ -191,8 +250,8 @@
     <string name="calendar_range_confirm_title">Enregistrer cette règle ?</string>
     <string name="calendar_range_confirm_single">Enregistrer %1$s comme une règle ?</string>
     <string name="calendar_range_confirm_range">Enregistrer la règle du %1$s au %2$s ?</string>
-    <string name="calendar_range_logged">règle enregistrée.</string>
-    <string name="calendar_period_removed">règle retirée.</string>
+    <string name="calendar_range_logged">Règle enregistrée.</string>
+    <string name="calendar_period_removed">Règle retirée.</string>
     <string name="calendar_remove_dialog_title">Retirer le jour de règle ?</string>
     <string name="calendar_remove_dialog_message">%1$s est un jour de règle.</string>
     <string name="calendar_remove_dialog_period">Règle : du %1$s au %2$s</string>
@@ -293,7 +352,7 @@
     <string name="help_log_title">Enregistrer une règle</string>
     <string name="help_log_body">Depuis l\'accueil, appuyez sur Enregistrer une règle, ou ouvrez le calendrier et appuyez sur un jour. Activez le jour de règle, choisissez le flux si vous le souhaitez, puis enregistrez. Vous pouvez aussi ajouter des symptômes et une note.</string>
     <string name="help_estimates_title">Estimations et phases</string>
-    <string name="help_estimates_body">Après au moins deux règles, Thaleia estime votre prochaine règle à partir des durées récentes du cycle. Les phases du cycle (menstruel, folliculaire, milieu du cycle et lutéal) sont des bandes approximatives basées sur les moyennes ; elles ne sont pas des prédictions de fertilité ou d\'ovulation. Si la date estimée passe sans nouvelle règle, l\'accueil montre combien de jours se sont écoulés, jusqu\'à 60 jours. Les estimations peuvent être incorrectes.</string>
+    <string name="help_estimates_body">Après au moins deux règles, Thaleia estime votre prochaine règle à partir des durées récentes du cycle. Les phases du cycle (menstruel, folliculaire, ovulatoire et lutéal) sont des bandes approximatives basées sur les moyennes ; elles ne sont pas des prédictions de fertilité ou d\'ovulation. Si la date estimée passe sans nouvelle règle, l\'accueil montre combien de jours se sont écoulés, jusqu\'à 60 jours. Les estimations peuvent être incorrectes.</string>
     <string name="help_fix_title">Corriger une erreur</string>
     <string name="help_fix_body">Ouvrez le calendrier et appuyez sur un jour pour voir ses détails, ou touchez et maintenez puis faites glisser sur plusieurs jours pour marquer une règle. Appuyez sur + sur un jour pour le modifier : désactivez le jour de règle ou supprimez tous les détails de ce jour. Le retrait et les suppressions demandent une confirmation, et vous pouvez annuler. Vous pouvez aussi utiliser les raccourcis de l\'application pour marquer ou retirer aujourd\'hui comme jour de règle.</string>
     <string name="help_privacy_title">Vos données et votre confidentialité</string>
@@ -318,6 +377,7 @@
     <string name="action_ok">OK</string>
     <string name="action_undo">Annuler</string>
     <string name="home_phase_neutral_message">Prenez soin de vous aujourd\'hui.</string>
+    <string name="home_phase_new_message">Afficher un autre message</string>
 
     <string name="shortcut_period_mark_short">Enregistrer jour de règle</string>
     <string name="shortcut_period_mark_long">Enregistrer aujourd\'hui comme jour de règle</string>

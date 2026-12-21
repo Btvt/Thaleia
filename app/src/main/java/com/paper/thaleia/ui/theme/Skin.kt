@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.domain.CyclePhase
 
 data class SkinIcons(
     @param:DrawableRes val calendar: Int,
@@ -24,7 +25,19 @@ data class SkinIcons(
     @param:DrawableRes val info: Int,
     @param:DrawableRes val add: Int,
     @param:DrawableRes val note: Int,
+    @param:DrawableRes val refresh: Int,
+    @param:DrawableRes val phaseMenstrual: Int,
+    @param:DrawableRes val phaseFollicular: Int,
+    @param:DrawableRes val phaseOvulatory: Int,
+    @param:DrawableRes val phaseLuteal: Int,
 )
+
+fun SkinIcons.phaseIcon(phase: CyclePhase): Int = when (phase) {
+    CyclePhase.MENSTRUAL -> phaseMenstrual
+    CyclePhase.FOLLICULAR -> phaseFollicular
+    CyclePhase.OVULATORY -> phaseOvulatory
+    CyclePhase.LUTEAL -> phaseLuteal
+}
 
 data class ThaleiaSkin(
     val lightColors: ColorScheme,
@@ -72,6 +85,11 @@ private val DefaultIcons = SkinIcons(
     info = R.drawable.ic_info,
     add = R.drawable.ic_add,
     note = R.drawable.ic_note,
+    refresh = R.drawable.ic_refresh,
+    phaseMenstrual = R.drawable.ic_phase_menstrual,
+    phaseFollicular = R.drawable.ic_phase_follicular,
+    phaseOvulatory = R.drawable.ic_phase_ovulatory,
+    phaseLuteal = R.drawable.ic_phase_luteal,
 )
 
 private val WarmIcons = SkinIcons(
@@ -82,6 +100,11 @@ private val WarmIcons = SkinIcons(
     info = R.drawable.ic_info_warm,
     add = R.drawable.ic_add_warm,
     note = R.drawable.ic_note_warm,
+    refresh = R.drawable.ic_refresh_warm,
+    phaseMenstrual = R.drawable.ic_phase_menstrual_warm,
+    phaseFollicular = R.drawable.ic_phase_follicular_warm,
+    phaseOvulatory = R.drawable.ic_phase_ovulatory_warm,
+    phaseLuteal = R.drawable.ic_phase_luteal_warm,
 )
 
 private val ContrastIcons = SkinIcons(
@@ -92,6 +115,11 @@ private val ContrastIcons = SkinIcons(
     info = R.drawable.ic_info_contrast,
     add = R.drawable.ic_add_contrast,
     note = R.drawable.ic_note_contrast,
+    refresh = R.drawable.ic_refresh_contrast,
+    phaseMenstrual = R.drawable.ic_phase_menstrual_contrast,
+    phaseFollicular = R.drawable.ic_phase_follicular_contrast,
+    phaseOvulatory = R.drawable.ic_phase_ovulatory_contrast,
+    phaseLuteal = R.drawable.ic_phase_luteal_contrast,
 )
 
 private val DefaultLightColors = lightColorScheme(

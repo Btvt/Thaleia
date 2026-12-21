@@ -251,19 +251,19 @@ class CyclePredictionsTest {
         val englishStrings = listOf(
             "phase_menstrual_description",
             "phase_follicular_description", 
-            "phase_mid_cycle_description",
+            "phase_ovulatory_description",
             "phase_luteal_description",
             "phase_menstrual_feelings",
             "phase_follicular_feelings",
-            "phase_mid_cycle_feelings",
+            "phase_ovulatory_feelings",
             "phase_luteal_feelings",
             "phase_menstrual_pregnancy",
             "phase_follicular_pregnancy",
-            "phase_mid_cycle_pregnancy",
+            "phase_ovulatory_pregnancy",
             "phase_luteal_pregnancy",
             "phase_menstrual_tips",
             "phase_follicular_tips",
-            "phase_mid_cycle_tips",
+            "phase_ovulatory_tips",
             "phase_luteal_tips",
             "cycle_prediction_disclaimer"
         )
