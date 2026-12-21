@@ -186,7 +186,6 @@
     <string name="calendar_range_confirm_single">Enregistrer %1$s comme une période ?</string>
     <string name="calendar_range_confirm_range">Enregistrer la période du %1$s au %2$s ?</string>
     <string name="calendar_range_logged">Période enregistrée.</string>
-    <string name="calendar_range_confirm_merge_note">Les périodes adjacentes ou chevauchantes seront fusionnées.</string>
 
     <string name="settings_title">Paramètres</string>
     <string name="settings_privacy_note">Tout reste sur cet appareil. L\'exportation et l\'importation utilisent uniquement les fichiers que vous choisissez.</string>

@@ -1,9 +1,13 @@
 package com.paper.thaleia.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -48,6 +52,16 @@ fun ThaleiaApp(repository: CycleRepository) {
     ) {
         composable(Routes.HOME) {
             val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(repository))
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            DisposableEffect(lifecycle, viewModel) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        viewModel.refresh()
+                    }
+                }
+                lifecycle.addObserver(observer)
+                onDispose { lifecycle.removeObserver(observer) }
+            }
             HomeRoute(
                 viewModel = viewModel,
                 onLogPeriod = { navController.navigate(Routes.dayEdit(LocalDate.now())) },
@@ -80,6 +94,16 @@ fun ThaleiaApp(repository: CycleRepository) {
 
         composable(Routes.CALENDAR) { backStackEntry ->
             val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.factory(repository))
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            DisposableEffect(lifecycle, viewModel) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        viewModel.refresh()
+                    }
+                }
+                lifecycle.addObserver(observer)
+                onDispose { lifecycle.removeObserver(observer) }
+            }
             val dayEditOutcome by backStackEntry.savedStateHandle
                 .getStateFlow<DayEditOutcome?>(DAY_EDIT_OUTCOME_KEY, null)
                 .collectAsState()

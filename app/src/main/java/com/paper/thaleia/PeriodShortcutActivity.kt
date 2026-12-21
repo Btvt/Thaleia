@@ -9,6 +9,8 @@ import com.paper.thaleia.data.ReminderRescheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.ThaleiaDatabase
+import com.paper.thaleia.domain.PeriodShortcutDecision
+import com.paper.thaleia.domain.parsePeriodShortcutAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -21,7 +23,8 @@ class PeriodShortcutActivity : AppCompatActivity() {
             return
         }
         val action = intent?.action
-        if (action != ACTION_MARK_PERIOD_TODAY && action != ACTION_UNMARK_PERIOD_TODAY) {
+        val shortcutAction = action?.let { parsePeriodShortcutAction(it) }
+        if (shortcutAction == null) {
             finish()
             return
         }
@@ -31,20 +34,18 @@ class PeriodShortcutActivity : AppCompatActivity() {
                 val repository = createRepository()
                 val today = LocalDate.now()
                 val current = repository.getDayEntry(today)
-                when (action) {
-                    ACTION_MARK_PERIOD_TODAY -> if (current?.isPeriodDay == true) {
-                        R.string.shortcut_period_already_marked
-                    } else {
-                        repository.markPeriodDay(today)
-                        R.string.shortcut_period_marked
-                    }
-                    else -> if (current?.isPeriodDay == true) {
-                        repository.unmarkPeriodDay(today)
-                        R.string.shortcut_period_unmarked
-                    } else {
-                        R.string.shortcut_period_not_marked
+                val decision = PeriodShortcutDecision(shortcutAction, current?.isPeriodDay == true)
+                when {
+                    decision.shouldModify -> {
+                        when (shortcutAction) {
+                            com.paper.thaleia.domain.PeriodShortcutAction.MARK_PERIOD_TODAY ->
+                                repository.markPeriodDay(today)
+                            com.paper.thaleia.domain.PeriodShortcutAction.UNMARK_PERIOD_TODAY ->
+                                repository.deleteDayDetails(today)
+                        }
                     }
                 }
+                messageKeyToRes(decision.messageKey)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -53,6 +54,14 @@ class PeriodShortcutActivity : AppCompatActivity() {
             Toast.makeText(this@PeriodShortcutActivity, messageRes, Toast.LENGTH_SHORT).show()
             finish()
         }
+    }
+
+    private fun messageKeyToRes(key: String): Int = when (key) {
+        "shortcut_period_marked" -> R.string.shortcut_period_marked
+        "shortcut_period_already_marked" -> R.string.shortcut_period_already_marked
+        "shortcut_period_unmarked" -> R.string.shortcut_period_unmarked
+        "shortcut_period_not_marked" -> R.string.shortcut_period_not_marked
+        else -> R.string.calendar_action_failed
     }
 
     private fun createRepository(): CycleRepository {

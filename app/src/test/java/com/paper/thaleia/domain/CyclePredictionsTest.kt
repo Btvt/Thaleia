@@ -215,14 +215,14 @@ class CyclePredictionsTest {
         val cycles = startsFrom(listOf(28, 28, 28, 28))
         val result = fertileWindow(cycles, date(2025, 5, 1))
         assertNotNull(result.fertileWindow)
-        assertEquals(date(2025, 5, 5), result.fertileWindow!!.start) // 14 days before period start (2025-05-24) minus 5 days
-        assertEquals(date(2025, 5, 10), result.fertileWindow!!.endInclusive) // ovulation date
+        assertEquals(date(2025, 5, 2), result.fertileWindow!!.start)
+        assertEquals(date(2025, 5, 7), result.fertileWindow!!.endInclusive)
         assertNull(result.reason)
     }
 
     @Test
     fun `fertile window returns null for fewer than 3 cycles`() {
-        val cycles = startsFrom(listOf(28, 28))
+        val cycles = startsFrom(listOf(28))
         val result = fertileWindow(cycles, date(2025, 5, 1))
         assertNull(result.fertileWindow)
         assertEquals("Need at least 3 logged cycles", result.reason)

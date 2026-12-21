@@ -307,11 +307,6 @@ private fun CalendarDialogs(
                 text = {
                     Column {
                         Text(message)
-                        Text(
-                            text = stringResource(R.string.calendar_range_confirm_merge_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 },
                 confirmButton = {

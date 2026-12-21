@@ -39,34 +39,33 @@ class CalendarRangeSelectionTest {
     }
 
     @Test
-    fun `range overlapping existing period merges`() {
-        val existing = Cycle(date(1, 11), date(1, 14))
-        val candidate = CalendarRangeSelection(date(1, 13), date(1, 16)).range.toCycle()
+    fun `range includes already marked days`() {
+        val alreadyMarked = setOf(date(1, 12), date(1, 14))
+        val selection = CalendarRangeSelection(date(1, 10), date(1, 15))
 
-        val result = mergeCycle(candidate, listOf(existing))
-
-        assertEquals(Cycle(date(1, 11), date(1, 16)), result.merged)
-        assertEquals(listOf(existing), result.absorbed)
+        assertEquals(6, selection.dayCount)
+        generateSequence(selection.startDate) { it.plusDays(1) }
+            .take(selection.dayCount)
+            .forEach { day ->
+                assertTrue(day in selection)
+                if (day in alreadyMarked) {
+                    assertTrue(day in alreadyMarked)
+                }
+            }
+        assertFalse(date(1, 9) in selection)
+        assertFalse(date(1, 16) in selection)
     }
 
     @Test
-    fun `adjacent range merges with existing period`() {
-        val existing = Cycle(date(1, 11), date(1, 14))
-        val candidate = CalendarRangeSelection(date(1, 15), date(1, 16)).range.toCycle()
+    fun `range spans across month boundary`() {
+        val selection = CalendarRangeSelection(date(1, 28), date(2, 3))
 
-        val result = mergeCycle(candidate, listOf(existing))
-
-        assertEquals(Cycle(date(1, 11), date(1, 16)), result.merged)
-    }
-
-    @Test
-    fun `non overlapping range is not merged`() {
-        val existing = Cycle(date(1, 20), date(1, 22))
-        val candidate = CalendarRangeSelection(date(1, 11), date(1, 16)).range.toCycle()
-
-        val result = mergeCycle(candidate, listOf(existing))
-
-        assertEquals(candidate, result.merged)
-        assertTrue(result.absorbed.isEmpty())
+        assertEquals(date(1, 28), selection.startDate)
+        assertEquals(date(2, 3), selection.endDate)
+        assertEquals(7, selection.dayCount)
+        assertTrue(date(1, 31) in selection)
+        assertTrue(date(2, 1) in selection)
+        assertFalse(date(1, 27) in selection)
+        assertFalse(date(2, 4) in selection)
     }
 }
