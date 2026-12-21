@@ -128,4 +128,74 @@ class PeriodGroupingTest {
         assertEquals(date(2025, 2, 2), result[2].end)
         assertEquals(2, result[2].length)
     }
+
+    @Test
+    fun `period containing first day returns full period`() {
+        val days = setOf(date(2025, 1, 1), date(2025, 1, 2), date(2025, 1, 3))
+        assertEquals(
+            Period(date(2025, 1, 1), date(2025, 1, 3), 3),
+            periodContaining(days, date(2025, 1, 1)),
+        )
+    }
+
+    @Test
+    fun `period containing middle day returns full period`() {
+        val days = setOf(date(2025, 1, 1), date(2025, 1, 2), date(2025, 1, 3))
+        assertEquals(
+            Period(date(2025, 1, 1), date(2025, 1, 3), 3),
+            periodContaining(days, date(2025, 1, 2)),
+        )
+    }
+
+    @Test
+    fun `period containing last day returns full period`() {
+        val days = setOf(date(2025, 1, 1), date(2025, 1, 2), date(2025, 1, 3))
+        assertEquals(
+            Period(date(2025, 1, 1), date(2025, 1, 3), 3),
+            periodContaining(days, date(2025, 1, 3)),
+        )
+    }
+
+    @Test
+    fun `period containing a single day period`() {
+        val days = setOf(date(2025, 1, 3))
+        assertEquals(
+            Period(date(2025, 1, 3), date(2025, 1, 3), 1),
+            periodContaining(days, date(2025, 1, 3)),
+        )
+    }
+
+    @Test
+    fun `period containing returns null for a day not in a period`() {
+        val days = setOf(date(2025, 1, 1), date(2025, 1, 2))
+        assertEquals(null, periodContaining(days, date(2025, 1, 4)))
+        assertEquals(null, periodContaining(emptySet(), date(2025, 1, 1)))
+    }
+
+    @Test
+    fun `period containing stops at a one-day gap`() {
+        val days = setOf(
+            date(2025, 1, 1),
+            date(2025, 1, 2),
+            date(2025, 1, 4),
+            date(2025, 1, 5),
+        )
+        assertEquals(
+            Period(date(2025, 1, 1), date(2025, 1, 2), 2),
+            periodContaining(days, date(2025, 1, 1)),
+        )
+        assertEquals(
+            Period(date(2025, 1, 4), date(2025, 1, 5), 2),
+            periodContaining(days, date(2025, 1, 5)),
+        )
+    }
+
+    @Test
+    fun `period containing crosses a month boundary`() {
+        val days = setOf(date(2025, 1, 31), date(2025, 2, 1), date(2025, 2, 2))
+        assertEquals(
+            Period(date(2025, 1, 31), date(2025, 2, 2), 3),
+            periodContaining(days, date(2025, 2, 1)),
+        )
+    }
 }

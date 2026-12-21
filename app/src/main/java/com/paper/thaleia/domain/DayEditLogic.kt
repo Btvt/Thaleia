@@ -43,8 +43,12 @@ fun markPeriodDayValues(
     )
 }
 
-fun unmarkPeriodDayValues(existing: DayEntryValues?): DayEntryValues? =
-    existing?.copy(isPeriodDay = false)
+fun unmarkPeriodDayValues(existing: DayEntryValues?): DayEntryValues? {
+    if (existing == null) return null
+    val unmarked = existing.copy(isPeriodDay = false, flowLevel = null)
+    val hasDetails = unmarked.symptoms.isNotEmpty() || !unmarked.note.isNullOrBlank()
+    return if (hasDetails) unmarked else null
+}
 
 fun saveDayEntryValues(
     date: LocalDate,

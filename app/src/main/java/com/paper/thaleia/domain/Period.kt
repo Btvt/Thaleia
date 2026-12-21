@@ -43,3 +43,25 @@ fun groupPeriodDays(days: Set<LocalDate>): List<Period> {
     
     return periods
 }
+
+/**
+ * Returns the consecutive run of period days that contains [date], or null
+ * when [date] is not a period day.
+ */
+fun periodContaining(days: Set<LocalDate>, date: LocalDate): Period? {
+    if (date !in days) return null
+
+    var start = date
+    while (start.minusDays(1) in days) {
+        start = start.minusDays(1)
+    }
+    var end = date
+    while (end.plusDays(1) in days) {
+        end = end.plusDays(1)
+    }
+    return Period(
+        start = start,
+        end = end,
+        length = (end.toEpochDay() - start.toEpochDay() + 1).toInt(),
+    )
+}

@@ -108,7 +108,7 @@ class DayEditLogicTest {
     }
 
     @Test
-    fun `unmarking a period day keeps symptoms and note`() {
+    fun `unmarking a period day clears flow and keeps symptoms and note`() {
         val existing = DayEntryValues(
             date = date,
             isPeriodDay = true,
@@ -123,13 +123,64 @@ class DayEditLogicTest {
             DayEntryValues(
                 date = date,
                 isPeriodDay = false,
-                flowLevel = FlowLevel.HEAVY,
+                flowLevel = null,
                 symptoms = setOf(Symptom.CRAMPS),
                 note = "fake note",
             ),
             unmarked,
         )
         assertNull(unmarkPeriodDayValues(null))
+    }
+
+    @Test
+    fun `unmarking a period day with flow only deletes the entry`() {
+        val existing = DayEntryValues(
+            date = date,
+            isPeriodDay = true,
+            flowLevel = FlowLevel.MEDIUM,
+        )
+
+        assertNull(unmarkPeriodDayValues(existing))
+    }
+
+    @Test
+    fun `unmarking a period day with symptoms only keeps them without flow`() {
+        val existing = DayEntryValues(
+            date = date,
+            isPeriodDay = true,
+            flowLevel = FlowLevel.LIGHT,
+            symptoms = setOf(Symptom.FATIGUE),
+        )
+
+        assertEquals(
+            DayEntryValues(
+                date = date,
+                isPeriodDay = false,
+                flowLevel = null,
+                symptoms = setOf(Symptom.FATIGUE),
+            ),
+            unmarkPeriodDayValues(existing),
+        )
+    }
+
+    @Test
+    fun `unmarking a period day with note only keeps it without flow`() {
+        val existing = DayEntryValues(
+            date = date,
+            isPeriodDay = true,
+            flowLevel = FlowLevel.HEAVY,
+            note = "fake note",
+        )
+
+        assertEquals(
+            DayEntryValues(
+                date = date,
+                isPeriodDay = false,
+                flowLevel = null,
+                note = "fake note",
+            ),
+            unmarkPeriodDayValues(existing),
+        )
     }
 
     @Test

@@ -140,6 +140,8 @@ fun CalendarRoute(
         onOpenHelp = onOpenHelp,
         onOpenSettings = onOpenSettings,
         onConfirmLogRange = viewModel::confirmLogRange,
+        onConfirmRemoveDay = viewModel::confirmRemoveDay,
+        onConfirmRemovePeriod = viewModel::confirmRemovePeriod,
         onUndo = viewModel::undoLastChange,
         onMessageHandled = viewModel::onMessageHandled,
     )
@@ -157,7 +159,7 @@ fun CalendarScreen(
     onDaySelected: (LocalDate) -> Unit,
     onRangeDragStart: (LocalDate) -> Unit,
     onRangeDragUpdate: (LocalDate) -> Unit,
-    onRangeDragEnd: () -> Unit,
+    onRangeDragEnd: (Boolean) -> Unit,
     onRangeDragCancel: () -> Unit,
     onClearSelection: () -> Unit,
     onDismissDialog: () -> Unit,
@@ -165,6 +167,8 @@ fun CalendarScreen(
     onOpenHelp: () -> Unit,
     onOpenSettings: () -> Unit,
     onConfirmLogRange: () -> Unit,
+    onConfirmRemoveDay: () -> Unit,
+    onConfirmRemovePeriod: () -> Unit,
     onUndo: () -> Unit,
     onMessageHandled: (CalendarMessage) -> Unit,
 ) {
@@ -174,13 +178,14 @@ fun CalendarScreen(
             CalendarMessage.DAY_REMOVED -> stringResource(R.string.calendar_day_removed)
             CalendarMessage.DAY_DETAILS_DELETED -> stringResource(R.string.calendar_details_deleted)
             CalendarMessage.RANGE_LOGGED -> stringResource(R.string.calendar_range_logged)
+            CalendarMessage.PERIOD_REMOVED -> stringResource(R.string.calendar_period_removed)
             CalendarMessage.UNDO_DONE -> stringResource(R.string.calendar_undo_done)
             CalendarMessage.UNDO_FAILED -> stringResource(R.string.calendar_undo_failed)
             CalendarMessage.ACTION_FAILED -> stringResource(R.string.calendar_action_failed)
         }
     }
     val snackbarActionLabel = when (uiState.message) {
-        CalendarMessage.DAY_REMOVED, CalendarMessage.DAY_DETAILS_DELETED ->
+        CalendarMessage.DAY_REMOVED, CalendarMessage.DAY_DETAILS_DELETED, CalendarMessage.PERIOD_REMOVED ->
             stringResource(R.string.action_undo)
         else -> null
     }
@@ -291,6 +296,8 @@ fun CalendarScreen(
         dialog = uiState.dialog,
         onDismiss = onDismissDialog,
         onConfirmLogRange = onConfirmLogRange,
+        onConfirmRemoveDay = onConfirmRemoveDay,
+        onConfirmRemovePeriod = onConfirmRemovePeriod,
     )
 }
 
@@ -299,9 +306,53 @@ private fun CalendarDialogs(
     dialog: CalendarDialog?,
     onDismiss: () -> Unit,
     onConfirmLogRange: () -> Unit,
+    onConfirmRemoveDay: () -> Unit,
+    onConfirmRemovePeriod: () -> Unit,
 ) {
     when (dialog) {
         null -> Unit
+        is CalendarDialog.RemovePeriodDay -> {
+            val dateLabel = dialog.date.formatForDisplay()
+            val period = dialog.period
+            val isMultiDay = period.startDate != period.endDate
+            val startLabel = period.startDate.formatForDisplay()
+            val endLabel = period.endDate.formatForDisplay()
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text(stringResource(R.string.calendar_remove_dialog_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.calendar_remove_dialog_message, dateLabel))
+                        if (isMultiDay) {
+                            Text(
+                                stringResource(
+                                    R.string.calendar_remove_dialog_period,
+                                    startLabel,
+                                    endLabel,
+                                ),
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    Column(horizontalAlignment = Alignment.End) {
+                        TextButton(onClick = onConfirmRemoveDay) {
+                            Text(stringResource(R.string.calendar_remove_this_day))
+                        }
+                        if (isMultiDay) {
+                            TextButton(onClick = onConfirmRemovePeriod) {
+                                Text(stringResource(R.string.calendar_remove_whole_period))
+                            }
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
         is CalendarDialog.ConfirmLogRange -> {
             val range = dialog.range
             val startLabel = range.startDate.formatForDisplay()
@@ -343,7 +394,7 @@ private fun CalendarContent(
     onDaySelected: (LocalDate) -> Unit,
     onRangeDragStart: (LocalDate) -> Unit,
     onRangeDragUpdate: (LocalDate) -> Unit,
-    onRangeDragEnd: () -> Unit,
+    onRangeDragEnd: (Boolean) -> Unit,
     onRangeDragCancel: () -> Unit,
     onClearSelection: () -> Unit,
     onEditDay: (LocalDate) -> Unit,
@@ -496,12 +547,12 @@ private fun CalendarContent(
                             )
                             if (date != null) onRangeDragUpdate(date)
                         },
-                        onEnd = {
+                        onEnd = { moved ->
                             if (dragActive) {
                                 dragActive = false
                                 dragPaged = false
                                 dragEdge = CalendarDragEdge.NONE
-                                onRangeDragEnd()
+                                onRangeDragEnd(moved)
                             }
                         },
                         onCancel = {
@@ -1226,7 +1277,7 @@ private val PAGER_ANCHOR_MONTH: YearMonth = YearMonth.of(2000, 1)
 private suspend fun PointerInputScope.detectCalendarDrag(
     onStart: (Offset) -> Boolean,
     onDrag: (Offset) -> Unit,
-    onEnd: () -> Unit,
+    onEnd: (Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
     awaitEachGesture {
@@ -1244,6 +1295,7 @@ private suspend fun PointerInputScope.detectCalendarDrag(
         if (!longPressed) return@awaitEachGesture
         if (!onStart(down.position)) return@awaitEachGesture
         down.consume()
+        var moved = false
 
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -1254,8 +1306,11 @@ private suspend fun PointerInputScope.detectCalendarDrag(
             }
             change.consume()
             if (!change.pressed) {
-                onEnd()
+                onEnd(moved)
                 break
+            }
+            if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                moved = true
             }
             onDrag(change.position)
         }

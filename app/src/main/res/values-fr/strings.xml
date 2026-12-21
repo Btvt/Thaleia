@@ -186,6 +186,12 @@
     <string name="calendar_range_confirm_single">Enregistrer %1$s comme une période ?</string>
     <string name="calendar_range_confirm_range">Enregistrer la période du %1$s au %2$s ?</string>
     <string name="calendar_range_logged">Période enregistrée.</string>
+    <string name="calendar_period_removed">Période retirée.</string>
+    <string name="calendar_remove_dialog_title">Retirer le jour de période ?</string>
+    <string name="calendar_remove_dialog_message">%1$s est un jour de période.</string>
+    <string name="calendar_remove_dialog_period">Période : du %1$s au %2$s</string>
+    <string name="calendar_remove_this_day">Retirer ce jour</string>
+    <string name="calendar_remove_whole_period">Retirer toute la période</string>
 
     <string name="settings_title">Paramètres</string>
     <string name="settings_privacy_note">Tout reste sur cet appareil. L\'exportation et l\'importation utilisent uniquement les fichiers que vous choisissez.</string>

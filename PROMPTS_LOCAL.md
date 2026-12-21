@@ -1027,7 +1027,7 @@ Remove dead code, unused strings and tests that belong to the old start/end flow
 
 Don't touch the database schema in this step.
 
-# 23.1 — Drop the old cycle tables [CLOUD PREFERRED] [TODO]
+# 23.1 — Drop the old cycle tables [CLOUD PREFERRED]
 
 Remove the old Cycle and DayLog entities and DAOs and any repository code, mappers or tests that still use them.
 
@@ -1089,7 +1089,7 @@ A normal swipe, the remove dialog on a long press released without moving, the b
 
 Don't change the database or other screens.
 
-# 25.1 — Fix action buttons layout in day details
+# 25.1 — Fix action buttons layout in day details [CURRENT]
 
 In the day details, the "Delete period" button is squeezed and its label wraps one letter per line.
 

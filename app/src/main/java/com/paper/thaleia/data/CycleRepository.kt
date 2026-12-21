@@ -16,6 +16,7 @@ import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.estimateNextStart
 import com.paper.thaleia.domain.groupPeriodDays
 import com.paper.thaleia.domain.markPeriodDayValues
+import com.paper.thaleia.domain.periodContaining
 import com.paper.thaleia.domain.planDayEntryImport
 import com.paper.thaleia.domain.saveDayEntryValues
 import com.paper.thaleia.domain.unmarkPeriodDayValues
@@ -70,11 +71,44 @@ class CycleRepository(
             val updated = unmarkPeriodDayValues(previous?.toValues())
             if (updated != null) {
                 dayEntryDao.upsert(updated.toEntity())
+            } else if (previous != null) {
+                dayEntryDao.delete(date)
             }
             previous
         }
         if (previousState != null) notifyCyclesChanged()
         return previousState
+    }
+
+    /**
+     * Removes the whole consecutive period that contains [date] in one transaction.
+     * Returns the previous state of every changed day so the UI can undo.
+     */
+    suspend fun unmarkPeriod(date: LocalDate): List<DayEntry> {
+        val previousStates = database.withTransaction {
+            val periodDays = dayEntryDao.getAllPeriodDays()
+            val period = periodContaining(periodDays.map { it.date }.toSet(), date)
+                ?: return@withTransaction emptyList()
+            val entriesByDate = periodDays.associateBy { it.date }
+            val previous = mutableListOf<DayEntry>()
+            var current = period.start
+            while (!current.isAfter(period.end)) {
+                val entry = entriesByDate[current]
+                if (entry != null) {
+                    previous.add(entry)
+                    val updated = unmarkPeriodDayValues(entry.toValues())
+                    if (updated != null) {
+                        dayEntryDao.upsert(updated.toEntity())
+                    } else {
+                        dayEntryDao.delete(current)
+                    }
+                }
+                current = current.plusDays(1)
+            }
+            previous
+        }
+        if (previousStates.isNotEmpty()) notifyCyclesChanged()
+        return previousStates
     }
 
     suspend fun saveDayDetails(
@@ -114,11 +148,17 @@ class CycleRepository(
     }
 
     suspend fun restoreDayEntry(date: LocalDate, previous: DayEntry?) {
+        restoreDayEntries(listOf(date to previous))
+    }
+
+    suspend fun restoreDayEntries(changes: List<Pair<LocalDate, DayEntry?>>) {
         database.withTransaction {
-            if (previous == null) {
-                dayEntryDao.delete(date)
-            } else {
-                dayEntryDao.upsert(previous)
+            changes.forEach { (date, previous) ->
+                if (previous == null) {
+                    dayEntryDao.delete(date)
+                } else {
+                    dayEntryDao.upsert(previous)
+                }
             }
         }
         notifyCyclesChanged()

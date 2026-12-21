@@ -188,6 +188,12 @@
     <string name="calendar_range_confirm_single">Log %1$s as a period?</string>
     <string name="calendar_range_confirm_range">Log the period from %1$s to %2$s?</string>
     <string name="calendar_range_logged">Period logged.</string>
+    <string name="calendar_period_removed">Period removed.</string>
+    <string name="calendar_remove_dialog_title">Remove period day?</string>
+    <string name="calendar_remove_dialog_message">%1$s is a period day.</string>
+    <string name="calendar_remove_dialog_period">Period: %1$s to %2$s</string>
+    <string name="calendar_remove_this_day">Remove this day</string>
+    <string name="calendar_remove_whole_period">Remove the whole period</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_privacy_note">Everything stays on this device. Export and import use only files you choose.</string>

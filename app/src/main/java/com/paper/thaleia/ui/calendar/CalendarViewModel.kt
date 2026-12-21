@@ -13,6 +13,7 @@ import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.estimateNextStart
 import com.paper.thaleia.domain.focusDateInMonth
+import com.paper.thaleia.domain.periodContaining
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
 import com.paper.thaleia.ui.dayedit.DayEditOutcomeAction
 import kotlinx.coroutines.CancellationException
@@ -27,6 +28,7 @@ import java.time.YearMonth
 enum class CalendarMessage {
     DAY_REMOVED,
     DAY_DETAILS_DELETED,
+    PERIOD_REMOVED,
     RANGE_LOGGED,
     UNDO_DONE,
     UNDO_FAILED,
@@ -35,6 +37,10 @@ enum class CalendarMessage {
 
 sealed interface CalendarDialog {
     data class ConfirmLogRange(val range: CalendarDateRange) : CalendarDialog
+    data class RemovePeriodDay(
+        val date: LocalDate,
+        val period: CalendarDateRange,
+    ) : CalendarDialog
 }
 
 data class CalendarUiState(
@@ -54,8 +60,7 @@ data class CalendarUiState(
 )
 
 private data class PendingUndo(
-    val date: LocalDate,
-    val previous: DayEntry?,
+    val changes: List<Pair<LocalDate, DayEntry?>>,
 )
 
 class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
@@ -136,10 +141,16 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         _uiState.update { it.copy(rangeSelection = current.withFocus(date)) }
     }
 
-    fun onRangeDragEnd() {
-        val range = _uiState.value.rangeSelection?.range ?: return
+    fun onRangeDragEnd(moved: Boolean) {
+        val selection = _uiState.value.rangeSelection ?: return
         if (actionInProgress) return
-        _uiState.update { it.copy(dialog = CalendarDialog.ConfirmLogRange(range)) }
+        // A long press released without moving on a logged day asks what to remove.
+        if (!moved && isPeriodDay(selection.anchorDate)) {
+            _uiState.update { it.copy(rangeSelection = null) }
+            requestRemoveDayOrPeriod(selection.anchorDate)
+            return
+        }
+        _uiState.update { it.copy(dialog = CalendarDialog.ConfirmLogRange(selection.range)) }
     }
 
     fun onRangeDragCancel() {
@@ -178,6 +189,64 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         }
     }
 
+    fun requestRemoveDayOrPeriod(date: LocalDate) {
+        val periodDays = _uiState.value.dayEntries.values
+            .filter { it.isPeriodDay }
+            .map { it.date }
+            .toSet()
+        val period = periodContaining(periodDays, date) ?: return
+        _uiState.update {
+            it.copy(
+                dialog = CalendarDialog.RemovePeriodDay(
+                    date = date,
+                    period = CalendarDateRange(period.start, period.end),
+                ),
+            )
+        }
+    }
+
+    fun confirmRemoveDay() {
+        val dialog = _uiState.value.dialog as? CalendarDialog.RemovePeriodDay ?: return
+        removeEntries(CalendarMessage.DAY_REMOVED) {
+            val previous = repository.unmarkPeriodDay(dialog.date)
+            if (previous == null) emptyList() else listOf(dialog.date to previous)
+        }
+    }
+
+    fun confirmRemovePeriod() {
+        val dialog = _uiState.value.dialog as? CalendarDialog.RemovePeriodDay ?: return
+        removeEntries(CalendarMessage.PERIOD_REMOVED) {
+            repository.unmarkPeriod(dialog.date).map { it.date to it }
+        }
+    }
+
+    private fun removeEntries(
+        message: CalendarMessage,
+        remove: suspend () -> List<Pair<LocalDate, DayEntry?>>,
+    ) {
+        if (actionInProgress) return
+        actionInProgress = true
+        _uiState.update { it.copy(dialog = null, rangeSelection = null) }
+        viewModelScope.launch {
+            try {
+                val changes = remove()
+                if (changes.isEmpty()) {
+                    _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
+                    return@launch
+                }
+                pendingUndo = PendingUndo(changes)
+                reloadData()
+                _uiState.update { it.copy(message = message) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
+            } finally {
+                actionInProgress = false
+            }
+        }
+    }
+
     fun dismissDialog() {
         val current = _uiState.value
         _uiState.update {
@@ -205,11 +274,11 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
             when (outcome.action) {
                 DayEditOutcomeAction.SAVED -> Unit
                 DayEditOutcomeAction.UNMARKED -> {
-                    pendingUndo = PendingUndo(outcome.date, outcome.previous)
+                    pendingUndo = PendingUndo(listOf(outcome.date to outcome.previous))
                     _uiState.update { it.copy(message = CalendarMessage.DAY_REMOVED) }
                 }
                 DayEditOutcomeAction.DELETED -> {
-                    pendingUndo = PendingUndo(outcome.date, outcome.previous)
+                    pendingUndo = PendingUndo(listOf(outcome.date to outcome.previous))
                     _uiState.update { it.copy(message = CalendarMessage.DAY_DETAILS_DELETED) }
                 }
             }
@@ -223,7 +292,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         actionInProgress = true
         viewModelScope.launch {
             try {
-                repository.restoreDayEntry(pending.date, pending.previous)
+                repository.restoreDayEntries(pending.changes)
                 reloadData()
                 _uiState.update { it.copy(message = CalendarMessage.UNDO_DONE) }
             } catch (e: CancellationException) {
@@ -239,7 +308,10 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
     fun onMessageHandled(message: CalendarMessage) {
         if (_uiState.value.message != message) return
         _uiState.update { it.copy(message = null) }
-        if (message == CalendarMessage.DAY_REMOVED || message == CalendarMessage.DAY_DETAILS_DELETED) {
+        if (message == CalendarMessage.DAY_REMOVED ||
+            message == CalendarMessage.DAY_DETAILS_DELETED ||
+            message == CalendarMessage.PERIOD_REMOVED
+        ) {
             pendingUndo = null
         }
     }
@@ -250,6 +322,9 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         }
         pendingUndo = null
     }
+
+    private fun isPeriodDay(date: LocalDate): Boolean =
+        _uiState.value.dayEntries[date]?.isPeriodDay == true
 
     private suspend fun reloadData(today: LocalDate = _uiState.value.today) {
         val records = repository.getCycleRecords()

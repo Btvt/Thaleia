@@ -121,10 +121,103 @@ class DayEntryRepositoryTest {
         )
         val current = database.dayEntryDao().get(date)!!
         assertFalse(current.isPeriodDay)
-        assertEquals(FlowLevel.HEAVY, current.flowLevel)
+        assertNull(current.flowLevel)
         assertEquals(setOf(Symptom.HEADACHE), current.symptoms)
         assertEquals("fake note", current.note)
         assertNull(repository.unmarkPeriodDay(LocalDate.of(2025, 6, 4)))
+    }
+
+    @Test
+    fun unmarkPeriodDayWithFlowOnlyDeletesTheEntry() = runBlocking {
+        val date = LocalDate.of(2025, 6, 4)
+        repository.markPeriodDay(date, FlowLevel.HEAVY)
+
+        val previous = repository.unmarkPeriodDay(date)
+
+        assertEquals(
+            DayEntry(date = date, isPeriodDay = true, flowLevel = FlowLevel.HEAVY),
+            previous,
+        )
+        assertNull(database.dayEntryDao().get(date))
+    }
+
+    @Test
+    fun unmarkPeriodRemovesWholePeriodWithDetailsAndUndoRestoresAll() = runBlocking {
+        val day1 = LocalDate.of(2025, 7, 1)
+        val day2 = LocalDate.of(2025, 7, 2)
+        val day3 = LocalDate.of(2025, 7, 3)
+        val otherDay = LocalDate.of(2025, 7, 6)
+        repository.markPeriodDay(day1, FlowLevel.LIGHT)
+        repository.saveDayDetails(
+            date = day2,
+            isPeriodDay = true,
+            flow = FlowLevel.HEAVY,
+            symptoms = setOf(Symptom.CRAMPS),
+            note = "fake note",
+        )
+        repository.markPeriodDay(day3, FlowLevel.MEDIUM)
+        repository.markPeriodDay(otherDay, FlowLevel.MEDIUM)
+
+        val previous = repository.unmarkPeriod(day2)
+
+        assertEquals(listOf(day1, day2, day3), previous.map { it.date })
+        assertNull(database.dayEntryDao().get(day1))
+        assertEquals(
+            DayEntry(
+                date = day2,
+                isPeriodDay = false,
+                flowLevel = null,
+                symptoms = setOf(Symptom.CRAMPS),
+                note = "fake note",
+            ),
+            database.dayEntryDao().get(day2),
+        )
+        assertNull(database.dayEntryDao().get(day3))
+        assertEquals(
+            DayEntry(date = otherDay, isPeriodDay = true, flowLevel = FlowLevel.MEDIUM),
+            database.dayEntryDao().get(otherDay),
+        )
+        assertEquals(
+            listOf(Period(start = otherDay, end = otherDay, length = 1)),
+            repository.getDerivedPeriods(),
+        )
+
+        repository.restoreDayEntries(previous.map { it.date to it })
+
+        assertEquals(
+            listOf(
+                Period(start = day1, end = day3, length = 3),
+                Period(start = otherDay, end = otherDay, length = 1),
+            ),
+            repository.getDerivedPeriods(),
+        )
+        assertEquals(
+            DayEntry(
+                date = day2,
+                isPeriodDay = true,
+                flowLevel = FlowLevel.HEAVY,
+                symptoms = setOf(Symptom.CRAMPS),
+                note = "fake note",
+            ),
+            database.dayEntryDao().get(day2),
+        )
+    }
+
+    @Test
+    fun unmarkPeriodReturnsEmptyForDayOutsideAnyPeriod() = runBlocking {
+        repository.markPeriodDay(LocalDate.of(2025, 7, 1))
+
+        val previous = repository.unmarkPeriod(LocalDate.of(2025, 7, 2))
+
+        assertTrue(previous.isEmpty())
+        assertEquals(
+            DayEntry(
+                date = LocalDate.of(2025, 7, 1),
+                isPeriodDay = true,
+                flowLevel = FlowLevel.MEDIUM,
+            ),
+            database.dayEntryDao().get(LocalDate.of(2025, 7, 1)),
+        )
     }
 
     @Test

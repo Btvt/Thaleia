@@ -291,7 +291,7 @@ Check that reminders and the late-cycle count use the derived periods and the pr
 Remove dead code, strings and tests of the old start/end flow.
 Update unit tests for the drag range, shortcuts and reminder scheduling.
 
-# 23 — Drop the old cycle tables [CURRENT]
+# 23 — Drop the old cycle tables
 
 Thaleia now stores everything as per-day entries, so the old tables are no longer needed.
 
@@ -317,7 +317,7 @@ Plain Kotlin with unit tests: the edge detection (position to previous, next or 
 
 Strings don't change. Don't change the database. Make sure the app builds and the tests pass.
 
-# 25 — Fix squeezed action buttons in the day details
+# 25 — Fix squeezed action buttons in the day details  [CURRENT]
 
 Bug: in the day details, the "Delete period" button is squeezed to the right and its text wraps into one-letter lines.
 
