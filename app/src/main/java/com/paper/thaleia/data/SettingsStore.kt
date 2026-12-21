@@ -1,6 +1,7 @@
 package com.paper.thaleia.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.paper.thaleia.domain.DailyReminder
 import com.paper.thaleia.domain.LEGACY_REMINDER_KEYS
 import com.paper.thaleia.domain.ReminderSettings
@@ -8,6 +9,9 @@ import com.paper.thaleia.domain.UpcomingReminder
 import com.paper.thaleia.domain.migrateLegacyReminderSettings
 import com.paper.thaleia.domain.normalized
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.LocalDate
@@ -17,6 +21,30 @@ class SettingsStore(context: Context) {
         PREFERENCES_NAME,
         Context.MODE_PRIVATE,
     )
+
+    private val _skin = MutableStateFlow(readSkin())
+    val skin: StateFlow<AppSkin> = _skin.asStateFlow()
+
+    private val preferenceListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == KEY_SKIN) {
+                _skin.value = readSkin()
+            }
+        }
+
+    init {
+        preferences.registerOnSharedPreferenceChangeListener(preferenceListener)
+    }
+
+    fun loadSkin(): AppSkin = readSkin()
+
+    fun saveSkin(skin: AppSkin) {
+        preferences.edit().putString(KEY_SKIN, skin.storageKey).apply()
+        _skin.value = skin
+    }
+
+    private fun readSkin(): AppSkin =
+        AppSkin.fromKey(preferences.getString(KEY_SKIN, null))
 
     fun loadReminderSettings(): ReminderSettings {
         val version = preferences.getInt(KEY_REMINDER_VERSION, 0)
@@ -56,6 +84,7 @@ class SettingsStore(context: Context) {
                 throw IOException("Could not clear settings")
             }
         }
+        _skin.value = AppSkin.WARM
     }
 
     private fun readReminderSettings(): ReminderSettings {
@@ -138,6 +167,7 @@ class SettingsStore(context: Context) {
 
     private companion object {
         const val PREFERENCES_NAME = "thaleia_settings"
+        const val KEY_SKIN = "app_skin"
         const val REMINDER_VERSION = 2
         const val KEY_REMINDER_VERSION = "reminder_settings_version"
         const val KEY_DAILY_ENABLED = "reminder_daily_enabled_v2"

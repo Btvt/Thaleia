@@ -55,6 +55,7 @@ import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.formatShortForDisplay
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.phaseColor
+import com.paper.thaleia.ui.theme.LocalSkin
 import java.time.LocalDate
 
 @Composable
@@ -95,19 +96,20 @@ fun HomeScreen(
     val locale = LocalConfiguration.current.locales[0]
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.home_title)) },
                 actions = {
                     IconButton(onClick = onOpenHelp) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_help),
+                            painter = painterResource(LocalSkin.current.icons.help),
                             contentDescription = stringResource(R.string.home_open_help),
                         )
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_settings),
+                            painter = painterResource(LocalSkin.current.icons.settings),
                             contentDescription = stringResource(R.string.home_open_settings),
                         )
                     }
@@ -196,7 +198,7 @@ fun HomeScreen(
                                     )
                                     IconButton(onClick = { showPhaseInfo = true }) {
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_info),
+                                            painter = painterResource(LocalSkin.current.icons.info),
                                             contentDescription = stringResource(R.string.home_phase_about),
                                         )
                                     }
@@ -354,7 +356,7 @@ fun HomeScreen(
                                 )
                                 IconButton(onClick = onOpenCalendar) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_calendar),
+                                        painter = painterResource(LocalSkin.current.icons.calendar),
                                         contentDescription = stringResource(R.string.home_open_calendar_description),
                                     )
                                 }
@@ -379,7 +381,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_calendar),
+                        painter = painterResource(LocalSkin.current.icons.calendar),
                         contentDescription = null,
                     )
                     Spacer(modifier = Modifier.width(8.dp))

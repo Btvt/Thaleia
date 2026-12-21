@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,6 +42,7 @@ import com.paper.thaleia.R
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
 import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
@@ -103,6 +104,7 @@ fun DayEditScreen(
     val periodDayLabel = stringResource(R.string.day_edit_period_day)
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.day_edit_title)) },
@@ -159,38 +161,26 @@ fun DayEditScreen(
                         .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.day_log_date_label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    SectionHeader(title = stringResource(R.string.day_log_date_label))
                     Text(
                         text = uiState.date.formatForDisplay(),
                         style = MaterialTheme.typography.titleMedium,
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = periodDayLabel,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Switch(
-                            checked = uiState.isPeriodDay,
-                            onCheckedChange = onPeriodDayToggled,
-                            modifier = Modifier.semantics {
-                                contentDescription = periodDayLabel
-                            },
-                        )
-                    }
-
-                    Text(
-                        text = stringResource(R.string.day_log_flow_label),
-                        style = MaterialTheme.typography.titleMedium,
+                    SectionHeader(
+                        title = periodDayLabel,
+                        trailing = {
+                            Switch(
+                                checked = uiState.isPeriodDay,
+                                onCheckedChange = onPeriodDayToggled,
+                                modifier = Modifier.semantics {
+                                    contentDescription = periodDayLabel
+                                },
+                            )
+                        },
                     )
+
+                    SectionHeader(title = stringResource(R.string.day_log_flow_label))
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -213,10 +203,7 @@ fun DayEditScreen(
                         }
                     }
 
-                    Text(
-                        text = stringResource(R.string.day_log_symptoms_label),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                    SectionHeader(title = stringResource(R.string.day_log_symptoms_label))
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -238,10 +225,10 @@ fun DayEditScreen(
                         }
                     }
 
+                    SectionHeader(title = stringResource(R.string.day_log_note_label))
                     OutlinedTextField(
                         value = uiState.note,
                         onValueChange = onNoteChanged,
-                        label = { Text(stringResource(R.string.day_log_note_label)) },
                         supportingText = {
                             Text(
                                 stringResource(

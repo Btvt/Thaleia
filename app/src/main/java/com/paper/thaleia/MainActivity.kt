@@ -5,6 +5,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.paper.thaleia.data.CycleRepository
@@ -21,11 +23,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ThaleiaTheme {
-                val context = LocalContext.current.applicationContext
+            val context = LocalContext.current.applicationContext
+            val settingsStore = remember { SettingsStore(context) }
+            val skin by settingsStore.skin.collectAsState()
+            ThaleiaTheme(skin = skin) {
                 val reminderRescheduler = remember {
                     ReminderRescheduler(
-                        settingsStore = SettingsStore(context),
+                        settingsStore = settingsStore,
                         scheduler = WorkManagerReminderScheduler(context),
                     )
                 }
@@ -33,7 +37,7 @@ class MainActivity : AppCompatActivity() {
                     lateinit var created: CycleRepository
                     created = CycleRepository(
                         database = ThaleiaDatabase.getInstance(context),
-                        settingsStore = SettingsStore(context),
+                        settingsStore = settingsStore,
                         onCyclesChanged = {
                             reminderRescheduler.reschedule(created.getEstimatedNextStart())
                         },

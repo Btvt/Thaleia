@@ -59,14 +59,14 @@ tree to find files: use the map.
   - shortcuts: PeriodShortcutLogic.kt; reminders: Reminders.kt, LegacyReminders.kt
   - export and import: DataExport.kt, DataImport.kt
 - data/: CycleRepository.kt is the single entry point for the UI
-  - PauseRepository.kt, SettingsStore.kt (DataStore), LanguagePreference.kt
+  - PauseRepository.kt, SettingsStore.kt (DataStore), LanguagePreference.kt, AppSkin.kt (skin preset enum)
   - reminders: ReminderRescheduler.kt, ReminderWorkScheduler.kt, ReminderWorker.kt, ReminderNotifier.kt
   - data/local/: Room (ThaleiaDatabase.kt, DayEntry.kt, DayEntryDao.kt, Converters.kt)
     - one row per day in day_entries; schema version 4 drops legacy cycles and day_logs
     - schemas exported to app/schemas/ and committed
 - ui/: Compose screens, one folder per screen with its ViewModel
   - calendar/ (CalendarScreen.kt, CalendarViewModel.kt, CalendarUiState.kt), dayedit/, home/, settings/, help/
-  - shared: ThaleiaApp.kt (navigation), CyclePhaseUi.kt, CyclePhaseMessages.kt, CyclePhasesScreen.kt, DayEntryUi.kt, DateFormatting.kt, theme/
+  - shared: ThaleiaApp.kt (navigation), SectionHeader.kt (section title and divider), CyclePhaseUi.kt, CyclePhaseMessages.kt, CyclePhasesScreen.kt, DayEntryUi.kt, DateFormatting.kt, theme/ (colors, typography, skin presets and icon sets)
   - strings: app/src/main/res/values/strings.xml and values-fr/strings.xml (always update both)
 - Entry points: MainActivity.kt, PeriodShortcutActivity.kt (launcher shortcuts, no UI)
 - Tests: app/src/test (unit) and app/src/androidTest (Room, migrations, repositories)

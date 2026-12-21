@@ -32,6 +32,7 @@ import com.paper.thaleia.R
 import com.paper.thaleia.domain.MAX_REMINDER_OFFSET_DAYS
 import com.paper.thaleia.domain.MIN_REMINDER_OFFSET_DAYS
 import com.paper.thaleia.domain.UpcomingReminder
+import com.paper.thaleia.ui.SectionHeader
 import java.util.Locale
 import kotlin.math.abs
 
@@ -59,10 +60,7 @@ fun ReminderSettingsSection(
     val daily = uiState.reminders.daily
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = stringResource(R.string.settings_reminders_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        SectionHeader(title = stringResource(R.string.settings_reminders_title))
 
         if (!uiState.notificationsAllowed) {
             Text(

@@ -207,6 +207,11 @@
     <string name="settings_language_system">System default</string>
     <string name="settings_language_english">English</string>
     <string name="settings_language_french">French</string>
+    <string name="settings_skin_title">Skin</string>
+    <string name="settings_skin_default">Brutalist</string>
+    <string name="settings_skin_warm">Cassonada</string>
+    <string name="settings_skin_high_contrast">Blackity Black</string>
+    <string name="settings_data_title">Your data</string>
     <string name="settings_reminders_title">Reminders</string>
     <string name="settings_reminders_daily_title">Daily check-in</string>
     <string name="settings_reminders_daily_description">A daily reminder at the time you choose.</string>

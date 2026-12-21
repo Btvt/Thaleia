@@ -82,6 +82,7 @@ import com.paper.thaleia.domain.calendarDragEdge
 import com.paper.thaleia.domain.calendarGridWeeks
 import com.paper.thaleia.domain.dateAtCalendarOffset
 import com.paper.thaleia.domain.monthDayMarks
+import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.codeRes
 import com.paper.thaleia.ui.descriptionRes
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
@@ -89,6 +90,7 @@ import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.phaseColor
+import com.paper.thaleia.ui.theme.LocalSkin
 import com.paper.thaleia.ui.toDayLog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -210,7 +212,12 @@ fun CalendarScreen(
         val result = snackbarHostState.showSnackbar(
             message = text,
             actionLabel = snackbarActionLabel,
-            duration = if (snackbarActionLabel != null && message != CalendarMessage.DAY_MARKED) {
+            withDismissAction = snackbarActionLabel != null,
+            duration = if (
+                snackbarActionLabel != null &&
+                message != CalendarMessage.DAY_MARKED &&
+                message != CalendarMessage.DAY_REMOVED
+            ) {
                 SnackbarDuration.Long
             } else {
                 SnackbarDuration.Short
@@ -223,6 +230,7 @@ fun CalendarScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.calendar_title)) },
@@ -234,13 +242,13 @@ fun CalendarScreen(
                 actions = {
                     IconButton(onClick = onOpenHelp) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_help),
+                            painter = painterResource(LocalSkin.current.icons.help),
                             contentDescription = stringResource(R.string.home_open_help),
                         )
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_settings),
+                            painter = painterResource(LocalSkin.current.icons.settings),
                             contentDescription = stringResource(R.string.home_open_settings),
                         )
                     }
@@ -504,7 +512,7 @@ private fun CalendarContent(
                 )
                 IconButton(onClick = { showLegend = true }) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_info),
+                        painter = painterResource(LocalSkin.current.icons.info),
                         contentDescription = stringResource(R.string.calendar_legend_open),
                     )
                 }
@@ -666,11 +674,10 @@ private fun CalendarDetailsZone(
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = date.format(
+            SectionHeader(
+                title = date.format(
                     DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
                 ),
-                style = MaterialTheme.typography.titleLarge,
             )
 
             if (isPredicted) {
@@ -717,10 +724,7 @@ private fun CalendarDetailsZone(
             }
 
             if (symptoms.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.calendar_details_symptoms_label),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                SectionHeader(title = stringResource(R.string.calendar_details_symptoms_label))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     symptoms.forEach { symptom ->
                         Row(
@@ -743,10 +747,7 @@ private fun CalendarDetailsZone(
             }
 
             note?.let { noteText ->
-                Text(
-                    text = stringResource(R.string.calendar_details_note_label),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                SectionHeader(title = stringResource(R.string.calendar_details_note_label))
                 Text(
                     text = noteText,
                     style = MaterialTheme.typography.bodyMedium,
@@ -761,29 +762,26 @@ private fun CalendarDetailsZone(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val periodDayLabel = stringResource(R.string.day_edit_period_day)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            SectionHeader(
+                title = periodDayLabel,
+                trailing = {
+                    Switch(
+                        checked = isPeriodDay,
+                        onCheckedChange = onTogglePeriodDay,
+                        modifier = Modifier.semantics {
+                            contentDescription = periodDayLabel
+                        },
+                    )
+                },
+            )
+            IconButton(
+                onClick = onAddDetails,
+                modifier = Modifier.size(72.dp),
             ) {
-                Text(
-                    text = periodDayLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp),
-                )
-                Switch(
-                    checked = isPeriodDay,
-                    onCheckedChange = onTogglePeriodDay,
-                    modifier = Modifier.semantics {
-                        contentDescription = periodDayLabel
-                    },
-                )
-            }
-            IconButton(onClick = onAddDetails) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_add),
+                    painter = painterResource(LocalSkin.current.icons.add),
                     contentDescription = stringResource(R.string.day_sheet_add_or_edit),
+                    modifier = Modifier.size(40.dp),
                 )
             }
         }
@@ -1056,7 +1054,7 @@ private fun DayCell(
                 ) {
                     if (display.inFertileWindow) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_fertile),
+                            painter = painterResource(LocalSkin.current.icons.fertile),
                             contentDescription = null,
                             modifier = Modifier.size(9.dp),
                             tint = MaterialTheme.colorScheme.secondary,
@@ -1082,7 +1080,7 @@ private fun DayCell(
                     }
                     if (display.hasNote) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_note),
+                            painter = painterResource(LocalSkin.current.icons.note),
                             contentDescription = null,
                             modifier = Modifier.size(8.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1159,7 +1157,7 @@ private fun FertileLegendRow() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_fertile),
+            painter = painterResource(LocalSkin.current.icons.fertile),
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.secondary,
@@ -1266,7 +1264,7 @@ private fun NoteLegendRow() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_note),
+            painter = painterResource(LocalSkin.current.icons.note),
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,

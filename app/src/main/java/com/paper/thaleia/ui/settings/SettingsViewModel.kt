@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.AndroidNotificationPermissionChecker
 import com.paper.thaleia.data.AppCompatLanguagePreference
 import com.paper.thaleia.data.AppLanguage
+import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.LanguagePreference
 import com.paper.thaleia.data.NotificationPermissionChecker
@@ -77,6 +78,7 @@ enum class SettingsMessage {
 
 data class SettingsUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
+    val skin: AppSkin = AppSkin.WARM,
     val reminders: ReminderSettings = ReminderSettings(),
     val hasEstimate: Boolean? = null,
     val notificationsAllowed: Boolean = true,
@@ -103,6 +105,7 @@ class SettingsViewModel(
     private val _uiState = MutableStateFlow(
         SettingsUiState(
             language = languagePreference.current(),
+            skin = settingsStore.loadSkin(),
             reminders = settingsStore.loadReminderSettings(),
             notificationsAllowed = notificationPermission.isAllowed(),
         ),
@@ -114,6 +117,10 @@ class SettingsViewModel(
 
     fun refresh() {
         refreshLanguage()
+        val skin = settingsStore.loadSkin()
+        if (_uiState.value.skin != skin) {
+            _uiState.update { it.copy(skin = skin) }
+        }
         val allowed = notificationPermission.isAllowed()
         _uiState.update { state ->
             if (state.notificationsAllowed == allowed) state else state.copy(notificationsAllowed = allowed)
@@ -140,6 +147,12 @@ class SettingsViewModel(
         if (_uiState.value.language == language) return
         _uiState.update { it.copy(language = language) }
         languagePreference.set(language)
+    }
+
+    fun setSkin(skin: AppSkin) {
+        if (_uiState.value.skin == skin) return
+        _uiState.update { it.copy(skin = skin) }
+        settingsStore.saveSkin(skin)
     }
 
     fun setDailyEnabled(enabled: Boolean) {
@@ -497,6 +510,7 @@ class SettingsViewModel(
                     it.copy(
                         isBusy = false,
                         language = AppLanguage.SYSTEM,
+                        skin = AppSkin.WARM,
                         reminders = ReminderSettings(),
                         hasEstimate = false,
                         reminderEditor = null,
