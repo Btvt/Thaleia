@@ -328,23 +328,28 @@ class CycleRepositoryTest {
     fun exportImportReplaceAndDeleteAll() = runBlocking {
         val period = Cycle(LocalDate.of(2025, 3, 1), LocalDate.of(2025, 3, 4))
         val logDate = LocalDate.of(2025, 3, 2)
-        repository.addCycle(period)
-        repository.saveDayLog(
-            DayLog(
-                date = logDate,
-                symptoms = setOf(Symptom.CRAMPS),
-                flow = FlowLevel.LIGHT,
-                note = "fake note",
-            ),
+        (0L..3L).forEach { offset ->
+            repository.markPeriodDay(LocalDate.of(2025, 3, 1).plusDays(offset))
+        }
+        repository.saveDayDetails(
+            date = logDate,
+            isPeriodDay = true,
+            flow = FlowLevel.LIGHT,
+            symptoms = setOf(Symptom.CRAMPS),
+            note = "fake note",
         )
 
         val export = repository.exportData("2025-03-15T10:30:00Z")
         assertEquals("2025-03-15T10:30:00Z", export.exportDate)
-        assertEquals(listOf(period), export.periods)
-        assertEquals(1, export.dayLogs.size)
+        assertEquals(4, export.dayEntries.size)
+        assertEquals(1, export.dayLogCount)
 
-        repository.addCycle(Cycle(LocalDate.of(2025, 4, 1), LocalDate.of(2025, 4, 2)))
-        repository.saveDayLog(DayLog(LocalDate.of(2025, 4, 1), note = "extra fake note"))
+        repository.markPeriodDay(LocalDate.of(2025, 4, 1))
+        repository.saveDayDetails(
+            date = LocalDate.of(2025, 4, 1),
+            isPeriodDay = false,
+            note = "extra fake note",
+        )
         repository.importData(export, ImportMode.REPLACE)
 
         assertEquals(listOf(period), repository.getCycles())

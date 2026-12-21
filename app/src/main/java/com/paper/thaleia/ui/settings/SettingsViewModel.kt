@@ -380,8 +380,8 @@ class SettingsViewModel(
                             it.copy(
                                 isBusy = false,
                                 pendingImport = PendingImport(
-                                    periodCount = result.export.periods.size,
-                                    dayLogCount = result.export.dayLogs.size,
+                                    periodCount = result.export.periodCount,
+                                    dayLogCount = result.export.dayLogCount,
                                 ),
                             )
                         }

@@ -17,11 +17,17 @@ interface DayEntryDao {
     @Query("SELECT * FROM day_entries WHERE date BETWEEN :startDate AND :endDate ORDER BY date ASC")
     suspend fun getDateRange(startDate: LocalDate, endDate: LocalDate): List<DayEntry>
 
+    @Query("SELECT * FROM day_entries ORDER BY date ASC")
+    suspend fun getAll(): List<DayEntry>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(dayEntry: DayEntry)
 
     @Query("DELETE FROM day_entries WHERE date = :date")
     suspend fun delete(date: LocalDate)
+
+    @Query("DELETE FROM day_entries")
+    suspend fun deleteAll()
 
     @Query("SELECT COUNT(*) FROM day_entries")
     suspend fun count(): Int

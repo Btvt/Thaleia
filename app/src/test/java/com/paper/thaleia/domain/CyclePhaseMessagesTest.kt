@@ -1,9 +1,10 @@
 package com.paper.thaleia.domain
 
+import com.paper.thaleia.ui.cyclePhaseWarmMessage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import java.time.LocalDate
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 class CyclePhaseMessagesTest {
     
@@ -47,7 +48,7 @@ class CyclePhaseMessagesTest {
                 )
             }
             
-            assertEquals(6, messages.size, "Phase ${phase} should have at least 6 messages")
+            assertEquals("Phase ${phase} should have at least 6 messages", 6, messages.size)
         }
     }
     
@@ -58,11 +59,11 @@ class CyclePhaseMessagesTest {
         // Test that the same date always produces the same message for each phase
         val message1 = cyclePhaseWarmMessage(CyclePhase.MENSTRUAL, date)
         val message2 = cyclePhaseWarmMessage(CyclePhase.MENSTRUAL, date)
-        assertEquals(message1, message2, "Same date should produce same message")
+        assertEquals("Same date should produce same message", message1, message2)
         
         val message3 = cyclePhaseWarmMessage(CyclePhase.FOLLICULAR, date)
         val message4 = cyclePhaseWarmMessage(CyclePhase.FOLLICULAR, date)
-        assertEquals(message3, message4, "Same date should produce same message")
+        assertEquals("Same date should produce same message", message3, message4)
     }
     
     @Test

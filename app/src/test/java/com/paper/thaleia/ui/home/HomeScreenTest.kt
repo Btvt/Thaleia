@@ -1,10 +1,10 @@
 package com.paper.thaleia.ui.home
 
-import com.paper.thaleia.domain.cyclePhaseWarmMessage
 import com.paper.thaleia.domain.CyclePhase
+import com.paper.thaleia.ui.cyclePhaseWarmMessage
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import kotlin.test.assertEquals
 
 class HomeScreenTest {
     
@@ -15,8 +15,7 @@ class HomeScreenTest {
         // Test that the function works for all phases
         for (phase in CyclePhase.values()) {
             val message = cyclePhaseWarmMessage(phase, date)
-            // Just verify it returns a non-null string
-            assert(message.isNotEmpty())
+            assertTrue(message != 0)
         }
     }
 }

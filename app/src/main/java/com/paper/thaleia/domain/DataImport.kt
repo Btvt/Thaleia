@@ -1,6 +1,8 @@
 package com.paper.thaleia.domain
 
+import com.paper.thaleia.data.local.DayEntry
 import java.time.LocalDate
+import java.util.TreeMap
 
 enum class ImportMode {
     REPLACE,
@@ -11,6 +13,115 @@ data class ImportPlan(
     val periods: List<Cycle>,
     val dayLogs: List<DayLog>,
 )
+
+data class DayEntryImportPlan(
+    val dayEntries: List<DayEntry>,
+)
+
+fun planDayEntryImport(
+    existingDayEntries: List<DayEntry>,
+    export: ThaleiaExport,
+    mode: ImportMode,
+): DayEntryImportPlan {
+    val incoming = export.resolvedDayEntries()
+    return when (mode) {
+        ImportMode.REPLACE -> DayEntryImportPlan(normalizeDayEntries(incoming))
+        ImportMode.MERGE -> DayEntryImportPlan(
+            normalizeDayEntries(existingDayEntries).let { existing ->
+                mergeDayEntries(existing, incoming)
+            },
+        )
+    }
+}
+
+fun ThaleiaExport.resolvedDayEntries(): List<DayEntry> =
+    if (dayEntries.isNotEmpty()) {
+        dayEntries
+    } else {
+        convertLegacyToDayEntries(periods, dayLogs)
+    }
+
+fun convertLegacyToDayEntries(
+    periods: List<Cycle>,
+    dayLogs: List<DayLog>,
+): List<DayEntry> {
+    val entries = TreeMap<LocalDate, DayEntry>()
+    periods.forEach { cycle ->
+        val endDate = cycle.endDate ?: cycle.startDate
+        var day = cycle.startDate
+        while (!day.isAfter(endDate)) {
+            entries[day] = DayEntry(
+                date = day,
+                isPeriodDay = true,
+                flowLevel = FlowLevel.MEDIUM,
+            )
+            day = day.plusDays(1)
+        }
+    }
+    dayLogs.forEach { dayLog ->
+        val existing = entries[dayLog.date]
+        val logFlow = dayLog.flow.takeUnless { it == FlowLevel.NONE }
+        entries[dayLog.date] = DayEntry(
+            date = dayLog.date,
+            isPeriodDay = existing?.isPeriodDay ?: false,
+            flowLevel = logFlow ?: existing?.flowLevel,
+            symptoms = dayLog.symptoms,
+            note = dayLog.note,
+        )
+    }
+    return entries.values.toList()
+}
+
+private fun normalizeDayEntries(entries: List<DayEntry>): List<DayEntry> =
+    entries
+        .associateBy { it.date }
+        .toSortedMap()
+        .values
+        .toList()
+
+private fun mergeDayEntries(
+    existing: List<DayEntry>,
+    incoming: List<DayEntry>,
+): List<DayEntry> {
+    val merged = TreeMap<LocalDate, DayEntry>()
+    existing.forEach { merged[it.date] = it }
+    incoming.forEach { entry ->
+        val previous = merged[entry.date]
+        merged[entry.date] = if (previous == null) entry else mergeDayEntry(previous, entry)
+    }
+    return merged.values.toList()
+}
+
+private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
+    val isPeriodDay = existing.isPeriodDay || incoming.isPeriodDay
+    val incomingHasDetails = incoming.symptoms.isNotEmpty() ||
+        incoming.note != null ||
+        (incoming.flowLevel != null &&
+            incoming.flowLevel != FlowLevel.NONE &&
+            !(incoming.isPeriodDay && incoming.flowLevel == FlowLevel.MEDIUM))
+    if (!incomingHasDetails) {
+        return existing.copy(
+            isPeriodDay = isPeriodDay,
+            flowLevel = existing.flowLevel ?: incoming.flowLevel,
+        )
+    }
+    val existingHasDetails = existing.symptoms.isNotEmpty() ||
+        existing.note != null ||
+        (existing.flowLevel != null &&
+            existing.flowLevel != FlowLevel.NONE &&
+            !(existing.isPeriodDay && existing.flowLevel == FlowLevel.MEDIUM))
+    if (incoming.isPeriodDay && !existingHasDetails) {
+        return incoming.copy(isPeriodDay = isPeriodDay)
+    }
+    if (incoming.isPeriodDay && incoming.symptoms.isEmpty() &&
+        incoming.note == null &&
+        (incoming.flowLevel == null || incoming.flowLevel == FlowLevel.MEDIUM) &&
+        existingHasDetails
+    ) {
+        return existing.copy(isPeriodDay = isPeriodDay)
+    }
+    return incoming.copy(isPeriodDay = isPeriodDay)
+}
 
 fun planDataImport(
     existingPeriods: List<Cycle>,

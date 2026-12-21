@@ -18,6 +18,7 @@ import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
+import com.paper.thaleia.domain.convertLegacyToDayEntries
 import com.paper.thaleia.domain.daysRemovedFromPeriods
 import com.paper.thaleia.domain.endPeriodToday as planEndPeriodToday
 import com.paper.thaleia.domain.estimateNextStart
@@ -25,7 +26,7 @@ import com.paper.thaleia.domain.groupPeriodDays
 import com.paper.thaleia.domain.isEmpty
 import com.paper.thaleia.domain.mergeCycle
 import com.paper.thaleia.domain.normalized
-import com.paper.thaleia.domain.planDataImport
+import com.paper.thaleia.domain.planDayEntryImport
 import com.paper.thaleia.domain.removeDayFromCycles
 import com.paper.thaleia.domain.startPeriodToday as planStartPeriodToday
 import kotlinx.coroutines.CancellationException
@@ -282,30 +283,32 @@ class CycleRepository(
             val settings = settingsStore.loadReminderSettings()
             ThaleiaExport(
                 exportDate = exportDate,
-                periods = cycleDao.getCyclesOrderedByStartDate().map { it.toDomain() },
-                dayLogs = dayLogDao.getAll().map { it.toDomain() },
+                dayEntries = dayEntryDao.getAll(),
                 pauseTracking = settings.pauseTracking,
             )
         }
 
     suspend fun importData(export: ThaleiaExport, mode: ImportMode) {
         database.withTransaction {
-            val existingPeriods = cycleDao.getCyclesOrderedByStartDate().map { it.toDomain() }
-            val existingDayLogs = dayLogDao.getAll().map { it.toDomain() }
-            val plan = planDataImport(
-                existingPeriods = existingPeriods,
-                existingDayLogs = existingDayLogs,
+            val existingEntries = if (dayEntryDao.count() == 0) {
+                convertLegacyToDayEntries(
+                    periods = cycleDao.getCyclesOrderedByStartDate().map { it.toDomain() },
+                    dayLogs = dayLogDao.getAll().map { it.toDomain() },
+                )
+            } else {
+                dayEntryDao.getAll()
+            }
+            val plan = planDayEntryImport(
+                existingDayEntries = existingEntries,
                 export = export,
                 mode = mode,
             )
-            cycleDao.deleteAll()
-            dayLogDao.deleteAll()
-            plan.periods.forEach { cycleDao.insert(it.toEntity()) }
-            plan.dayLogs.forEach { dayLogDao.save(it.toEntity()) }
+            dayEntryDao.deleteAll()
+            plan.dayEntries.forEach { dayEntryDao.upsert(it) }
+            syncLegacyTables(plan.dayEntries)
         }
         notifyCyclesChanged()
-        
-        // Handle pause tracking state if present in export
+
         if (export.formatVersion >= 2) {
             val currentSettings = settingsStore.loadReminderSettings()
             val updatedSettings = currentSettings.copy(pauseTracking = export.pauseTracking)
@@ -315,8 +318,40 @@ class CycleRepository(
 
     suspend fun deleteAllData() {
         database.withTransaction {
+            dayEntryDao.deleteAll()
             cycleDao.deleteAll()
             dayLogDao.deleteAll()
+        }
+    }
+
+    private suspend fun syncLegacyTables(entries: List<DayEntry>) {
+        cycleDao.deleteAll()
+        val periods = groupPeriodDays(
+            entries.filter { it.isPeriodDay }.mapTo(mutableSetOf()) { it.date },
+        )
+        periods.forEach { period ->
+            cycleDao.insert(Cycle(startDate = period.start, endDate = period.end).toEntity())
+        }
+
+        dayLogDao.deleteAll()
+        entries.mapNotNull { entry ->
+            val flow = entry.flowLevel ?: FlowLevel.NONE
+            val hasCustomFlow = entry.flowLevel != null &&
+                entry.flowLevel != FlowLevel.NONE &&
+                !(entry.isPeriodDay && entry.flowLevel == FlowLevel.MEDIUM)
+            val hasDetails = entry.symptoms.isNotEmpty() || entry.note != null || hasCustomFlow
+            if (hasDetails) {
+                DayLog(
+                    date = entry.date,
+                    symptoms = entry.symptoms,
+                    flow = flow,
+                    note = entry.note,
+                )
+            } else {
+                null
+            }
+        }.forEach { dayLog ->
+            dayLogDao.save(dayLog.toEntity())
         }
     }
 

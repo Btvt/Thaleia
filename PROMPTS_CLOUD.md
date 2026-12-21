@@ -521,8 +521,17 @@ Adapt the other Thaleia features to the period-day model.
 
 ---
 
-# 
+# Drop the old cycle tables
 
+Thaleia now stores everything as per-day entries, so the old tables are no longer needed.
+
+1. Remove the old Cycle and DayLog entities, DAOs and any repository code or
+   mappers that still use them.
+2. Add a Room migration that drops their tables. Their data already lives in
+   the per-day entries. Bump the schema version and export the schema.
+3. Add a migration test with realistic fake data: it must check that the
+   per-day data survives and the old tables are gone.
+4. Make sure the app builds and all tests pass. Don't change the UI.
 
 ---
 

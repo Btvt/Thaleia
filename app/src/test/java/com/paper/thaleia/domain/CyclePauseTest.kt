@@ -1,8 +1,8 @@
 package com.paper.thaleia.domain
 
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
-import kotlin.test.assertEquals
 
 class CyclePauseTest {
     

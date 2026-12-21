@@ -1,18 +1,37 @@
 package com.paper.thaleia.domain
 
+import com.paper.thaleia.data.local.DayEntry
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-const val DATA_EXPORT_FORMAT_VERSION = 2
+const val DATA_EXPORT_FORMAT_VERSION = 3
+private const val FIRST_DAY_ENTRY_EXPORT_VERSION = 3
 
 data class ThaleiaExport(
     val formatVersion: Int = DATA_EXPORT_FORMAT_VERSION,
     val exportDate: String,
-    val periods: List<Cycle>,
-    val dayLogs: List<DayLog>,
+    val periods: List<Cycle> = emptyList(),
+    val dayLogs: List<DayLog> = emptyList(),
     val pauseTracking: Boolean = false,
-)
+    val dayEntries: List<DayEntry> = emptyList(),
+) {
+    val periodCount: Int
+        get() = groupPeriodDays(
+            dayEntries
+                .filter { it.isPeriodDay }
+                .mapTo(mutableSetOf()) { it.date },
+        ).size
+
+    val dayLogCount: Int
+        get() = dayEntries.count { entry ->
+            entry.symptoms.isNotEmpty() ||
+                entry.note != null ||
+                (entry.flowLevel != null &&
+                    entry.flowLevel != FlowLevel.NONE &&
+                    !(entry.isPeriodDay && entry.flowLevel == FlowLevel.MEDIUM))
+        }
+}
 
 sealed interface ExportDecodeResult {
     data class Success(val export: ThaleiaExport) : ExportDecodeResult
@@ -21,50 +40,39 @@ sealed interface ExportDecodeResult {
 }
 
 fun encodeDataExport(export: ThaleiaExport): String {
+    val dayEntries = export.resolvedDayEntries()
     val json = StringBuilder()
     json.append("{\n")
     json.append("  \"formatVersion\": ").append(export.formatVersion).append(",\n")
     json.append("  \"exportDate\": ").appendJsonString(export.exportDate).append(",\n")
-    json.append("  \"periods\": [")
-    if (export.periods.isNotEmpty()) {
+    json.append("  \"dayEntries\": [")
+    if (dayEntries.isNotEmpty()) {
         json.append('\n')
-        export.periods.forEachIndexed { index, cycle ->
+        dayEntries.forEachIndexed { index, entry ->
             json.append("    {\n")
-            json.append("      \"startDate\": ").appendJsonString(cycle.startDate.toString()).append(",\n")
-            json.append("      \"endDate\": ")
-            if (cycle.endDate == null) {
+            json.append("      \"date\": ").appendJsonString(entry.date.toString()).append(",\n")
+            json.append("      \"isPeriodDay\": ").append(entry.isPeriodDay).append(",\n")
+            json.append("      \"flow\": ")
+            if (entry.flowLevel == null) {
                 json.append("null")
             } else {
-                json.appendJsonString(cycle.endDate.toString())
+                json.appendJsonString(entry.flowLevel.key)
             }
-            json.append("\n    }")
-            if (index < export.periods.lastIndex) json.append(',')
-            json.append('\n')
-        }
-        json.append("  ")
-    }
-    json.append("],\n")
-    json.append("  \"dayLogs\": [")
-    if (export.dayLogs.isNotEmpty()) {
-        json.append('\n')
-        export.dayLogs.forEachIndexed { index, dayLog ->
-            json.append("    {\n")
-            json.append("      \"date\": ").appendJsonString(dayLog.date.toString()).append(",\n")
+            json.append(",\n")
             json.append("      \"symptoms\": [")
-            dayLog.symptoms.sortedBy { it.key }.forEachIndexed { symptomIndex, symptom ->
+            entry.symptoms.sortedBy { it.key }.forEachIndexed { symptomIndex, symptom ->
                 if (symptomIndex > 0) json.append(", ")
                 json.appendJsonString(symptom.key)
             }
             json.append("],\n")
-            json.append("      \"flow\": ").appendJsonString(dayLog.flow.key).append(",\n")
             json.append("      \"note\": ")
-            if (dayLog.note == null) {
+            if (entry.note == null) {
                 json.append("null")
             } else {
-                json.appendJsonString(dayLog.note)
+                json.appendJsonString(entry.note)
             }
             json.append("\n    }")
-            if (index < export.dayLogs.lastIndex) json.append(',')
+            if (index < dayEntries.lastIndex) json.append(',')
             json.append('\n')
         }
         json.append("  ")
@@ -87,8 +95,8 @@ fun decodeDataExport(text: String): ExportDecodeResult {
         ?: return ExportDecodeResult.InvalidFile
     if (!INTEGER_PATTERN.matches(versionValue.raw)) return ExportDecodeResult.InvalidFile
     val version = versionValue.raw.toIntOrNull() ?: return ExportDecodeResult.UnsupportedVersion
-    
-    // Handle backward compatibility - versions 1 and 2 both support pauseTracking
+    if (version !in 1..DATA_EXPORT_FORMAT_VERSION) return ExportDecodeResult.UnsupportedVersion
+
     val pauseTracking = when {
         version >= 2 -> {
             val pauseTrackingValue = root.fields["pauseTracking"]
@@ -98,25 +106,66 @@ fun decodeDataExport(text: String): ExportDecodeResult {
                 else -> return ExportDecodeResult.InvalidFile
             }
         }
-        else -> false // Older versions don't have pause tracking
+        else -> false
     }
-    
-    if (version != DATA_EXPORT_FORMAT_VERSION) return ExportDecodeResult.UnsupportedVersion
 
     return try {
-        ExportDecodeResult.Success(decodeBackup(root, pauseTracking))
+        val export = if (version >= FIRST_DAY_ENTRY_EXPORT_VERSION) {
+            decodeDayEntryBackup(root, pauseTracking)
+        } else {
+            val legacy = decodeLegacyBackup(root, pauseTracking)
+            legacy.copy(
+                dayEntries = convertLegacyToDayEntries(legacy.periods, legacy.dayLogs),
+            )
+        }
+        ExportDecodeResult.Success(export)
     } catch (e: InvalidBackupException) {
         ExportDecodeResult.InvalidFile
     }
 }
 
-private fun decodeBackup(root: JsonValue.ObjectValue, pauseTracking: Boolean): ThaleiaExport {
-    val exportDate = root.requiredString("exportDate")
-    try {
-        Instant.parse(exportDate)
-    } catch (e: DateTimeParseException) {
-        throw InvalidBackupException()
+private fun decodeDayEntryBackup(
+    root: JsonValue.ObjectValue,
+    pauseTracking: Boolean,
+): ThaleiaExport {
+    val exportDate = parseExportDate(root)
+    val entriesArray = root.fields["dayEntries"] as? JsonValue.ArrayValue
+        ?: throw InvalidBackupException()
+    val seenDates = mutableSetOf<LocalDate>()
+    val dayEntries = entriesArray.items.map { value ->
+        val entry = value as? JsonValue.ObjectValue ?: throw InvalidBackupException()
+        val date = parseLocalDate(entry.requiredString("date"))
+        if (!seenDates.add(date)) throw InvalidBackupException()
+        val isPeriodDay = (entry.fields["isPeriodDay"] as? JsonValue.BooleanValue)?.value
+            ?: throw InvalidBackupException()
+        val flow = when (val flowValue = entry.fields["flow"]) {
+            null, JsonValue.NullValue -> null
+            is JsonValue.StringValue -> FlowLevel.fromKey(flowValue.value)
+                ?.takeIf { it.key == flowValue.value }
+                ?: throw InvalidBackupException()
+            else -> throw InvalidBackupException()
+        }
+        DayEntry(
+            date = date,
+            isPeriodDay = isPeriodDay,
+            flowLevel = flow,
+            symptoms = parseSymptoms(entry),
+            note = parseNote(entry),
+        )
     }
+    return ThaleiaExport(
+        formatVersion = DATA_EXPORT_FORMAT_VERSION,
+        exportDate = exportDate,
+        dayEntries = dayEntries,
+        pauseTracking = pauseTracking,
+    )
+}
+
+private fun decodeLegacyBackup(
+    root: JsonValue.ObjectValue,
+    pauseTracking: Boolean,
+): ThaleiaExport {
+    val exportDate = parseExportDate(root)
 
     val periodsArray = root.fields["periods"] as? JsonValue.ArrayValue
         ?: throw InvalidBackupException()
@@ -140,15 +189,6 @@ private fun decodeBackup(root: JsonValue.ObjectValue, pauseTracking: Boolean): T
         val dayLog = value as? JsonValue.ObjectValue ?: throw InvalidBackupException()
         val date = parseLocalDate(dayLog.requiredString("date"))
         if (!seenDates.add(date)) throw InvalidBackupException()
-
-        val symptomsArray = dayLog.fields["symptoms"] as? JsonValue.ArrayValue
-            ?: throw InvalidBackupException()
-        val symptoms = symptomsArray.items.mapTo(mutableSetOf()) { symptomValue ->
-            val key = (symptomValue as? JsonValue.StringValue)?.value
-                ?: throw InvalidBackupException()
-            Symptom.fromKey(key)?.takeIf { it.key == key } ?: throw InvalidBackupException()
-        }
-
         val flow = when (val flowValue = dayLog.fields["flow"]) {
             null, JsonValue.NullValue -> FlowLevel.NONE
             is JsonValue.StringValue -> FlowLevel.fromKey(flowValue.value)
@@ -156,16 +196,12 @@ private fun decodeBackup(root: JsonValue.ObjectValue, pauseTracking: Boolean): T
                 ?: throw InvalidBackupException()
             else -> throw InvalidBackupException()
         }
-
-        val note = when (val noteValue = dayLog.fields["note"]) {
-            null, JsonValue.NullValue -> null
-            is JsonValue.StringValue -> noteValue.value.also {
-                if (it.length > MAX_DAY_LOG_NOTE_LENGTH) throw InvalidBackupException()
-            }
-            else -> throw InvalidBackupException()
-        }
-
-        DayLog(date = date, symptoms = symptoms, flow = flow, note = note)
+        DayLog(
+            date = date,
+            symptoms = parseSymptoms(dayLog),
+            flow = flow,
+            note = parseNote(dayLog),
+        )
     }
 
     return ThaleiaExport(
@@ -176,6 +212,35 @@ private fun decodeBackup(root: JsonValue.ObjectValue, pauseTracking: Boolean): T
         pauseTracking = pauseTracking,
     )
 }
+
+private fun parseExportDate(root: JsonValue.ObjectValue): String {
+    val exportDate = root.requiredString("exportDate")
+    try {
+        Instant.parse(exportDate)
+    } catch (e: DateTimeParseException) {
+        throw InvalidBackupException()
+    }
+    return exportDate
+}
+
+private fun parseSymptoms(entry: JsonValue.ObjectValue): Set<Symptom> {
+    val symptomsArray = entry.fields["symptoms"] as? JsonValue.ArrayValue
+        ?: throw InvalidBackupException()
+    return symptomsArray.items.mapTo(mutableSetOf()) { symptomValue ->
+        val key = (symptomValue as? JsonValue.StringValue)?.value
+            ?: throw InvalidBackupException()
+        Symptom.fromKey(key)?.takeIf { it.key == key } ?: throw InvalidBackupException()
+    }
+}
+
+private fun parseNote(entry: JsonValue.ObjectValue): String? =
+    when (val noteValue = entry.fields["note"]) {
+        null, JsonValue.NullValue -> null
+        is JsonValue.StringValue -> noteValue.value.also {
+            if (it.length > MAX_DAY_LOG_NOTE_LENGTH) throw InvalidBackupException()
+        }
+        else -> throw InvalidBackupException()
+    }
 
 private fun parseLocalDate(value: String): LocalDate = try {
     LocalDate.parse(value)
