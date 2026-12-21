@@ -152,42 +152,46 @@ fun SettingsRoute(
         onDeleteTextChanged = viewModel::onDeleteTextChanged,
         onConfirmDeleteTyped = viewModel::confirmDeleteTyped,
         onDismissError = viewModel::dismissError,
+        onSetPauseTrackingChanged = { enabled -> 
+            viewModel.setPauseTracking(enabled)
+        },
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    uiState: SettingsUiState,
-    snackbarHostState: SnackbarHostState,
-    onBack: () -> Unit,
-    onLanguageSelected: (AppLanguage) -> Unit,
-    onDailyEnabledChanged: (Boolean) -> Unit,
-    onDailyTimeChanged: (Int, Int) -> Unit,
-    onShowDetailsChanged: (Boolean) -> Unit,
-    onAddReminder: () -> Unit,
-    onEditReminder: (Long) -> Unit,
-    onUpcomingEnabledChanged: (Long, Boolean) -> Unit,
-    onRequestDeleteReminder: (Long) -> Unit,
-    onReminderOffsetChanged: (String) -> Unit,
-    onReminderLabelChanged: (String) -> Unit,
-    onReminderEditorEnabledChanged: (Boolean) -> Unit,
-    onReminderEditorTimeChanged: (Int, Int) -> Unit,
-    onSaveReminder: () -> Unit,
-    onDismissReminderEditor: () -> Unit,
-    onConfirmDeleteReminder: () -> Unit,
-    onDismissDeleteReminder: () -> Unit,
-    onOpenHelp: () -> Unit,
-    onExport: () -> Unit,
-    onImport: () -> Unit,
-    onConfirmImport: (ImportMode) -> Unit,
-    onDismissImport: () -> Unit,
-    onRequestDelete: () -> Unit,
-    onDismissDeleteDialogs: () -> Unit,
-    onConfirmDeleteFirstStep: () -> Unit,
-    onDeleteTextChanged: (String) -> Unit,
-    onConfirmDeleteTyped: () -> Unit,
-    onDismissError: () -> Unit,
+      uiState: SettingsUiState,
+      snackbarHostState: SnackbarHostState,
+      onBack: () -> Unit,
+      onLanguageSelected: (AppLanguage) -> Unit,
+      onDailyEnabledChanged: (Boolean) -> Unit,
+      onDailyTimeChanged: (Int, Int) -> Unit,
+      onShowDetailsChanged: (Boolean) -> Unit,
+      onAddReminder: () -> Unit,
+      onEditReminder: (Long) -> Unit,
+      onUpcomingEnabledChanged: (Long, Boolean) -> Unit,
+      onRequestDeleteReminder: (Long) -> Unit,
+      onReminderOffsetChanged: (String) -> Unit,
+      onReminderLabelChanged: (String) -> Unit,
+      onReminderEditorEnabledChanged: (Boolean) -> Unit,
+      onReminderEditorTimeChanged: (Int, Int) -> Unit,
+      onSaveReminder: () -> Unit,
+      onDismissReminderEditor: () -> Unit,
+      onConfirmDeleteReminder: () -> Unit,
+      onDismissDeleteReminder: () -> Unit,
+      onOpenHelp: () -> Unit,
+      onExport: () -> Unit,
+      onImport: () -> Unit,
+      onConfirmImport: (ImportMode) -> Unit,
+      onDismissImport: () -> Unit,
+      onRequestDelete: () -> Unit,
+      onDismissDeleteDialogs: () -> Unit,
+      onConfirmDeleteFirstStep: () -> Unit,
+      onDeleteTextChanged: (String) -> Unit,
+      onConfirmDeleteTyped: () -> Unit,
+      onDismissError: () -> Unit,
+      onSetPauseTrackingChanged: (Boolean) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -288,7 +292,7 @@ fun SettingsScreen(
                 onConfirmDeleteReminder = onConfirmDeleteReminder,
                 onDismissDeleteReminder = onDismissDeleteReminder,
                 onPauseTrackingChanged = { enabled ->
-                    viewModel.setPauseTracking(enabled)
+                    onSetPauseTrackingChanged(enabled)
                 },
             )
 

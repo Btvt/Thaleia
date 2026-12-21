@@ -47,7 +47,8 @@ class ReminderWorker(
                 val reminderId = inputData.getLong(KEY_REMINDER_ID, -1L)
                 val reminder = settings.upcoming.firstOrNull { it.id == reminderId && it.enabled }
                     ?: return Result.success()
-                val repository = CycleRepository(ThaleiaDatabase.getInstance(applicationContext))
+                val settingsStore = SettingsStore(applicationContext)
+                val repository = CycleRepository(ThaleiaDatabase.getInstance(applicationContext), settingsStore)
                 val estimateDate = repository.getEstimatedNextStart()
                     ?: return Result.success()
                 val expectedTriggerAt = reminderTriggerInstant(

@@ -8,6 +8,12 @@ data class Period(
     val length: Int
 )
 
+/**
+ * Groups consecutive days into periods.
+ * 
+ * @param days Set of LocalDate representing days to group
+ * @return List of Periods sorted by start date, where each period represents a sequence of consecutive days
+ */
 fun groupPeriodDays(days: Set<LocalDate>): List<Period> {
     if (days.isEmpty()) return emptyList()
     
