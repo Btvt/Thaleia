@@ -519,7 +519,7 @@ Adapt the other Thaleia features to the period-day model.
 
 ---
 
-# Drop the old cycle tables
+# Drop the old cycle tables [TODO]
 
 Thaleia now stores everything as per-day entries, so the old tables are no longer needed.
 
@@ -533,7 +533,7 @@ Thaleia now stores everything as per-day entries, so the old tables are no longe
 
 ---
 
-# Fix calendar swiping across months
+# Fix calendar swiping across months [CURRENT]
 
 Bug: on the calendar, swiping left or right stops at the first or last page of
 the current month window, so I can't swipe from the end of a month to the next

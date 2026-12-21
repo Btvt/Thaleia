@@ -717,8 +717,6 @@ Don't change the Settings screen layout.
 
 ---
 
-### CURRENT ###
-
 # 21.1 Day bottom sheet (read only)
 
 On the calendar, tapping a day opens a ModalBottomSheet covering about half of the screen,
@@ -825,7 +823,7 @@ Don't touch the database schema in this step.
 
 ---
 
-# 22.4 Drop the old tables [CLOUD PREFERRED]
+# 22.4 Drop the old tables [CLOUD PREFERRED] [TODO]
 
 Remove the old Cycle and DayLog entities and DAOs and add a migration that drops their
 tables (their data already lives in DayEntry). Bump the version, export the schema, and add
@@ -833,7 +831,7 @@ a migration test that checks that DayEntry data survives.
 
 ---
 
-# Drop old cycle tables
+# Drop old cycle tables [TODO]
 
 Remove the old Cycle and DayLog entities and DAOs, and any repository code,
 mappers or tests that still use them. Their data already lives in DayEntry.
@@ -848,7 +846,7 @@ Build, run the tests, and don't change the UI.
 
 ---
 
-# Fix calendar swiping across months
+# Fix calendar swiping across months [CURRENT]
 
 In the calendar pager, swiping stops at the edge of the current month window.
 Make the page count very large, centered on the current month, and map the page
