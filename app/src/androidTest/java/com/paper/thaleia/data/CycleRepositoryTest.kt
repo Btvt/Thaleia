@@ -36,7 +36,7 @@ class CycleRepositoryTest {
         database = Room.inMemoryDatabaseBuilder(context, ThaleiaDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = CycleRepository(database)
+        repository = CycleRepository(database, com.paper.thaleia.data.SettingsStore(context))
     }
 
     @After

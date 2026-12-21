@@ -74,7 +74,7 @@ class MigrationTest {
                 assertNotNull(entity)
                 assertNull(entity?.flowLevel)
 
-                val repository = CycleRepository(database)
+                val repository = CycleRepository(database, com.paper.thaleia.data.SettingsStore(context))
                 val stored = repository.getDayLog(date)!!
                 assertEquals(setOf(Symptom.CRAMPS, Symptom.MOOD_CHANGES), stored.symptoms)
                 assertEquals(FlowLevel.NONE, stored.flow)

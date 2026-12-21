@@ -42,8 +42,9 @@ class ConvertersTest {
     }
 
     @Test
-    fun `empty symptom collection encodes as null`() {
-        assertNull(converters.toSymptomKeys(emptySet()))
+    fun `empty symptom collection encodes as empty string and decodes to empty set`() {
+        assertEquals("", converters.toSymptomKeys(emptySet()))
+        assertNull(converters.toSymptomKeys(null))
         assertTrue(converters.fromSymptomKeys("").orEmpty().isEmpty())
     }
 }

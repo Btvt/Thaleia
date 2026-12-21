@@ -23,7 +23,6 @@ class Converters {
             ?.distinct()
             ?.sorted()
             ?.joinToString(SEPARATOR)
-            ?.ifEmpty { null }
 
     @TypeConverter
     fun fromFlowLevel(value: String?): FlowLevel? = FlowLevel.fromKey(value)
