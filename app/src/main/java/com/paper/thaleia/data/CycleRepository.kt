@@ -50,6 +50,8 @@ class CycleRepository(
     suspend fun getAveragePeriodDuration(): Int? =
         averagePeriodDuration(getCycles())
 
+    suspend fun isPauseTracking(): Boolean = settingsStore.loadReminderSettings().pauseTracking
+
     suspend fun getDayEntry(date: LocalDate): DayEntry? = dayEntryDao.get(date)
 
     suspend fun getDayEntries(): List<DayEntry> = dayEntryDao.getAll()

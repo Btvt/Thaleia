@@ -15,3 +15,6 @@ fun Long.toPickerDate(): LocalDate =
 
 fun LocalDate.formatForDisplay(locale: Locale = Locale.getDefault()): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(this)
+
+fun LocalDate.formatShortForDisplay(locale: Locale = Locale.getDefault()): String =
+    DateTimeFormatter.ofPattern("d MMM", locale).format(this)

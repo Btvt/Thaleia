@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -264,46 +265,25 @@ fun DayEditScreen(
                         )
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = onCancel,
-                            enabled = !uiState.isSaving && !uiState.isDeleting && uiState.outcome == null,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(stringResource(R.string.action_cancel))
-                        }
-                        Button(
-                            onClick = onSave,
-                            enabled = !uiState.isSaving && !uiState.isDeleting && uiState.outcome == null,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (uiState.isSaving) {
-                                        R.string.day_log_saving
-                                    } else {
-                                        R.string.day_edit_save
-                                    },
-                                ),
-                            )
-                        }
-                    }
-
-                    if (uiState.hasExistingEntry) {
-                        TextButton(
-                            onClick = onRequestDelete,
-                            enabled = !uiState.isSaving && !uiState.isDeleting && uiState.outcome == null,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.day_edit_delete_all),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
+                    DayEditActions(
+                        enabled = !uiState.isSaving && !uiState.isDeleting && uiState.outcome == null,
+                        saveLabel = stringResource(
+                            if (uiState.isSaving) {
+                                R.string.day_log_saving
+                            } else {
+                                R.string.day_edit_save
+                            },
+                        ),
+                        cancelLabel = stringResource(R.string.action_cancel),
+                        deleteLabel = if (uiState.hasExistingEntry) {
+                            stringResource(R.string.day_edit_delete_all)
+                        } else {
+                            null
+                        },
+                        onSave = onSave,
+                        onCancel = onCancel,
+                        onDelete = onRequestDelete,
+                    )
                 }
             }
         }
@@ -362,6 +342,112 @@ fun DayEditScreen(
                     Text(stringResource(R.string.action_cancel))
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun DayEditActions(
+    enabled: Boolean,
+    saveLabel: String,
+    cancelLabel: String,
+    deleteLabel: String?,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Stacked full-width buttons keep long labels visible at large font sizes.
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Button(
+            onClick = onSave,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(saveLabel)
+        }
+        OutlinedButton(
+            onClick = onCancel,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(cancelLabel)
+        }
+        if (deleteLabel != null) {
+            TextButton(
+                onClick = onDelete,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = deleteLabel,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Actions default", showBackground = true)
+@Composable
+private fun DayEditActionsPreview() {
+    MaterialTheme {
+        DayEditActions(
+            enabled = true,
+            saveLabel = "Save",
+            cancelLabel = "Cancel",
+            deleteLabel = "Delete all details for this day",
+            onSave = {},
+            onCancel = {},
+            onDelete = {},
+        )
+    }
+}
+
+@Preview(
+    name = "Actions French long labels, largest font",
+    locale = "fr",
+    fontScale = 2f,
+    widthDp = 320,
+    heightDp = 420,
+    showBackground = true,
+)
+@Composable
+private fun DayEditActionsFrenchLargeFontPreview() {
+    MaterialTheme {
+        DayEditActions(
+            enabled = true,
+            saveLabel = "Enregistrer",
+            cancelLabel = "Annuler",
+            deleteLabel = "Supprimer tous les détails de ce jour",
+            onSave = {},
+            onCancel = {},
+            onDelete = {},
+        )
+    }
+}
+
+@Preview(
+    name = "Actions largest font",
+    fontScale = 2f,
+    widthDp = 320,
+    heightDp = 420,
+    showBackground = true,
+)
+@Composable
+private fun DayEditActionsLargeFontPreview() {
+    MaterialTheme {
+        DayEditActions(
+            enabled = true,
+            saveLabel = "Save",
+            cancelLabel = "Cancel",
+            deleteLabel = "Delete all details for this day",
+            onSave = {},
+            onCancel = {},
+            onDelete = {},
         )
     }
 }

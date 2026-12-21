@@ -207,6 +207,38 @@ class DayEditLogicTest {
     }
 
     @Test
+    fun `quick toggle marks a new day and clears flow when unmarking`() {
+        val marked = togglePeriodDayValues(null, date, isPeriodDay = true)
+        assertEquals(
+            DayEntryValues(
+                date = date,
+                isPeriodDay = true,
+                flowLevel = FlowLevel.MEDIUM,
+            ),
+            marked,
+        )
+
+        val existing = DayEntryValues(
+            date = date,
+            isPeriodDay = true,
+            flowLevel = FlowLevel.HEAVY,
+            symptoms = setOf(Symptom.CRAMPS),
+            note = "fake note",
+        )
+        val unmarked = togglePeriodDayValues(existing, date, isPeriodDay = false)
+        assertEquals(
+            DayEntryValues(
+                date = date,
+                isPeriodDay = false,
+                flowLevel = null,
+                symptoms = setOf(Symptom.CRAMPS),
+                note = "fake note",
+            ),
+            unmarked,
+        )
+    }
+
+    @Test
     fun `delete all details clears the day`() {
         assertNull(deleteDayEntryValues())
     }

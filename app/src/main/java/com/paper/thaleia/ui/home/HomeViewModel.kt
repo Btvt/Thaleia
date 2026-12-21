@@ -8,12 +8,16 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CyclePhase
+import com.paper.thaleia.domain.CycleProgression
 import com.paper.thaleia.domain.FertileWindowResult
+import com.paper.thaleia.domain.HomeHighlightRanges
 import com.paper.thaleia.domain.LateCycleStatus
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.currentCycleDay
 import com.paper.thaleia.domain.cyclePhaseForDate
+import com.paper.thaleia.domain.cycleProgression
 import com.paper.thaleia.domain.fertileWindow
+import com.paper.thaleia.domain.homeHighlightRanges
 import com.paper.thaleia.domain.lateCycleStatus as computeLateCycleStatus
 import com.paper.thaleia.domain.recentCycleLengths
 import kotlinx.coroutines.CancellationException
@@ -37,6 +41,11 @@ data class HomeUiState(
     val hasError: Boolean = false,
     val fertileWindow: ClosedRange<LocalDate>? = null,
     val fertileWindowReason: String? = null,
+    val paused: Boolean = false,
+    val lastCycleStart: LocalDate? = null,
+    val lastCycleEnd: LocalDate? = null,
+    val highlights: HomeHighlightRanges = HomeHighlightRanges(),
+    val progression: CycleProgression? = null,
 )
 
 fun homeUiState(
@@ -44,9 +53,11 @@ fun homeUiState(
     estimateDate: LocalDate?,
     averageCycleLengthDays: Int?,
     today: LocalDate,
+    paused: Boolean = false,
 ): HomeUiState {
     val averagePeriodDurationDays = averagePeriodDuration(cycles)
     val fertileWindowResult = fertileWindow(cycles, today)
+    val lastCycle = cycles.maxByOrNull { it.startDate }
     return HomeUiState(
         isLoading = false,
         hasCycles = cycles.isNotEmpty(),
@@ -64,6 +75,23 @@ fun homeUiState(
         lateCycleStatus = computeLateCycleStatus(cycles, today),
         fertileWindow = fertileWindowResult.fertileWindow,
         fertileWindowReason = fertileWindowResult.reason,
+        paused = paused,
+        lastCycleStart = lastCycle?.startDate,
+        lastCycleEnd = lastCycle?.endDate,
+        highlights = homeHighlightRanges(
+            cycles = cycles,
+            averageCycleLengthDays = averageCycleLengthDays,
+            averagePeriodDurationDays = averagePeriodDurationDays,
+            today = today,
+            paused = paused,
+        ),
+        progression = cycleProgression(
+            cycles = cycles,
+            averageCycleLengthDays = averageCycleLengthDays,
+            averagePeriodDurationDays = averagePeriodDurationDays,
+            today = today,
+            paused = paused,
+        ),
     )
 }
 
@@ -78,11 +106,13 @@ class HomeViewModel(private val repository: CycleRepository) : ViewModel() {
                 val cycles = repository.getCycles()
                 val estimate = repository.getEstimatedNextStart()
                 val average = repository.getAverageCycleLength()
+                val paused = repository.isPauseTracking()
                 _uiState.value = homeUiState(
                     cycles = cycles,
                     estimateDate = estimate,
                     averageCycleLengthDays = average,
                     today = LocalDate.now(),
+                    paused = paused,
                 )
             } catch (e: CancellationException) {
                 throw e

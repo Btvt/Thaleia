@@ -1044,7 +1044,7 @@ The old tables are gone.
 
 Build, run the tests, and don't change the UI.
 
-# 24.1 — Edge detection and auto-paging (pure Kotlin) [CURRENT]
+# 24.1 — Edge detection and auto-paging (pure Kotlin)
 
 Write plain Kotlin for the drag selection across months:
 
@@ -1369,91 +1369,3 @@ Keep the daily message in the cell.
 Strings in English and French.
 
 Don't change the database.
-
-# 34.1 — Unmark rule (pure Kotlin)
-
-Write a plain Kotlin function that applies the "remove from period" rule to a day entry:
-
-The period-day mark and the flow level are cleared.
-Symptoms and the note are kept.
-If nothing is left (no symptoms, no note), the result is "delete the entry".
-
-Unit tests:
-
-Flow only
-Flow and symptoms
-Flow and a note
-Nothing else
-A day that is not a period day (no change)
-
-Don't touch the UI or the database.
-
-# 34.2 — Use the unmark rule everywhere
-
-Make unmarkPeriodDay in the repository use the rule from the previous step, in one transaction, returning the previous state for undo.
-
-Make the day details toggle and the dayEdit switch go through it, with no duplicated logic in the ViewModels.
-
-Marking the day again starts from the default flow (medium).
-
-Update the existing tests that expected the flow to be kept, and add tests:
-
-Unmark clears the flow
-Mark again gives medium
-Undo restores the flow
-Delete all details is unchanged
-
-Don't change the database schema.
-
-# 35.1 — Find the period containing a day (pure Kotlin)
-
-Write a plain Kotlin function that, from the set of period days and a date, returns the period (start, end) that contains it, or null.
-
-Unit tests:
-
-First day
-Middle day
-Last day
-Single-day period
-A day in no period
-Two periods separated by a one-day gap
-Month boundary
-
-Don't touch the UI or the database.
-
-# 35.2 — Repository: unmark a whole period
-
-Add unmarkPeriod(date) to the repository.
-
-It applies the unmark rule to every day of the period containing the date, in one transaction, and returns the previous state of every changed day so the UI can undo it in one transaction.
-
-Tests:
-
-A period of several days
-Details on some days
-Undo restores everything
-Other periods untouched
-
-Don't touch the UI.
-
-# 35.3 — "Delete period" button in the day details
-
-In the day details zone, show a "Delete period" button only when the selected day is a period day.
-
-It opens a confirmation dialog that names the first and last dates of the period. After confirming, show an Undo Snackbar.
-
-Add an accessibility custom action "Delete this period" on logged day cells.
-
-Strings in English and French.
-
-Don't change the calendar gestures yet.
-
-# 35.4 — Long press on a logged day
-
-On the calendar, a long press on a logged day, released without moving, opens the same confirmation dialog as the button.
-
-A long press followed by a drag still starts the range selection. A long press on a day that is not logged is unchanged. A single tap only selects the day.
-
-Make sure the drag and the month swipe still work.
-
-Don't change anything else.

@@ -7,10 +7,16 @@ data class CalendarDayDisplay(
     val visibleSymptoms: List<Symptom> = emptyList(),
     val hiddenSymptomCount: Int = 0,
     val hasNote: Boolean = false,
+    val inFertileWindow: Boolean = false,
 )
 
-fun calendarDayDisplay(dayLog: DayLog?): CalendarDayDisplay {
-    if (dayLog == null) return CalendarDayDisplay()
+fun calendarDayDisplay(
+    dayLog: DayLog?,
+    inFertileWindow: Boolean = false,
+): CalendarDayDisplay {
+    if (dayLog == null) {
+        return CalendarDayDisplay(inFertileWindow = inFertileWindow)
+    }
 
     val orderedSymptoms = Symptom.entries.filter { it in dayLog.symptoms }
     val visibleSymptoms = orderedSymptoms.take(MAX_VISIBLE_CALENDAR_SYMPTOMS)
@@ -19,5 +25,6 @@ fun calendarDayDisplay(dayLog: DayLog?): CalendarDayDisplay {
         visibleSymptoms = visibleSymptoms,
         hiddenSymptomCount = orderedSymptoms.size - visibleSymptoms.size,
         hasNote = !dayLog.note.isNullOrBlank(),
+        inFertileWindow = inFertileWindow,
     )
 }

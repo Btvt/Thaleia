@@ -221,6 +221,45 @@ class DayEntryRepositoryTest {
     }
 
     @Test
+    fun quickToggleMarkUnmarkAndUndoRestoresTheDay() = runBlocking {
+        val date = LocalDate.of(2025, 6, 8)
+        repository.saveDayDetails(
+            date = date,
+            isPeriodDay = false,
+            symptoms = setOf(Symptom.CRAMPS),
+            note = "fake note",
+        )
+        val beforeMark = DayEntry(
+            date = date,
+            isPeriodDay = false,
+            symptoms = setOf(Symptom.CRAMPS),
+            note = "fake note",
+        )
+
+        val markPrevious = repository.markPeriodDay(date)
+        assertEquals(beforeMark, markPrevious)
+        assertTrue(database.dayEntryDao().get(date)!!.isPeriodDay)
+        repository.restoreDayEntry(date, markPrevious)
+        assertEquals(beforeMark, database.dayEntryDao().get(date))
+
+        repository.markPeriodDay(date, FlowLevel.HEAVY)
+        val unmarkPrevious = repository.unmarkPeriodDay(date)
+        assertEquals(
+            DayEntry(
+                date = date,
+                isPeriodDay = true,
+                flowLevel = FlowLevel.HEAVY,
+                symptoms = setOf(Symptom.CRAMPS),
+                note = "fake note",
+            ),
+            unmarkPrevious,
+        )
+        assertFalse(database.dayEntryDao().get(date)!!.isPeriodDay)
+        repository.restoreDayEntry(date, unmarkPrevious)
+        assertEquals(true, database.dayEntryDao().get(date)!!.isPeriodDay)
+    }
+
+    @Test
     fun saveDayDetailsWithDefaultsOnlyCreatesMediumPeriodDay() = runBlocking {
         val date = LocalDate.of(2025, 6, 5)
 

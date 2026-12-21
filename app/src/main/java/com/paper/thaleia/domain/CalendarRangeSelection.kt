@@ -1,6 +1,7 @@
 package com.paper.thaleia.domain
 
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 data class CalendarDateRange(
@@ -27,6 +28,10 @@ fun calendarDateRange(first: LocalDate, second: LocalDate): CalendarDateRange =
         CalendarDateRange(first, second)
     }
 
+/** Month to open when a range is highlighted from Home. */
+fun calendarMonthForRange(range: CalendarDateRange): YearMonth =
+    YearMonth.from(range.startDate)
+
 data class CalendarRangeSelection(
     val anchorDate: LocalDate,
     val focusDate: LocalDate = anchorDate,
@@ -47,4 +52,20 @@ data class CalendarRangeSelection(
 
     fun withFocus(date: LocalDate): CalendarRangeSelection =
         copy(focusDate = date)
+}
+
+/** Pure selection state: selecting a day clears any Home highlight. */
+data class CalendarSelectionState(
+    val selectedDate: LocalDate? = null,
+    val highlightRange: CalendarDateRange? = null,
+) {
+    fun select(date: LocalDate): CalendarSelectionState =
+        copy(selectedDate = date, highlightRange = null)
+
+    fun highlight(range: CalendarDateRange?): CalendarSelectionState =
+        copy(selectedDate = null, highlightRange = range)
+
+    fun clearSelection(): CalendarSelectionState = copy(selectedDate = null)
+
+    fun leave(): CalendarSelectionState = CalendarSelectionState()
 }

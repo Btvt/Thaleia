@@ -8,6 +8,7 @@ data class MonthDayMarks(
     val loggedDays: Set<LocalDate>,
     val predictedDays: Set<LocalDate>,
     val phaseDays: Map<LocalDate, CyclePhase> = emptyMap(),
+    val fertileDays: Set<LocalDate> = emptySet(),
 )
 
 fun monthGridDates(month: YearMonth): List<LocalDate?> {
@@ -24,6 +25,7 @@ fun monthDayMarks(
     averagePeriodDurationDays: Int?,
     month: YearMonth,
     averageCycleLengthDays: Int? = null,
+    paused: Boolean = false,
 ): MonthDayMarks {
     val monthStart = month.atDay(1)
     val monthEnd = month.atEndOfMonth()
@@ -72,7 +74,23 @@ fun monthDayMarks(
         loggedDays = loggedDays,
         predictedDays = predicted,
         phaseDays = phaseDays,
+        fertileDays = fertileDaysInMonth(cycles, month, paused),
     )
+}
+
+/** Estimated fertile-window days inside [month], or none when paused or no window exists. */
+fun fertileDaysInMonth(
+    cycles: List<Cycle>,
+    month: YearMonth,
+    paused: Boolean = false,
+): Set<LocalDate> {
+    if (paused) return emptySet()
+    val window = fertileWindow(cycles, month.atDay(1)).fertileWindow ?: return emptySet()
+    val monthStart = month.atDay(1)
+    val monthEnd = month.atEndOfMonth()
+    val from = maxOf(window.start, monthStart)
+    val to = minOf(window.endInclusive, monthEnd)
+    return if (from.isAfter(to)) emptySet() else datesBetween(from, to).toSet()
 }
 
 private fun datesBetween(from: LocalDate, to: LocalDate): List<LocalDate> =

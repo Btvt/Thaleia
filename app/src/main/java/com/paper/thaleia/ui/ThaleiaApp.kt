@@ -15,6 +15,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.domain.CalendarDateRange
+import com.paper.thaleia.domain.calendarMonthForRange
 import com.paper.thaleia.ui.calendar.CalendarRoute
 import com.paper.thaleia.ui.calendar.CalendarViewModel
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
@@ -26,10 +28,18 @@ import com.paper.thaleia.ui.home.HomeViewModel
 import com.paper.thaleia.ui.settings.SettingsRoute
 import com.paper.thaleia.ui.settings.SettingsViewModel
 import java.time.LocalDate
+import java.time.YearMonth
 
 private object Routes {
     const val HOME = "home"
     const val CALENDAR = "calendar"
+    const val CALENDAR_MONTH_ARG = "month"
+    const val CALENDAR_HIGHLIGHT_START_ARG = "highlightStart"
+    const val CALENDAR_HIGHLIGHT_END_ARG = "highlightEnd"
+    const val CALENDAR_ROUTE =
+        "$CALENDAR?$CALENDAR_MONTH_ARG={$CALENDAR_MONTH_ARG}" +
+            "&$CALENDAR_HIGHLIGHT_START_ARG={$CALENDAR_HIGHLIGHT_START_ARG}" +
+            "&$CALENDAR_HIGHLIGHT_END_ARG={$CALENDAR_HIGHLIGHT_END_ARG}"
     const val SETTINGS = "settings"
     const val HELP = "help"
     const val CYCLE_PHASES = "cycle_phases"
@@ -38,6 +48,13 @@ private object Routes {
     const val DAY_EDIT_ROUTE = "$DAY_EDIT/{$DAY_EDIT_DATE_ARG}"
 
     fun dayEdit(date: LocalDate): String = "$DAY_EDIT/$date"
+
+    fun calendarWithRange(range: CalendarDateRange): String {
+        val month = calendarMonthForRange(range)
+        return "$CALENDAR?$CALENDAR_MONTH_ARG=$month" +
+            "&$CALENDAR_HIGHLIGHT_START_ARG=${range.startDate}" +
+            "&$CALENDAR_HIGHLIGHT_END_ARG=${range.endDate}"
+    }
 }
 
 private const val DAY_EDIT_OUTCOME_KEY = "day_edit_outcome"
@@ -64,8 +81,10 @@ fun ThaleiaApp(repository: CycleRepository) {
             }
             HomeRoute(
                 viewModel = viewModel,
-                onLogPeriod = { navController.navigate(Routes.dayEdit(LocalDate.now())) },
                 onOpenCalendar = { navController.navigate(Routes.CALENDAR) },
+                onShowOnCalendar = { range ->
+                    navController.navigate(Routes.calendarWithRange(range))
+                },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
                 onOpenCyclePhases = { navController.navigate(Routes.CYCLE_PHASES) },
@@ -92,7 +111,26 @@ fun ThaleiaApp(repository: CycleRepository) {
             CyclePhasesRoute(onBack = { navController.popBackStack() })
         }
 
-        composable(Routes.CALENDAR) { backStackEntry ->
+        composable(
+            route = Routes.CALENDAR_ROUTE,
+            arguments = listOf(
+                navArgument(Routes.CALENDAR_MONTH_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Routes.CALENDAR_HIGHLIGHT_START_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Routes.CALENDAR_HIGHLIGHT_END_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { backStackEntry ->
             val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.factory(repository))
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             DisposableEffect(lifecycle, viewModel) {
@@ -107,12 +145,25 @@ fun ThaleiaApp(repository: CycleRepository) {
             val dayEditOutcome by backStackEntry.savedStateHandle
                 .getStateFlow<DayEditOutcome?>(DAY_EDIT_OUTCOME_KEY, null)
                 .collectAsState()
+            val monthArg = backStackEntry.arguments?.getString(Routes.CALENDAR_MONTH_ARG)
+            val startArg = backStackEntry.arguments?.getString(Routes.CALENDAR_HIGHLIGHT_START_ARG)
+            val endArg = backStackEntry.arguments?.getString(Routes.CALENDAR_HIGHLIGHT_END_ARG)
+            val initialMonth = monthArg?.takeIf { it.isNotBlank() }?.let(YearMonth::parse)
+            val initialHighlight = if (
+                !startArg.isNullOrBlank() && !endArg.isNullOrBlank()
+            ) {
+                CalendarDateRange(LocalDate.parse(startArg), LocalDate.parse(endArg))
+            } else {
+                null
+            }
             CalendarRoute(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
                 onEditDay = { date -> navController.navigate(Routes.dayEdit(date)) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                initialMonth = initialMonth,
+                initialHighlight = initialHighlight,
                 dayEditOutcome = dayEditOutcome,
                 onDayEditOutcomeHandled = {
                     backStackEntry.savedStateHandle[DAY_EDIT_OUTCOME_KEY] = null

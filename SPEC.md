@@ -95,17 +95,17 @@ Milestone numbers are identical to the prompt numbers in PROMPTS_CLOUD.md and PR
 | M20 | Period-day model: per-day entries, derived periods, Room migration, export format bump. | Migration tests pass; predictions identical to before; old exports still import. | Done |
 | M21 | Day bottom sheet and simplified add-day flow (edit page, defaults, Undo). | Tap day, tap (+), Save marks a period day with medium flow. | Done |
 | M22 | Drag selection, shortcuts and reminders adapted to period days. | Drag keeps existing details; no dead start/end code. | Done |
-| M23 | Drop the old Cycle and DayLog tables. | Per-day data survives; old tables gone; tests pass. | To do |
-| M24 | Fix drag selection across months: the anchor stays fixed, auto-paging at the calendar edges or over empty cells, live highlight across months. | Edge and range tests pass; normal swipe, buttons and layout still work. | Current |
-| M25 | Fix squeezed action buttons in day details. | Labels fully visible in French at the largest font size. | To do |
-| M26 | Remove the short "estimate only - not contraception" caption. | Fertile window warning and Help disclaimer stay; no unused strings. | To do |
-| M27 | Day details under the calendar instead of a bottom sheet. | Calendar fixed; only the zone scrolls; state tests pass. | To do |
-| M28 | Quick period-day toggle and centered (+) button. | Mark, unmark and Undo tested; button stays fixed. | To do |
-| M29 | Fertile window icon on estimated days. | Icon in legend; absent when no window or paused; display-model tests pass. | To do |
-| M30 | Home layout cleanup and last cycle line. | Home state tests pass. | To do |
-| M31 | Home cells link to the calendar with highlight. | Highlight not color-only; cells without data not clickable. | To do |
-| M32 | Cycle progression row on Home. | Hidden with no prediction or when paused; one summary content description. | To do |
-| M33 | Phase info (i) button with factual description. | Dialog links to Cycle phases screen; parity test passes. | To do |
+| M23 | Drop the old Cycle and DayLog tables. | Per-day data survives; old tables gone; tests pass. | Done |
+| M24 | Fix drag selection across months: the anchor stays fixed, auto-paging at the calendar edges or over empty cells, live highlight across months. | Edge and range tests pass; normal swipe, buttons and layout still work. | Done |
+| M25 | Fix squeezed action buttons in day details. | Labels fully visible in French at the largest font size. | Done |
+| M26 | Remove the short "estimate only - not contraception" caption. | Fertile window warning and Help disclaimer stay; no unused strings. | Done |
+| M27 | Day details under the calendar instead of a bottom sheet. | Calendar fixed; only the zone scrolls; state tests pass. | Done |
+| M28 | Quick period-day toggle and centered (+) button. | Mark, unmark and Undo tested; button stays fixed. | Done |
+| M29 | Fertile window icon on estimated days. | Icon in legend; absent when no window or paused; display-model tests pass. | Done |
+| M30 | Home layout cleanup and last cycle line. | Home state tests pass. | Done |
+| M31 | Home cells link to the calendar with highlight. | Highlight not color-only; cells without data not clickable. | Done |
+| M32 | Cycle progression row on Home. | Hidden with no prediction or when paused; one summary content description. | Done |
+| M33 | Phase info (i) button with factual description. | Dialog links to Cycle phases screen; parity test passes. | Done |
 | M34+ | Next features. | | To do |
 
 ## 7. Testing plan

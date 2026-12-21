@@ -79,4 +79,12 @@ class CalendarDayDisplayTest {
         assertEquals(1, display.hiddenSymptomCount)
         assertTrue(display.hasNote)
     }
+
+    @Test
+    fun `fertile window flag is false by default and can be set`() {
+        assertFalse(calendarDayDisplay(null).inFertileWindow)
+        assertFalse(calendarDayDisplay(DayLog(date = date)).inFertileWindow)
+        assertTrue(calendarDayDisplay(null, inFertileWindow = true).inFertileWindow)
+        assertTrue(calendarDayDisplay(DayLog(date = date), inFertileWindow = true).inFertileWindow)
+    }
 }

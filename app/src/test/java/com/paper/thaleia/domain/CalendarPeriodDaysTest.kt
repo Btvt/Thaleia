@@ -209,6 +209,68 @@ class CalendarPeriodDaysTest {
     }
 
     @Test
+    fun `fertile window days are marked when three regular cycles exist`() {
+        val cycles = listOf(
+            Cycle(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 5)),
+            Cycle(LocalDate.of(2025, 1, 29), LocalDate.of(2025, 2, 2)),
+            Cycle(LocalDate.of(2025, 2, 26), LocalDate.of(2025, 3, 2)),
+        )
+
+        val marks = monthDayMarks(
+            cycles = cycles,
+            estimatedNextStart = LocalDate.of(2025, 3, 26),
+            averagePeriodDurationDays = 5,
+            month = march2025,
+            averageCycleLengthDays = 28,
+        )
+
+        assertEquals(
+            (7..12).map { LocalDate.of(2025, 3, it) }.toSet(),
+            marks.fertileDays,
+        )
+    }
+
+    @Test
+    fun `fertile window is absent with fewer than three cycles or irregular cycles`() {
+        val twoCycles = listOf(
+            Cycle(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 5)),
+            Cycle(LocalDate.of(2025, 1, 29), LocalDate.of(2025, 2, 2)),
+        )
+        assertTrue(
+            monthDayMarks(twoCycles, null, 5, march2025, 28).fertileDays.isEmpty(),
+        )
+
+        val irregular = listOf(
+            Cycle(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 5)),
+            Cycle(LocalDate.of(2025, 1, 20), LocalDate.of(2025, 1, 24)),
+            Cycle(LocalDate.of(2025, 2, 26), LocalDate.of(2025, 3, 2)),
+        )
+        assertTrue(
+            monthDayMarks(irregular, null, 5, march2025, 28).fertileDays.isEmpty(),
+        )
+    }
+
+    @Test
+    fun `fertile window is absent when tracking is paused`() {
+        val cycles = listOf(
+            Cycle(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 5)),
+            Cycle(LocalDate.of(2025, 1, 29), LocalDate.of(2025, 2, 2)),
+            Cycle(LocalDate.of(2025, 2, 26), LocalDate.of(2025, 3, 2)),
+        )
+
+        val marks = monthDayMarks(
+            cycles = cycles,
+            estimatedNextStart = LocalDate.of(2025, 3, 26),
+            averagePeriodDurationDays = 5,
+            month = march2025,
+            averageCycleLengthDays = 28,
+            paused = true,
+        )
+
+        assertTrue(marks.fertileDays.isEmpty())
+    }
+
+    @Test
     fun `predicted days do not override logged period days`() {
         val cycles = listOf(
             Cycle(

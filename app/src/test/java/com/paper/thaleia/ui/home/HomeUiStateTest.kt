@@ -38,6 +38,10 @@ class HomeUiStateTest {
         assertEquals(CyclePhase.FOLLICULAR, state.currentPhase)
         assertNull(state.lateCycleStatus)
         assertFalse(state.hasError)
+        assertEquals(LocalDate.of(2025, 1, 29), state.lastCycleStart)
+        assertEquals(LocalDate.of(2025, 2, 2), state.lastCycleEnd)
+        assertEquals(LocalDate.of(2025, 2, 26), state.highlights.estimatedPeriod?.startDate)
+        assertEquals(5, state.progression?.todayIndex)
     }
 
     @Test
@@ -73,5 +77,43 @@ class HomeUiStateTest {
         assertNull(state.averageCycleLengthDays)
         assertEquals(0, state.cyclesInAverage)
         assertNull(state.cycleDay)
+        assertNull(state.lastCycleStart)
+        assertNull(state.lastCycleEnd)
+        assertNull(state.progression)
+    }
+
+    @Test
+    fun `open cycle has a start but no end`() {
+        val state = homeUiState(
+            cycles = listOf(Cycle(LocalDate.of(2025, 1, 29), endDate = null)),
+            estimateDate = null,
+            averageCycleLengthDays = null,
+            today = today,
+        )
+
+        assertEquals(LocalDate.of(2025, 1, 29), state.lastCycleStart)
+        assertNull(state.lastCycleEnd)
+    }
+
+    @Test
+    fun `paused tracking hides highlights and progression`() {
+        val cycles = listOf(
+            Cycle(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 5)),
+            Cycle(LocalDate.of(2025, 1, 29), LocalDate.of(2025, 2, 2)),
+            Cycle(LocalDate.of(2025, 2, 26), LocalDate.of(2025, 3, 2)),
+        )
+
+        val state = homeUiState(
+            cycles = cycles,
+            estimateDate = LocalDate.of(2025, 3, 26),
+            averageCycleLengthDays = 28,
+            today = LocalDate.of(2025, 3, 1),
+            paused = true,
+        )
+
+        assertNull(state.highlights.phase)
+        assertNull(state.highlights.fertileWindow)
+        assertNull(state.highlights.estimatedPeriod)
+        assertNull(state.progression)
     }
 }

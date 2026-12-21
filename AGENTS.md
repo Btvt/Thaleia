@@ -55,6 +55,7 @@ tree to find files: use the map.
   - periods: Period.kt (period-day grouping), CycleMerge.kt, DayRemoval.kt
   - day edit and logs: DayEditLogic.kt, DayLog.kt, DayLogLogic.kt
   - calendar: CalendarPeriodDays.kt, CalendarRangeSelection.kt, CalendarDayDisplay.kt, CalendarDragPaging.kt (drag edge and cell mapping)
+  - home highlights and progression: HomeHighlights.kt, CycleProgression.kt
   - shortcuts: PeriodShortcutLogic.kt; reminders: Reminders.kt, LegacyReminders.kt
   - export and import: DataExport.kt, DataImport.kt
 - data/: CycleRepository.kt is the single entry point for the UI
@@ -64,7 +65,7 @@ tree to find files: use the map.
     - one row per day in day_entries; schema version 4 drops legacy cycles and day_logs
     - schemas exported to app/schemas/ and committed
 - ui/: Compose screens, one folder per screen with its ViewModel
-  - calendar/, dayedit/, home/, settings/, help/
+  - calendar/ (CalendarScreen.kt, CalendarViewModel.kt, CalendarUiState.kt), dayedit/, home/, settings/, help/
   - shared: ThaleiaApp.kt (navigation), CyclePhaseUi.kt, CyclePhaseMessages.kt, CyclePhasesScreen.kt, DayEntryUi.kt, DateFormatting.kt, theme/
   - strings: app/src/main/res/values/strings.xml and values-fr/strings.xml (always update both)
 - Entry points: MainActivity.kt, PeriodShortcutActivity.kt (launcher shortcuts, no UI)

@@ -50,6 +50,16 @@ fun unmarkPeriodDayValues(existing: DayEntryValues?): DayEntryValues? {
     return if (hasDetails) unmarked else null
 }
 
+fun togglePeriodDayValues(
+    existing: DayEntryValues?,
+    date: LocalDate,
+    isPeriodDay: Boolean,
+): DayEntryValues? = if (isPeriodDay) {
+    markPeriodDayValues(existing, date)
+} else {
+    unmarkPeriodDayValues(existing)
+}
+
 fun saveDayEntryValues(
     date: LocalDate,
     isPeriodDay: Boolean,
