@@ -291,7 +291,7 @@ Check that reminders and the late-cycle count use the derived periods and the pr
 Remove dead code, strings and tests of the old start/end flow.
 Update unit tests for the drag range, shortcuts and reminder scheduling.
 
-# 23 — Drop the old cycle tables [TODO]
+# 23 — Drop the old cycle tables [CURRENT]
 
 Thaleia now stores everything as per-day entries, so the old tables are no longer needed.
 
@@ -300,7 +300,7 @@ Add a Room migration that drops their tables. Their data already lives in the pe
 Add a migration test with realistic fake data: it must check that the per-day data survives and the old tables are gone.
 Make sure the app builds and all tests pass. Don't change the UI.
 
-# 24 — Fix drag selection across months [CURRENT]
+# 24 — Fix drag selection across months 
 
 Bug: on the calendar, when I long-press a day and drag, the selection stops at the first or last day of the visible month (for example dragging from 03/11 to 01/11, or from 28/11 to 30/11), and dragging to the edge of the calendar does not change the month. Swiping between months already works, don't change it.
 

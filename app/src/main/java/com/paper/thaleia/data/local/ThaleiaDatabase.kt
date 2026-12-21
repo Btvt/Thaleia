@@ -111,15 +111,21 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+// Per-day entries hold all data, so the old tables can be dropped.
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP TABLE IF EXISTS `cycles`")
+        db.execSQL("DROP TABLE IF EXISTS `day_logs`")
+    }
+}
+
 @Database(
-    entities = [CycleEntity::class, DayLogEntity::class, DayEntry::class],
-    version = 3,
+    entities = [DayEntry::class],
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
 abstract class ThaleiaDatabase : RoomDatabase() {
-    abstract fun cycleDao(): CycleDao
-    abstract fun dayLogDao(): DayLogDao
     abstract fun dayEntryDao(): DayEntryDao
 
     companion object {
@@ -133,7 +139,7 @@ abstract class ThaleiaDatabase : RoomDatabase() {
                     ThaleiaDatabase::class.java,
                     "thaleia.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }

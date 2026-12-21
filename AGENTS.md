@@ -60,9 +60,8 @@ tree to find files: use the map.
 - data/: CycleRepository.kt is the single entry point for the UI
   - PauseRepository.kt, SettingsStore.kt (DataStore), LanguagePreference.kt
   - reminders: ReminderRescheduler.kt, ReminderWorkScheduler.kt, ReminderWorker.kt, ReminderNotifier.kt
-  - data/local/: Room (ThaleiaDatabase.kt, DAOs, entities, Converters.kt, Mappers.kt)
-    - current model: DayEntry.kt and DayEntryDao.kt (one row per day)
-    - legacy, removed in the drop-old-tables step: CycleEntity, CycleDao, DayLogEntity, DayLogDao
+  - data/local/: Room (ThaleiaDatabase.kt, DayEntry.kt, DayEntryDao.kt, Converters.kt)
+    - one row per day in day_entries; schema version 4 drops legacy cycles and day_logs
     - schemas exported to app/schemas/ and committed
 - ui/: Compose screens, one folder per screen with its ViewModel
   - calendar/, dayedit/, home/, settings/, help/

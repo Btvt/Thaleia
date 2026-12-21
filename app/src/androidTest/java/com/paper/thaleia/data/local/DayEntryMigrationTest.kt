@@ -22,7 +22,7 @@ class DayEntryMigrationTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
-    fun migration2To3MigratesPeriodsAndDayLogs() = runBlocking {
+    fun migration2To4MigratesPeriodsAndDayLogsAndDropsOldTables() = runBlocking {
         val dbName = "day-entry-migration-test-${System.nanoTime()}.db"
         context.deleteDatabase(dbName)
 
@@ -30,7 +30,7 @@ class DayEntryMigrationTest {
             createVersion2Database(dbName)
 
             val database = Room.databaseBuilder(context, ThaleiaDatabase::class.java, dbName)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .allowMainThreadQueries()
                 .build()
             try {
@@ -107,9 +107,9 @@ class DayEntryMigrationTest {
                 assertEquals(emptySet<Symptom>(), noteOnlyLog.symptoms)
                 assertEquals("note only", noteOnlyLog.note)
 
-                // Old tables are kept untouched.
-                assertEquals(3, database.cycleDao().getCyclesOrderedByStartDate().size)
-                assertEquals(4, database.dayLogDao().getAll().size)
+                // Old tables are dropped after their data is migrated.
+                assertFalse(tableExists(database, "cycles"))
+                assertFalse(tableExists(database, "day_logs"))
             } finally {
                 database.close()
             }
@@ -149,6 +149,11 @@ class DayEntryMigrationTest {
             database.close()
         }
     }
+
+    private fun tableExists(database: ThaleiaDatabase, name: String): Boolean =
+        database.openHelper.readableDatabase
+            .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", arrayOf(name))
+            .use { cursor -> cursor.moveToFirst() }
 
     private fun createVersion2Database(dbName: String) {
         val dbFile = context.getDatabasePath(dbName)
