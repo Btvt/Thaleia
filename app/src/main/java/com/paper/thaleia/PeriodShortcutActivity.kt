@@ -9,8 +9,6 @@ import com.paper.thaleia.data.ReminderRescheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.ThaleiaDatabase
-import com.paper.thaleia.domain.EndPeriodTodayResult
-import com.paper.thaleia.domain.StartPeriodTodayResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -23,7 +21,7 @@ class PeriodShortcutActivity : AppCompatActivity() {
             return
         }
         val action = intent?.action
-        if (action != ACTION_PERIOD_STARTED_TODAY && action != ACTION_PERIOD_ENDED_TODAY) {
+        if (action != ACTION_MARK_PERIOD_TODAY && action != ACTION_UNMARK_PERIOD_TODAY) {
             finish()
             return
         }
@@ -32,17 +30,19 @@ class PeriodShortcutActivity : AppCompatActivity() {
             val messageRes = try {
                 val repository = createRepository()
                 val today = LocalDate.now()
+                val current = repository.getDayEntry(today)
                 when (action) {
-                    ACTION_PERIOD_STARTED_TODAY -> when (repository.startPeriodToday(today)) {
-                        is StartPeriodTodayResult.Applied -> R.string.shortcut_period_start_logged
-                        StartPeriodTodayResult.AlreadyCovered ->
-                            R.string.shortcut_period_already_covered
+                    ACTION_MARK_PERIOD_TODAY -> if (current?.isPeriodDay == true) {
+                        R.string.shortcut_period_already_marked
+                    } else {
+                        repository.markPeriodDay(today)
+                        R.string.shortcut_period_marked
                     }
-                    else -> when (repository.endPeriodToday(today)) {
-                        is EndPeriodTodayResult.Applied -> R.string.shortcut_period_end_logged
-                        EndPeriodTodayResult.NoOpenPeriod -> R.string.shortcut_period_no_open
-                        EndPeriodTodayResult.EndBeforeStart ->
-                            R.string.shortcut_period_end_before_start
+                    else -> if (current?.isPeriodDay == true) {
+                        repository.unmarkPeriodDay(today)
+                        R.string.shortcut_period_unmarked
+                    } else {
+                        R.string.shortcut_period_not_marked
                     }
                 }
             } catch (e: CancellationException) {
@@ -73,7 +73,7 @@ class PeriodShortcutActivity : AppCompatActivity() {
     }
 
     companion object {
-        const val ACTION_PERIOD_STARTED_TODAY = "com.paper.thaleia.action.PERIOD_STARTED_TODAY"
-        const val ACTION_PERIOD_ENDED_TODAY = "com.paper.thaleia.action.PERIOD_ENDED_TODAY"
+        const val ACTION_MARK_PERIOD_TODAY = "com.paper.thaleia.action.MARK_PERIOD_TODAY"
+        const val ACTION_UNMARK_PERIOD_TODAY = "com.paper.thaleia.action.UNMARK_PERIOD_TODAY"
     }
 }

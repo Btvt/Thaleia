@@ -35,6 +35,9 @@
     <string name="phase_follicular">Folliculaire</string>
     <string name="phase_mid_cycle">Milieu du cycle</string>
     <string name="phase_luteal">Lutéal</string>
+    <string name="home_cycle_phases">Phases du cycle</string>
+    <string name="cycle_phases_title">Phases du cycle</string>
+    <string name="cycle_phases_disclaimer">Chaque cycle est différent et les phases sont des estimations. Ces informations sont uniquement éducatives et ne doivent pas être utilisées comme méthode de contraception.</string>
     <string name="phase_code_menstrual">Men</string>
     <string name="phase_code_follicular">Fol</string>
     <string name="phase_code_mid_cycle">Mil</string>
@@ -96,23 +99,16 @@
     <!-- Disclaimer -->
     <string name="cycle_prediction_disclaimer">Ceci est une estimation basée sur vos cycles passés. Elle peut être incorrecte, surtout si vos cycles sont irréguliers. Elle ne doit pas être utilisée comme méthode contraceptive.</string>
 
-    <string name="log_period_title">Enregistrer une période</string>
-    <string name="log_period_edit_title">Modifier la période</string>
-    <string name="log_period_start_label">Date de début</string>
-    <string name="log_period_end_label">Date de fin (optionnelle)</string>
-    <string name="log_period_end_none">Aucune date de fin</string>
-    <string name="log_period_change_start">Modifier la date de début</string>
-    <string name="log_period_choose_end">Choisir la date de fin</string>
-    <string name="log_period_change_end">Modifier la date de fin</string>
-    <string name="log_period_clear_end">Effacer la date de fin</string>
-    <string name="log_period_save">Enregistrer la période</string>
-    <string name="log_period_save_changes">Enregistrer les modifications</string>
-    <string name="log_period_saving">Enregistrement…</string>
-    <string name="log_period_error_end_before_start">La date de fin ne peut pas être antérieure à la date de début.</string>
-    <string name="log_period_error_database">Impossible d\'enregistrer dans la base de données. Veuillez réessayer.</string>
-    <string name="log_period_error_save">Impossible d\'enregistrer. Veuillez réessayer.</string>
+    <string name="day_edit_title">Détails du jour</string>
+    <string name="day_edit_period_day">Jour de période</string>
+    <string name="day_edit_save">Enregistrer</string>
+    <string name="day_edit_delete_all">Supprimer tous les détails de ce jour</string>
+    <string name="day_edit_unmark_confirm_title">Retirer ce jour de la période ?</string>
+    <string name="day_edit_unmark_confirm">Désactiver le jour de période pour %1$s ? Vos symptômes, votre flux et votre note seront conservés.</string>
+    <string name="day_edit_unmark_confirm_action">Retirer</string>
+    <string name="day_edit_delete_confirm_title">Supprimer tous les détails ?</string>
+    <string name="day_edit_delete_confirm">Supprimer tous les détails pour %1$s ? Cela inclut le jour de période, le flux, les symptômes et la note.</string>
 
-    <string name="day_log_title">Détails du jour</string>
     <string name="day_log_loading">Chargement…</string>
     <string name="day_log_load_error">Impossible de charger le journal pour ce jour. Veuillez réessayer.</string>
     <string name="day_log_retry">Réessayer</string>
@@ -125,11 +121,7 @@
     <string name="day_log_flow_heavy">Abondant</string>
     <string name="day_log_note_label">Note (optionnelle)</string>
     <string name="day_log_note_counter">%1$d / %2$d</string>
-    <string name="day_log_save">Enregistrer le journal</string>
     <string name="day_log_saving">Enregistrement…</string>
-    <string name="day_log_delete">Supprimer le journal</string>
-    <string name="day_log_delete_confirm_title">Supprimer ce journal ?</string>
-    <string name="day_log_delete_confirm">Supprimer les symptômes, le flux et la note pour %1$s ?</string>
     <string name="day_log_error_database">Impossible d\'accéder à la base de données. Veuillez réessayer.</string>
     <string name="day_log_error_save">Impossible d\'enregistrer le journal. Veuillez réessayer.</string>
     <string name="day_log_error_delete">Impossible de supprimer le journal. Veuillez réessayer.</string>
@@ -173,21 +165,8 @@
     <string name="calendar_day_logged">Période enregistrée</string>
     <string name="calendar_day_predicted">Période estimée, estimation uniquement</string>
     <string name="calendar_day_phase">Phase estimée : %1$s</string>
-    <string name="calendar_day_actions_title">Période enregistrée</string>
-    <string name="calendar_day_actions_title_any">Actions du jour</string>
-    <string name="calendar_day_actions_message">Que souhaitez-vous faire le %1$s ?</string>
-    <string name="calendar_action_edit_period">Modifier la période</string>
-    <string name="calendar_action_log_period">Enregistrer une période</string>
-    <string name="calendar_action_add_details">Ajouter des détails</string>
-    <string name="calendar_action_remove_day">Retirer ce jour</string>
-    <string name="calendar_action_delete_period">Supprimer la période</string>
-    <string name="calendar_remove_day_confirm_title">Retirer ce jour ?</string>
-    <string name="calendar_remove_day_confirm">Retirer %1$s de la période enregistrée ?</string>
-    <string name="calendar_delete_period_confirm_title">Supprimer cette période ?</string>
-    <string name="calendar_delete_period_confirm_single">Supprimer la période enregistrée le %1$s ?</string>
-    <string name="calendar_delete_period_confirm_range">Supprimer la période enregistrée du %1$s au %2$s ?</string>
     <string name="calendar_day_removed">Jour retiré de la période.</string>
-    <string name="calendar_period_deleted">Période supprimée.</string>
+    <string name="calendar_details_deleted">Détails du jour supprimés.</string>
     <string name="calendar_undo_done">Modification annulée.</string>
     <string name="calendar_undo_failed">Impossible d\'annuler. Veuillez réessayer.</string>
     <string name="calendar_action_failed">Impossible de mettre à jour la période. Veuillez réessayer.</string>
@@ -196,14 +175,13 @@
     <string name="calendar_day_range_start">Début de la plage</string>
     <string name="calendar_day_range_end">Fin de la plage</string>
     <string name="calendar_day_single_day">Plage d\'un seul jour</string>
-    <string name="calendar_day_logged_range">Période enregistrée du %1$s au %2$s</string>
-    <string name="calendar_action_close">Fermer</string>
-    <string name="calendar_details_title">Détails du jour</string>
-    <string name="calendar_details_empty">Appuyez sur un jour pour voir les détails, ou touchez et maintenez puis faites glisser sur plusieurs jours pour enregistrer une période.</string>
-    <string name="calendar_details_no_data">Aucun flux, symptôme ou note enregistré pour ce jour.</string>
     <string name="calendar_details_symptoms_label">Symptômes</string>
     <string name="calendar_details_note_label">Note</string>
-    <string name="calendar_action_edit_details">Modifier les détails</string>
+    <string name="day_sheet_add_or_edit">Ajouter ou modifier des détails</string>
+    <string name="day_sheet_period_day">Jour de période</string>
+    <string name="day_sheet_not_period_day">Pas un jour de période</string>
+    <string name="day_sheet_estimate_label">Période estimée (estimation seulement)</string>
+    <string name="day_sheet_empty">Aucun flux, symptôme ou note enregistré pour ce jour.</string>
     <string name="calendar_range_confirm_title">Enregistrer cette période ?</string>
     <string name="calendar_range_confirm_single">Enregistrer %1$s comme une période ?</string>
     <string name="calendar_range_confirm_range">Enregistrer la période du %1$s au %2$s ?</string>
@@ -297,11 +275,11 @@
 
     <string name="help_title">Aide</string>
     <string name="help_log_title">Enregistrer une période</string>
-    <string name="help_log_body">Depuis l\'accueil, appuyez sur Enregistrer une période, ou ouvrez le calendrier et appuyez sur un jour. Choisissez une date de début et, si vous le souhaitez, une date de fin, puis enregistrez.</string>
+    <string name="help_log_body">Depuis l\'accueil, appuyez sur Enregistrer une période, ou ouvrez le calendrier et appuyez sur un jour. Activez le jour de période, choisissez le flux si vous le souhaitez, puis enregistrez. Vous pouvez aussi ajouter des symptômes et une note.</string>
     <string name="help_estimates_title">Estimations et phases</string>
-    <string name="help_estimates_body">Après au moins deux périodes, Thaleia estime votre prochaine date de début à partir des durées récentes du cycle. Les phases du cycle (menstruel, folliculaire, milieu du cycle et lutéal) sont des bandes approximatives basées sur les moyennes ; elles ne sont pas des prédictions de fertilité ou d\'ovulation. Si la date estimée passe sans nouvelle période, l\'accueil montre combien de jours se sont écoulés, jusqu\'à 60 jours. Les estimations peuvent être incorrectes.</string>
+    <string name="help_estimates_body">Après au moins deux périodes, Thaleia estime votre prochaine période à partir des durées récentes du cycle. Les phases du cycle (menstruel, folliculaire, milieu du cycle et lutéal) sont des bandes approximatives basées sur les moyennes ; elles ne sont pas des prédictions de fertilité ou d\'ovulation. Si la date estimée passe sans nouvelle période, l\'accueil montre combien de jours se sont écoulés, jusqu\'à 60 jours. Les estimations peuvent être incorrectes.</string>
     <string name="help_fix_title">Corriger une erreur</string>
-    <string name="help_fix_body">Ouvrez le calendrier, appuyez sur un jour pour voir ses détails ci-dessous, ou touchez et maintenez puis faites glisser sur plusieurs jours pour enregistrer une période. Vous pouvez modifier la période ou le journal du jour, retirer un jour ou supprimer une période. Les suppressions demandent une confirmation. Utilisez Enregistrer une période comme alternative accessible au glisser-déposer.</string>
+    <string name="help_fix_body">Ouvrez le calendrier et appuyez sur un jour pour voir ses détails, ou touchez et maintenez puis faites glisser sur plusieurs jours pour marquer une période. Appuyez sur + sur un jour pour le modifier : désactivez le jour de période ou supprimez tous les détails de ce jour. Le retrait et les suppressions demandent une confirmation, et vous pouvez annuler. Vous pouvez aussi utiliser les raccourcis de l\'application pour marquer ou retirer aujourd\'hui comme jour de période.</string>
     <string name="help_privacy_title">Vos données et votre confidentialité</string>
     <string name="help_privacy_body">Les périodes, détails du jour et paramètres que vous entrez restent dans le stockage privé de cette application sur ce téléphone. Il n\'y a pas de compte, pas de synchronisation cloud, et l\'application n\'utilise pas le réseau.</string>
     <string name="help_export_title">Exporter et supprimer des données</string>
@@ -313,6 +291,9 @@
     <string name="help_disclaimer_title">Avertissement</string>
     <string name="help_disclaimer_body">Thaleia n\'est pas un appareil médical ni une méthode de contraception. Il ne fournit pas d\'avis médical. Parlez à un professionnel de santé concernant votre santé ou votre contraception.</string>
 
+    <string name="help_cycle_phases_title">Phases du cycle</string>
+    <string name="help_cycle_phases_body">Découvrez les différentes phases de votre cycle menstruel et ce à quoi vous attendre pendant chacune.</string>
+
     <string name="settings_reminders_pause_tracking_title">Mettre le suivi en pause</string>
     <string name="settings_reminders_pause_tracking_help">Lorsque cette option est activée, tous les rappels sont désactivés et aucune nouvelle période ne sera suivie.</string>
 
@@ -322,13 +303,12 @@
     <string name="action_undo">Annuler</string>
     <string name="home_phase_neutral_message">Prenez soin de vous aujourd\'hui.</string>
 
-    <string name="shortcut_period_start_short">Période commencée aujourd\'hui</string>
-    <string name="shortcut_period_start_long">Période commencée aujourd\'hui</string>
-    <string name="shortcut_period_end_short">Période terminée aujourd\'hui</string>
-    <string name="shortcut_period_end_long">Période terminée aujourd\'hui</string>
-    <string name="shortcut_period_start_logged">Début de période enregistré pour aujourd\'hui.</string>
-    <string name="shortcut_period_already_covered">Aujourd\'hui est déjà couvert par une période enregistrée.</string>
-    <string name="shortcut_period_end_logged">Fin de période enregistrée pour aujourd\'hui.</string>
-    <string name="shortcut_period_no_open">Aucune période ouverte à terminer.</string>
-    <string name="shortcut_period_end_before_start">Impossible de terminer une période avant qu\'elle ne commence.</string>
+    <string name="shortcut_period_mark_short">Enregistrer jour de période</string>
+    <string name="shortcut_period_mark_long">Enregistrer aujourd\'hui comme jour de période</string>
+    <string name="shortcut_period_unmark_short">Retirer jour de période</string>
+    <string name="shortcut_period_unmark_long">Retirer aujourd\'hui des jours de période</string>
+    <string name="shortcut_period_marked">Aujourd\'hui marqué comme jour de période.</string>
+    <string name="shortcut_period_already_marked">Aujourd\'hui est déjà marqué comme jour de période.</string>
+    <string name="shortcut_period_unmarked">Aujourd\'hui retiré comme jour de période.</string>
+    <string name="shortcut_period_not_marked">Aujourd\'hui n\'est pas marqué comme jour de période.</string>
 </resources>

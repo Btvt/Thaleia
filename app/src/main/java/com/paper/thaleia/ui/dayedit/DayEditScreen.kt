@@ -1,14 +1,15 @@
-package com.paper.thaleia.ui.daylog
+package com.paper.thaleia.ui.dayedit
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -16,9 +17,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -28,65 +32,79 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
 import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.ui.formatForDisplay
+import com.paper.thaleia.ui.iconRes
+import com.paper.thaleia.ui.labelRes
 
 @Composable
-fun DayLogRoute(
-    viewModel: DayLogViewModel,
+fun DayEditRoute(
+    viewModel: DayEditViewModel,
     onBack: () -> Unit,
-    onSaved: () -> Unit,
+    onFinished: (DayEditOutcome) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(uiState.isSaved) {
-        if (uiState.isSaved) onSaved()
+    LaunchedEffect(uiState.outcome) {
+        uiState.outcome?.let(onFinished)
     }
 
-    DayLogScreen(
+    DayEditScreen(
         uiState = uiState,
         onBack = onBack,
         onRetry = viewModel::load,
-        onSymptomToggled = viewModel::onSymptomToggled,
+        onPeriodDayToggled = viewModel::onPeriodDayToggled,
         onFlowSelected = viewModel::onFlowSelected,
+        onSymptomToggled = viewModel::onSymptomToggled,
         onNoteChanged = viewModel::onNoteChanged,
         onSave = viewModel::save,
+        onCancel = onBack,
         onRequestDelete = viewModel::requestDelete,
-        onDismissDelete = viewModel::dismissDelete,
+        onDismissDelete = viewModel::dismissDeleteConfirmation,
         onConfirmDelete = viewModel::confirmDelete,
+        onDismissUnmark = viewModel::dismissUnmarkConfirmation,
+        onConfirmUnmark = viewModel::confirmUnmark,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun DayLogScreen(
-    uiState: DayLogUiState,
+fun DayEditScreen(
+    uiState: DayEditUiState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onSymptomToggled: (Symptom) -> Unit,
+    onPeriodDayToggled: (Boolean) -> Unit,
     onFlowSelected: (FlowLevel) -> Unit,
+    onSymptomToggled: (Symptom) -> Unit,
     onNoteChanged: (String) -> Unit,
     onSave: () -> Unit,
+    onCancel: () -> Unit,
     onRequestDelete: () -> Unit,
     onDismissDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
+    onDismissUnmark: () -> Unit,
+    onConfirmUnmark: () -> Unit,
 ) {
     val errorMessage = when (uiState.error) {
-        DayLogError.DATABASE_FAILURE -> stringResource(R.string.day_log_error_database)
-        DayLogError.SAVE_FAILED -> stringResource(R.string.day_log_error_save)
-        DayLogError.DELETE_FAILED -> stringResource(R.string.day_log_error_delete)
+        DayEditError.DATABASE_FAILURE -> stringResource(R.string.day_log_error_database)
+        DayEditError.SAVE_FAILED -> stringResource(R.string.day_log_error_save)
+        DayEditError.DELETE_FAILED -> stringResource(R.string.day_log_error_delete)
         null -> null
     }
+    val periodDayLabel = stringResource(R.string.day_edit_period_day)
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.day_log_title)) },
+                title = { Text(stringResource(R.string.day_edit_title)) },
                 navigationIcon = {
                     TextButton(onClick = onBack) {
                         Text(stringResource(R.string.action_back))
@@ -150,6 +168,50 @@ fun DayLogScreen(
                         style = MaterialTheme.typography.titleMedium,
                     )
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = periodDayLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Switch(
+                            checked = uiState.isPeriodDay,
+                            onCheckedChange = onPeriodDayToggled,
+                            modifier = Modifier.semantics {
+                                contentDescription = periodDayLabel
+                            },
+                        )
+                    }
+
+                    Text(
+                        text = stringResource(R.string.day_log_flow_label),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(FlowLevel.LIGHT, FlowLevel.MEDIUM, FlowLevel.HEAVY).forEach { flow ->
+                            FilterChip(
+                                selected = uiState.flow == flow,
+                                onClick = { onFlowSelected(flow) },
+                                enabled = uiState.isPeriodDay,
+                                label = { Text(stringResource(flow.labelRes())) },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(flow.iconRes()),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                },
+                            )
+                        }
+                    }
+
                     Text(
                         text = stringResource(R.string.day_log_symptoms_label),
                         style = MaterialTheme.typography.titleMedium,
@@ -164,24 +226,13 @@ fun DayLogScreen(
                                 selected = symptom in uiState.symptoms,
                                 onClick = { onSymptomToggled(symptom) },
                                 label = { Text(stringResource(symptom.labelRes())) },
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = stringResource(R.string.day_log_flow_label),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FlowLevel.entries.forEach { flow ->
-                            FilterChip(
-                                selected = uiState.flow == flow,
-                                onClick = { onFlowSelected(flow) },
-                                label = { Text(stringResource(flow.labelRes())) },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(symptom.iconRes()),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                },
                             )
                         }
                     }
@@ -213,30 +264,42 @@ fun DayLogScreen(
                         )
                     }
 
-                    Button(
-                        onClick = onSave,
-                        enabled = !uiState.isSaving && !uiState.isDeleting && !uiState.isSaved,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            stringResource(
-                                if (uiState.isSaving) {
-                                    R.string.day_log_saving
-                                } else {
-                                    R.string.day_log_save
-                                },
-                            ),
-                        )
+                        OutlinedButton(
+                            onClick = onCancel,
+                            enabled = !uiState.isSaving && !uiState.isDeleting && uiState.outcome == null,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                        Button(
+                            onClick = onSave,
+                            enabled = !uiState.isSaving && !uiState.isDeleting && uiState.outcome == null,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (uiState.isSaving) {
+                                        R.string.day_log_saving
+                                    } else {
+                                        R.string.day_edit_save
+                                    },
+                                ),
+                            )
+                        }
                     }
 
-                    if (uiState.hasExistingLog) {
+                    if (uiState.hasExistingEntry) {
                         TextButton(
                             onClick = onRequestDelete,
-                            enabled = !uiState.isSaving && !uiState.isDeleting && !uiState.isSaved,
+                            enabled = !uiState.isSaving && !uiState.isDeleting && uiState.outcome == null,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
-                                text = stringResource(R.string.day_log_delete),
+                                text = stringResource(R.string.day_edit_delete_all),
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
@@ -246,14 +309,42 @@ fun DayLogScreen(
         }
     }
 
-    if (uiState.showDeleteConfirmation) {
+    if (uiState.showUnmarkConfirmation) {
         AlertDialog(
-            onDismissRequest = onDismissDelete,
-            title = { Text(stringResource(R.string.day_log_delete_confirm_title)) },
+            onDismissRequest = onDismissUnmark,
+            title = { Text(stringResource(R.string.day_edit_unmark_confirm_title)) },
             text = {
                 Text(
                     stringResource(
-                        R.string.day_log_delete_confirm,
+                        R.string.day_edit_unmark_confirm,
+                        uiState.date.formatForDisplay(),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmUnmark) {
+                    Text(
+                        text = stringResource(R.string.day_edit_unmark_confirm_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissUnmark) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (uiState.showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = onDismissDelete,
+            title = { Text(stringResource(R.string.day_edit_delete_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.day_edit_delete_confirm,
                         uiState.date.formatForDisplay(),
                     ),
                 )
@@ -261,7 +352,7 @@ fun DayLogScreen(
             confirmButton = {
                 TextButton(onClick = onConfirmDelete) {
                     Text(
-                        text = stringResource(R.string.day_log_delete),
+                        text = stringResource(R.string.day_edit_delete_all),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
@@ -273,23 +364,4 @@ fun DayLogScreen(
             },
         )
     }
-}
-
-@StringRes
-private fun Symptom.labelRes(): Int = when (this) {
-    Symptom.CRAMPS -> R.string.symptom_cramps
-    Symptom.HEADACHE -> R.string.symptom_headache
-    Symptom.FATIGUE -> R.string.symptom_fatigue
-    Symptom.MOOD_CHANGES -> R.string.symptom_mood_changes
-    Symptom.BLOATING -> R.string.symptom_bloating
-    Symptom.BACK_PAIN -> R.string.symptom_back_pain
-    Symptom.NAUSEA -> R.string.symptom_nausea
-}
-
-@StringRes
-private fun FlowLevel.labelRes(): Int = when (this) {
-    FlowLevel.NONE -> R.string.day_log_flow_none
-    FlowLevel.LIGHT -> R.string.day_log_flow_light
-    FlowLevel.MEDIUM -> R.string.day_log_flow_medium
-    FlowLevel.HEAVY -> R.string.day_log_flow_heavy
 }

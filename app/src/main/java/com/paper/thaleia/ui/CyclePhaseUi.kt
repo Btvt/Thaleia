@@ -19,3 +19,11 @@ fun CyclePhase.codeRes(): Int = when (this) {
     CyclePhase.MID_CYCLE -> R.string.phase_code_mid_cycle
     CyclePhase.LUTEAL -> R.string.phase_code_luteal
 }
+
+@StringRes
+fun CyclePhase.descriptionRes(): Int = when (this) {
+    CyclePhase.MENSTRUAL -> R.string.phase_menstrual_description
+    CyclePhase.FOLLICULAR -> R.string.phase_follicular_description
+    CyclePhase.MID_CYCLE -> R.string.phase_mid_cycle_description
+    CyclePhase.LUTEAL -> R.string.phase_luteal_description
+}

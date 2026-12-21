@@ -6,15 +6,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
-import com.paper.thaleia.domain.Cycle
-import com.paper.thaleia.domain.CycleRecord
-import com.paper.thaleia.domain.DayLog
-import com.paper.thaleia.domain.averageCycleLength
-import com.paper.thaleia.domain.averagePeriodDuration
+import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.CalendarRangeSelection
-import com.paper.thaleia.domain.containsDay
+import com.paper.thaleia.domain.averageCycleLength
+import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.estimateNextStart
+import com.paper.thaleia.ui.dayedit.DayEditOutcome
+import com.paper.thaleia.ui.dayedit.DayEditOutcomeAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +25,7 @@ import java.time.YearMonth
 
 enum class CalendarMessage {
     DAY_REMOVED,
-    PERIOD_DELETED,
+    DAY_DETAILS_DELETED,
     RANGE_LOGGED,
     UNDO_DONE,
     UNDO_FAILED,
@@ -35,15 +34,13 @@ enum class CalendarMessage {
 
 sealed interface CalendarDialog {
     data class ConfirmLogRange(val range: CalendarDateRange) : CalendarDialog
-    data class ConfirmRemoveDay(val date: LocalDate) : CalendarDialog
-    data class ConfirmDeletePeriod(val record: CycleRecord) : CalendarDialog
 }
 
 data class CalendarUiState(
     val month: YearMonth = YearMonth.now(),
     val today: LocalDate = LocalDate.now(),
-    val dayLogs: Map<LocalDate, DayLog> = emptyMap(),
-    val periods: List<CycleRecord> = emptyList(),
+    val dayEntries: Map<LocalDate, DayEntry> = emptyMap(),
+    val periods: List<com.paper.thaleia.domain.CycleRecord> = emptyList(),
     val averageCycleLengthDays: Int? = null,
     val averagePeriodDurationDays: Int? = null,
     val estimatedNextStart: LocalDate? = null,
@@ -55,17 +52,22 @@ data class CalendarUiState(
     val hasError: Boolean = false,
 )
 
+private data class PendingUndo(
+    val date: LocalDate,
+    val previous: DayEntry?,
+)
+
 class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(CalendarUiState())
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
 
-    private var records: List<CycleRecord> = emptyList()
-    private var dayLogs: Map<LocalDate, DayLog> = emptyMap()
+    private var records: List<com.paper.thaleia.domain.CycleRecord> = emptyList()
+    private var dayEntries: Map<LocalDate, DayEntry> = emptyMap()
     private var estimatedNextStart: LocalDate? = null
     private var averageCycleLengthDays: Int? = null
     private var averagePeriodDurationDays: Int? = null
     private var actionInProgress = false
-    private var pendingUndoSnapshot: List<Cycle>? = null
+    private var pendingUndo: PendingUndo? = null
 
     fun refresh() {
         _uiState.update { it.copy(hasError = false) }
@@ -133,9 +135,19 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         _uiState.update { it.copy(dialog = null) }
         viewModelScope.launch {
             try {
-                repository.addCycle(range.toCycle())
+                generateSequence(range.startDate) { current ->
+                    if (current < range.endDate) current.plusDays(1) else null
+                }.forEach { date ->
+                    repository.markPeriodDay(date)
+                }
                 reloadData()
-                _uiState.update { it.copy(selectedDate = range.startDate, rangeSelection = null, message = CalendarMessage.RANGE_LOGGED) }
+                _uiState.update {
+                    it.copy(
+                        selectedDate = range.startDate,
+                        rangeSelection = null,
+                        message = CalendarMessage.RANGE_LOGGED,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -148,75 +160,50 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
 
     fun dismissDialog() {
         val current = _uiState.value
-        _uiState.update { it.copy(dialog = null, rangeSelection = if (current.dialog is CalendarDialog.ConfirmLogRange) null else current.rangeSelection) }
-    }
-
-    fun onRemoveDayRequested(date: LocalDate) {
-        _uiState.update { it.copy(dialog = CalendarDialog.ConfirmRemoveDay(date)) }
-    }
-
-    fun onDeletePeriodRequested(record: CycleRecord) {
-        _uiState.update { it.copy(dialog = CalendarDialog.ConfirmDeletePeriod(record)) }
-    }
-
-    fun confirmRemoveDay() {
-        val date = (_uiState.value.dialog as? CalendarDialog.ConfirmRemoveDay)?.date ?: return
-        if (actionInProgress) return
-        actionInProgress = true
-        _uiState.update { it.copy(dialog = null) }
-        viewModelScope.launch {
-            try {
-                val snapshot = repository.removeDayFromPeriod(date)
-                reloadData()
-                if (snapshot == null) {
-                    _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
+        _uiState.update {
+            it.copy(
+                dialog = null,
+                rangeSelection = if (current.dialog is CalendarDialog.ConfirmLogRange) {
+                    null
                 } else {
-                    pendingUndoSnapshot = snapshot
-                    _uiState.update { it.copy(message = CalendarMessage.DAY_REMOVED) }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
-            } finally {
-                actionInProgress = false
-            }
+                    current.rangeSelection
+                },
+            )
         }
     }
 
-    fun confirmDeletePeriod() {
-        val record = (_uiState.value.dialog as? CalendarDialog.ConfirmDeletePeriod)?.record ?: return
-        if (actionInProgress) return
-        actionInProgress = true
-        _uiState.update { it.copy(dialog = null) }
+    fun onDayEditOutcome(outcome: DayEditOutcome) {
         viewModelScope.launch {
             try {
-                val snapshot = repository.deleteCycle(record.id)
                 reloadData()
-                if (snapshot == null) {
-                    _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
-                } else {
-                    pendingUndoSnapshot = snapshot
-                    _uiState.update { it.copy(message = CalendarMessage.PERIOD_DELETED) }
-                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
-            } finally {
-                actionInProgress = false
+                return@launch
+            }
+            when (outcome.action) {
+                DayEditOutcomeAction.SAVED -> Unit
+                DayEditOutcomeAction.UNMARKED -> {
+                    pendingUndo = PendingUndo(outcome.date, outcome.previous)
+                    _uiState.update { it.copy(message = CalendarMessage.DAY_REMOVED) }
+                }
+                DayEditOutcomeAction.DELETED -> {
+                    pendingUndo = PendingUndo(outcome.date, outcome.previous)
+                    _uiState.update { it.copy(message = CalendarMessage.DAY_DETAILS_DELETED) }
+                }
             }
         }
     }
 
     fun undoLastChange() {
-        val snapshot = pendingUndoSnapshot ?: return
+        val pending = pendingUndo ?: return
         if (actionInProgress) return
-        pendingUndoSnapshot = null
+        pendingUndo = null
         actionInProgress = true
         viewModelScope.launch {
             try {
-                repository.restoreCycles(snapshot)
+                repository.restoreDayEntry(pending.date, pending.previous)
                 reloadData()
                 _uiState.update { it.copy(message = CalendarMessage.UNDO_DONE) }
             } catch (e: CancellationException) {
@@ -232,21 +219,23 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
     fun onMessageHandled(message: CalendarMessage) {
         if (_uiState.value.message != message) return
         _uiState.update { it.copy(message = null) }
-        if (message == CalendarMessage.DAY_REMOVED || message == CalendarMessage.PERIOD_DELETED) {
-            pendingUndoSnapshot = null
+        if (message == CalendarMessage.DAY_REMOVED || message == CalendarMessage.DAY_DETAILS_DELETED) {
+            pendingUndo = null
         }
     }
 
     fun onScreenLeft() {
-        _uiState.update { it.copy(dialog = null, message = null, selectedDate = null, rangeSelection = null) }
-        pendingUndoSnapshot = null
+        _uiState.update {
+            it.copy(dialog = null, message = null, selectedDate = null, rangeSelection = null)
+        }
+        pendingUndo = null
     }
 
     private suspend fun reloadData(today: LocalDate = _uiState.value.today) {
         val records = repository.getCycleRecords()
-        val dayLogs = repository.getDayLogs().associateBy { it.date }
+        val dayEntries = repository.getDayEntries().associateBy { it.date }
         this.records = records
-        this.dayLogs = dayLogs
+        this.dayEntries = dayEntries
         val cycles = records.map { it.cycle }
         estimatedNextStart = estimateNextStart(cycles)
         averageCycleLengthDays = averageCycleLength(cycles)
@@ -258,7 +247,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         _uiState.value = _uiState.value.copy(
             today = today,
             periods = records,
-            dayLogs = dayLogs,
+            dayEntries = dayEntries,
             averageCycleLengthDays = averageCycleLengthDays,
             averagePeriodDurationDays = averagePeriodDurationDays,
             estimatedNextStart = estimatedNextStart,

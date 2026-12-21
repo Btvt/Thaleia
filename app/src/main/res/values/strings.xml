@@ -101,23 +101,16 @@
     <!-- Disclaimer -->
     <string name="cycle_prediction_disclaimer">This is an estimate based on your past cycles. It can be wrong, especially if your cycles are irregular. It must not be used as a contraceptive method.</string>
 
-    <string name="log_period_title">Log period</string>
-    <string name="log_period_edit_title">Edit period</string>
-    <string name="log_period_start_label">Start date</string>
-    <string name="log_period_end_label">End date (optional)</string>
-    <string name="log_period_end_none">No end date</string>
-    <string name="log_period_change_start">Change start date</string>
-    <string name="log_period_choose_end">Choose end date</string>
-    <string name="log_period_change_end">Change end date</string>
-    <string name="log_period_clear_end">Clear end date</string>
-    <string name="log_period_save">Save period</string>
-    <string name="log_period_save_changes">Save changes</string>
-    <string name="log_period_saving">Saving…</string>
-    <string name="log_period_error_end_before_start">End date cannot be before the start date.</string>
-    <string name="log_period_error_database">Could not save to the database. Please try again.</string>
-    <string name="log_period_error_save">Could not save. Please try again.</string>
+    <string name="day_edit_title">Day details</string>
+    <string name="day_edit_period_day">Period day</string>
+    <string name="day_edit_save">Save</string>
+    <string name="day_edit_delete_all">Delete all details for this day</string>
+    <string name="day_edit_unmark_confirm_title">Unmark this day?</string>
+    <string name="day_edit_unmark_confirm">Turn off period day for %1$s? Your symptoms, flow, and note will be kept.</string>
+    <string name="day_edit_unmark_confirm_action">Unmark</string>
+    <string name="day_edit_delete_confirm_title">Delete all details?</string>
+    <string name="day_edit_delete_confirm">Delete all details for %1$s? This includes period day, flow, symptoms, and note.</string>
 
-    <string name="day_log_title">Day details</string>
     <string name="day_log_loading">Loading…</string>
     <string name="day_log_load_error">Could not load the log for this day. Please try again.</string>
     <string name="day_log_retry">Retry</string>
@@ -130,11 +123,7 @@
     <string name="day_log_flow_heavy">Heavy</string>
     <string name="day_log_note_label">Note (optional)</string>
     <string name="day_log_note_counter">%1$d / %2$d</string>
-    <string name="day_log_save">Save log</string>
     <string name="day_log_saving">Saving…</string>
-    <string name="day_log_delete">Delete log</string>
-    <string name="day_log_delete_confirm_title">Delete this log?</string>
-    <string name="day_log_delete_confirm">Delete the symptoms, flow, and note for %1$s?</string>
     <string name="day_log_error_database">Could not access the database. Please try again.</string>
     <string name="day_log_error_save">Could not save the log. Please try again.</string>
     <string name="day_log_error_delete">Could not delete the log. Please try again.</string>
@@ -178,21 +167,8 @@
     <string name="calendar_day_logged">Logged period</string>
     <string name="calendar_day_predicted">Estimated period, estimate only</string>
     <string name="calendar_day_phase">Estimated phase: %1$s</string>
-    <string name="calendar_day_actions_title">Logged period</string>
-    <string name="calendar_day_actions_title_any">Day actions</string>
-    <string name="calendar_day_actions_message">What would you like to do on %1$s?</string>
-    <string name="calendar_action_edit_period">Edit period</string>
-    <string name="calendar_action_log_period">Log period</string>
-    <string name="calendar_action_add_details">Add details</string>
-    <string name="calendar_action_remove_day">Remove this day</string>
-    <string name="calendar_action_delete_period">Delete period</string>
-    <string name="calendar_remove_day_confirm_title">Remove this day?</string>
-    <string name="calendar_remove_day_confirm">Remove %1$s from the logged period?</string>
-    <string name="calendar_delete_period_confirm_title">Delete this period?</string>
-    <string name="calendar_delete_period_confirm_single">Delete the logged period on %1$s?</string>
-    <string name="calendar_delete_period_confirm_range">Delete the logged period from %1$s to %2$s?</string>
     <string name="calendar_day_removed">Day removed from the period.</string>
-    <string name="calendar_period_deleted">Period deleted.</string>
+    <string name="calendar_details_deleted">Day details deleted.</string>
     <string name="calendar_undo_done">Change undone.</string>
     <string name="calendar_undo_failed">Could not undo. Please try again.</string>
     <string name="calendar_action_failed">Could not update the period. Please try again.</string>
@@ -201,14 +177,13 @@
     <string name="calendar_day_range_start">Range start</string>
     <string name="calendar_day_range_end">Range end</string>
     <string name="calendar_day_single_day">Single-day range</string>
-    <string name="calendar_day_logged_range">Logged period from %1$s to %2$s</string>
-    <string name="calendar_action_close">Close</string>
-    <string name="calendar_details_title">Day details</string>
-    <string name="calendar_details_empty">Tap a day to see details, or touch and hold then drag across days to log a period.</string>
-    <string name="calendar_details_no_data">No flow, symptoms, or note logged for this day.</string>
     <string name="calendar_details_symptoms_label">Symptoms</string>
     <string name="calendar_details_note_label">Note</string>
-    <string name="calendar_action_edit_details">Edit details</string>
+    <string name="day_sheet_add_or_edit">Add or edit details</string>
+    <string name="day_sheet_period_day">Period day</string>
+    <string name="day_sheet_not_period_day">Not a period day</string>
+    <string name="day_sheet_estimate_label">Estimated period (estimate only)</string>
+    <string name="day_sheet_empty">No flow, symptoms, or note logged for this day.</string>
     <string name="calendar_range_confirm_title">Log this period?</string>
     <string name="calendar_range_confirm_single">Log %1$s as a period?</string>
     <string name="calendar_range_confirm_range">Log the period from %1$s to %2$s?</string>
@@ -302,11 +277,11 @@
 
     <string name="help_title">Help</string>
     <string name="help_log_title">Log a period</string>
-    <string name="help_log_body">From Home, tap Log period, or open the calendar and tap a day. Choose a start date and, if you want, an end date, then save.</string>
+    <string name="help_log_body">From Home, tap Log period, or open the calendar and tap a day. Turn on period day, choose flow if you want, then save. You can also add symptoms and a note.</string>
     <string name="help_estimates_title">Estimates and phases</string>
-    <string name="help_estimates_body">After at least two periods, Thaleia estimates your next start date from recent cycle lengths. Cycle phases (menstrual, follicular, mid-cycle, and luteal) are broad, rough bands based on averages; they are not fertility or ovulation predictions. If the estimated date passes without a new period, Home shows how many days have passed, up to 60 days. Estimates can be wrong.</string>
+    <string name="help_estimates_body">After at least two periods, Thaleia estimates your next period from recent cycle lengths. Cycle phases (menstrual, follicular, mid-cycle, and luteal) are broad, rough bands based on averages; they are not fertility or ovulation predictions. If the estimated date passes without a new period, Home shows how many days have passed, up to 60 days. Estimates can be wrong.</string>
     <string name="help_fix_title">Fix a mistake</string>
-    <string name="help_fix_body">Open the calendar, tap a day to see its details below, or touch and hold then drag across days to log a period. You can edit the period or day log, remove a day, or delete a period. Deletions ask for confirmation. Use Log period as an accessible alternative to dragging.</string>
+    <string name="help_fix_body">Open the calendar and tap a day to see its details, or touch and hold then drag across days to mark a period. Tap + on a day to edit it: turn off period day or delete all details for that day. Unmarking and deletions ask for confirmation, and you can undo. You can also use the app shortcuts to mark or unmark today as a period day.</string>
     <string name="help_privacy_title">Your data and privacy</string>
     <string name="help_privacy_body">The periods, day details, and settings you enter stay in private app storage on this phone. There is no account, no cloud sync, and the app does not use the network.</string>
     <string name="help_export_title">Export and delete data</string>
@@ -329,13 +304,12 @@
     <string name="action_ok">OK</string>
     <string name="action_undo">Undo</string>
 
-    <string name="shortcut_period_start_short">Period started today</string>
-    <string name="shortcut_period_start_long">Period started today</string>
-    <string name="shortcut_period_end_short">Period ended today</string>
-    <string name="shortcut_period_end_long">Period ended today</string>
-    <string name="shortcut_period_start_logged">Period start logged for today.</string>
-    <string name="shortcut_period_already_covered">Today is already covered by a logged period.</string>
-    <string name="shortcut_period_end_logged">Period end logged for today.</string>
-    <string name="shortcut_period_no_open">No open period to end.</string>
-    <string name="shortcut_period_end_before_start">Cannot end a period before it starts.</string>
+    <string name="shortcut_period_mark_short">Log period day</string>
+    <string name="shortcut_period_mark_long">Log today as a period day</string>
+    <string name="shortcut_period_unmark_short">Remove period day</string>
+    <string name="shortcut_period_unmark_long">Remove today from period days</string>
+    <string name="shortcut_period_marked">Today marked as a period day.</string>
+    <string name="shortcut_period_already_marked">Today is already marked as a period day.</string>
+    <string name="shortcut_period_unmarked">Today unmarked as a period day.</string>
+    <string name="shortcut_period_not_marked">Today is not marked as a period day.</string>
 </resources>

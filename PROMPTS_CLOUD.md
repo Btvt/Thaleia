@@ -471,8 +471,6 @@ it is a set of individual "period days".
 
 ---
 
-### CURRENT ###
-
 # Add day bottom sheet and simplified add-day flow
 
 Rework how days are added and viewed in Thaleia's calendar.
@@ -535,10 +533,48 @@ Thaleia now stores everything as per-day entries, so the old tables are no longe
 
 ---
 
-# 
+# Fix calendar swiping across months
 
+Bug: on the calendar, swiping left or right stops at the first or last page of
+the current month window, so I can't swipe from the end of a month to the next
+one (or back) in a single gesture.
+
+Fix it so swiping works continuously in both directions, like the previous and
+next buttons: one swipe moves exactly one month, with no limit in either
+direction (for example, a pager with a very large page count centered on the
+current month, mapping the page index to a month offset). The buttons, the title,
+the 6-row fixed layout, the drag selection and rotation stability must keep
+working. Add or update unit tests for the page-to-month mapping (first page,
+center, month and year boundaries, going back before the start).
+
+Don't change the database or other screens.
+
+---
+
+# Fix squeezed action buttons in the day details
+
+Bug: in the day details, the "Delete period" button is squeezed to the right and
+its text wraps into one-letter lines. Fix the layout of the action buttons so
+each shows its full label: stack them vertically or use a wrapping row (FlowRow),
+with no weight or fixed width that shrinks them. Check it with long French labels
+and with the largest system font size. Add a Compose preview for each case.
+
+Change only the layout of this action area.
+
+---
+
+# Remove short estimate caption
+
+Find every place where the short line "estimate only - not contraception" is
+shown (any screen, panel, bottom sheet or legend) and remove it. Delete its
+now-unused string resources in English and French, and update the string tests
+if they reference it.
+
+Keep the longer fertile window warning and the disclaimer in the Help page:
+they are different texts and must stay as they are.
+
+Make sure the app builds and the tests pass. Don't change anything else.
 
 ---
 
 # 
-

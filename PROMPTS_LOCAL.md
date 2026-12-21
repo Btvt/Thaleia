@@ -833,6 +833,53 @@ a migration test that checks that DayEntry data survives.
 
 ---
 
+# Drop old cycle tables
+
+Remove the old Cycle and DayLog entities and DAOs, and any repository code,
+mappers or tests that still use them. Their data already lives in DayEntry.
+
+Add a Room migration that drops their tables. Bump the database version and
+export the schema.
+
+Add a migration test with fake data: DayEntry rows survive, and the old tables no
+longer exist.
+
+Build, run the tests, and don't change the UI.
+
+---
+
+# Fix calendar swiping across months
+
+In the calendar pager, swiping stops at the edge of the current month window.
+Make the page count very large, centered on the current month, and map the page
+index to a month offset (a plain Kotlin function with unit tests: center, +1, -1,
+year boundaries). Keep the buttons and the 6-row layout working. Don't touch
+the database or other screens.
+
+---
+
+# Fix action buttons layout in day details
+
+In the day details, the "Delete period" button is squeezed and its label wraps one
+letter per line. Fix only that action area: use a wrapping row or stack the buttons
+vertically and remove any weight or fixed width that shrinks them. Labels must
+stay fully visible in French and at the largest font size. Change nothing else.
+
+---
+
+# Remove the short "estimate only - not contraception" line
+
+Find every place where the short line "estimate only - not contraception" is
+shown (any screen, panel, sheet or legend) and remove it, along with its unused
+English and French strings. Leave the longer fertile window warning and the Help
+disclaimer alone, since those are different texts. Update the string tests if
+needed. Don't change anything else.
+
+---
+
+# 
+
+
 # Commit messages
 
 0.1   Disable backups and confirm no internet permission
@@ -915,3 +962,7 @@ a migration test that checks that DayEntry data survives.
 22.2  Update launcher shortcuts for period days
 22.3  Align reminders and late-cycle count with period days
 22.4  Drop old cycle tables
+Drop old cycle tables
+Fix calendar swiping across months
+Fix action buttons layout in day details
+Remove the short "estimate only - not contraception" line

@@ -3,22 +3,22 @@
     <shortcut
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_period_start"
-        android:shortcutId="period_started_today"
-        android:shortcutLongLabel="@string/shortcut_period_start_long"
-        android:shortcutShortLabel="@string/shortcut_period_start_short">
+        android:shortcutId="mark_today_as_period_day"
+        android:shortcutLongLabel="@string/shortcut_period_mark_long"
+        android:shortcutShortLabel="@string/shortcut_period_mark_short">
         <intent
-            android:action="com.paper.thaleia.action.PERIOD_STARTED_TODAY"
+            android:action="com.paper.thaleia.action.MARK_PERIOD_TODAY"
             android:targetClass="com.paper.thaleia.PeriodShortcutActivity"
             android:targetPackage="com.paper.thaleia" />
     </shortcut>
     <shortcut
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_period_end"
-        android:shortcutId="period_ended_today"
-        android:shortcutLongLabel="@string/shortcut_period_end_long"
-        android:shortcutShortLabel="@string/shortcut_period_end_short">
+        android:shortcutId="unmark_today_as_period_day"
+        android:shortcutLongLabel="@string/shortcut_period_unmark_long"
+        android:shortcutShortLabel="@string/shortcut_period_unmark_short">
         <intent
-            android:action="com.paper.thaleia.action.PERIOD_ENDED_TODAY"
+            android:action="com.paper.thaleia.action.UNMARK_PERIOD_TODAY"
             android:targetClass="com.paper.thaleia.PeriodShortcutActivity"
             android:targetPackage="com.paper.thaleia" />
     </shortcut>

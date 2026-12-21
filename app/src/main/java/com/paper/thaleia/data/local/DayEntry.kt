@@ -13,4 +13,4 @@ data class DayEntry(
     val flowLevel: FlowLevel? = null,
     val symptoms: Set<Symptom> = emptySet(),
     val note: String? = null,
-)
+) : java.io.Serializable

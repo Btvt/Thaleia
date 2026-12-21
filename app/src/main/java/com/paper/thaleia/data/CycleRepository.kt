@@ -8,27 +8,27 @@ import com.paper.thaleia.data.local.toDomain
 import com.paper.thaleia.data.local.toEntity
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleRecord
+import com.paper.thaleia.domain.DayEntryValues
 import com.paper.thaleia.domain.DayLog
-import com.paper.thaleia.domain.EndPeriodTodayResult
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.Period
-import com.paper.thaleia.domain.StartPeriodTodayResult
 import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.convertLegacyToDayEntries
 import com.paper.thaleia.domain.daysRemovedFromPeriods
-import com.paper.thaleia.domain.endPeriodToday as planEndPeriodToday
 import com.paper.thaleia.domain.estimateNextStart
 import com.paper.thaleia.domain.groupPeriodDays
 import com.paper.thaleia.domain.isEmpty
+import com.paper.thaleia.domain.markPeriodDayValues
 import com.paper.thaleia.domain.mergeCycle
 import com.paper.thaleia.domain.normalized
 import com.paper.thaleia.domain.planDayEntryImport
 import com.paper.thaleia.domain.removeDayFromCycles
-import com.paper.thaleia.domain.startPeriodToday as planStartPeriodToday
+import com.paper.thaleia.domain.saveDayEntryValues
+import com.paper.thaleia.domain.unmarkPeriodDayValues
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 
@@ -129,45 +129,6 @@ class CycleRepository(
         notifyCyclesChanged()
     }
 
-    suspend fun startPeriodToday(today: LocalDate = LocalDate.now()): StartPeriodTodayResult {
-        val result = database.withTransaction {
-            val existing = cycleDao.getCyclesOrderedByStartDate()
-            val previous = existing.map { it.toDomain() }
-            when (val plan = planStartPeriodToday(previous, today)) {
-                StartPeriodTodayResult.AlreadyCovered -> plan
-                is StartPeriodTodayResult.Applied -> {
-                    deleteAbsorbed(existing, plan.absorbed)
-                    cycleDao.insert(plan.merged.toEntity())
-                    plan
-                }
-            }
-        }
-        if (result is StartPeriodTodayResult.Applied) notifyCyclesChanged()
-        return result
-    }
-
-    suspend fun endPeriodToday(today: LocalDate = LocalDate.now()): EndPeriodTodayResult {
-        val result = database.withTransaction {
-            val existing = cycleDao.getCyclesOrderedByStartDate()
-            val previous = existing.map { it.toDomain() }
-            when (val plan = planEndPeriodToday(previous, today)) {
-                EndPeriodTodayResult.NoOpenPeriod,
-                EndPeriodTodayResult.EndBeforeStart -> plan
-                is EndPeriodTodayResult.Applied -> {
-                    val affected = (plan.absorbed + plan.target).toSet()
-                    existing
-                        .filter { it.toDomain() in affected }
-                        .forEach { cycleDao.deleteById(it.id) }
-                    cycleDao.insert(plan.merged.toEntity())
-                    clearFlowOnRemovedDays(previous, previous - affected + plan.merged)
-                    plan
-                }
-            }
-        }
-        if (result is EndPeriodTodayResult.Applied) notifyCyclesChanged()
-        return result
-    }
-
     suspend fun getAverageCycleLength(): Int? =
         averageCycleLength(getCycles())
 
@@ -200,35 +161,33 @@ class CycleRepository(
     suspend fun deleteDayLog(date: LocalDate) =
         dayLogDao.deleteByDate(date)
 
-    suspend fun markPeriodDay(date: LocalDate, flow: FlowLevel = FlowLevel.MEDIUM): DayEntry? =
-        database.withTransaction {
-            val previousState = dayEntryDao.get(date)
-            val existingFlow = previousState?.flowLevel?.takeUnless { it == FlowLevel.NONE }
-            val nextFlow = when {
-                flow != FlowLevel.MEDIUM -> flow
-                existingFlow != null -> existingFlow
-                else -> flow
-            }
-            val updated = previousState?.copy(
-                isPeriodDay = true,
-                flowLevel = nextFlow,
-            ) ?: DayEntry(
-                date = date,
-                isPeriodDay = true,
-                flowLevel = nextFlow,
-            )
-            dayEntryDao.upsert(updated)
-            previousState
-        }
+    suspend fun getDayEntry(date: LocalDate): DayEntry? = dayEntryDao.get(date)
 
-    suspend fun unmarkPeriodDay(date: LocalDate): DayEntry? =
-        database.withTransaction {
-            val previousState = dayEntryDao.get(date)
-            if (previousState != null) {
-                dayEntryDao.upsert(previousState.copy(isPeriodDay = false))
-            }
-            previousState
+    suspend fun getDayEntries(): List<DayEntry> = dayEntryDao.getAll()
+
+    suspend fun markPeriodDay(date: LocalDate, flow: FlowLevel = FlowLevel.MEDIUM): DayEntry? {
+        val previousState = database.withTransaction {
+            val previous = dayEntryDao.get(date)
+            val updated = markPeriodDayValues(previous?.toValues(), date, flow)
+            dayEntryDao.upsert(updated.toEntity())
+            previous
         }
+        notifyCyclesChanged()
+        return previousState
+    }
+
+    suspend fun unmarkPeriodDay(date: LocalDate): DayEntry? {
+        val previousState = database.withTransaction {
+            val previous = dayEntryDao.get(date)
+            val updated = unmarkPeriodDayValues(previous?.toValues())
+            if (updated != null) {
+                dayEntryDao.upsert(updated.toEntity())
+            }
+            previous
+        }
+        if (previousState != null) notifyCyclesChanged()
+        return previousState
+    }
 
     suspend fun saveDayDetails(
         date: LocalDate,
@@ -236,30 +195,46 @@ class CycleRepository(
         flow: FlowLevel? = null,
         symptoms: Set<Symptom> = emptySet(),
         note: String? = null,
-    ): DayEntry? =
-        database.withTransaction {
-            val previousState = dayEntryDao.get(date)
-            val finalFlow = if (isPeriodDay) flow ?: FlowLevel.MEDIUM else flow
+    ): DayEntry? {
+        val previousState = database.withTransaction {
+            val previous = dayEntryDao.get(date)
             dayEntryDao.upsert(
-                DayEntry(
+                saveDayEntryValues(
                     date = date,
                     isPeriodDay = isPeriodDay,
-                    flowLevel = finalFlow,
+                    flow = flow,
                     symptoms = symptoms,
                     note = note,
-                )
+                ).toEntity(),
             )
-            previousState
+            previous
         }
+        notifyCyclesChanged()
+        return previousState
+    }
 
-    suspend fun deleteDayDetails(date: LocalDate): DayEntry? =
-        database.withTransaction {
-            val previousState = dayEntryDao.get(date)
-            if (previousState != null) {
+    suspend fun deleteDayDetails(date: LocalDate): DayEntry? {
+        val previousState = database.withTransaction {
+            val previous = dayEntryDao.get(date)
+            if (previous != null) {
                 dayEntryDao.delete(date)
             }
-            previousState
+            previous
         }
+        if (previousState != null) notifyCyclesChanged()
+        return previousState
+    }
+
+    suspend fun restoreDayEntry(date: LocalDate, previous: DayEntry?) {
+        database.withTransaction {
+            if (previous == null) {
+                dayEntryDao.delete(date)
+            } else {
+                dayEntryDao.upsert(previous)
+            }
+        }
+        notifyCyclesChanged()
+    }
 
     suspend fun getDerivedPeriods(): List<Period> =
         database.withTransaction {
@@ -391,4 +366,20 @@ class CycleRepository(
             }
         }
     }
+
+    private fun DayEntry.toValues(): DayEntryValues = DayEntryValues(
+        date = date,
+        isPeriodDay = isPeriodDay,
+        flowLevel = flowLevel,
+        symptoms = symptoms,
+        note = note,
+    )
+
+    private fun DayEntryValues.toEntity(): DayEntry = DayEntry(
+        date = date,
+        isPeriodDay = isPeriodDay,
+        flowLevel = flowLevel,
+        symptoms = symptoms,
+        note = note,
+    )
 }
