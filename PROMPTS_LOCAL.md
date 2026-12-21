@@ -875,7 +875,167 @@ needed. Don't change anything else.
 
 ---
 
+# Show day details under the calendar
+
+On the calendar screen, replace the day bottom sheet with a details zone shown
+directly under the calendar. The calendar stays fixed in the upper half of the
+screen. The zone below takes the rest and scrolls on its own (never the calendar).
+Tapping a day fills it with: the date, the phase, the flow level, the symptoms
+(icon and name), the note, and an "estimate" label for predicted days.
+
+Show only what exists: no "not a period day" text, and no text when nothing is
+registered. Keep the existing (+) button working in the new zone. Remove the
+ModalBottomSheet and its unused code. Strings in English and French.
+
+Don't change the database or the other screens.
+
+---
+
+# Add default zone under the calendar
+
+When no day is selected, the zone under the calendar shows one line: "Phases are
+estimates and every cycle is different" (English and French strings). Remove the
+"phases are rough estimates" line from the day details of a selected day, and delete
+its unused strings. Don't change anything else.
+
+---
+
+# Center the add button at the bottom of day details
+
+In the details zone, move the (+) button to the bottom center and keep it fixed (it
+stays visible when the content scrolls). It still opens the day edit page. Add a
+content description "Add or edit details" if it is missing. Don't change anything else.
+
+---
+
+# Add fertile window to the day display model
+
+In the plain Kotlin day display model, add a flag "inFertileWindow", set from the
+existing fertile window computation (false when no window can be computed or when
+tracking is paused). Unit tests: inside the window, outside, no window, paused.
+
+Don't touch the UI or the database.
+
+---
+
+# Show fertile window icon on the calendar
+
+Show a small icon on calendar days where inFertileWindow is true, in the same small
+style as the other cell symbols, with a content description. Add the icon and its
+label to the legend sheet. Keep the day number readable. Strings in English and
+French. Don't change the computation or the database.
+
+---
+
+# Clean up Home layout
+
+On the Home screen:
+- remove the "Log period" button
+- move the "Cycle day" line below all the other cells
+- replace the "Calendar" button with a calendar icon next to the "Cycle day" count
+  (content description "Open calendar"), which opens the calendar
+- remove the strings and code that became unused
+
+Update the Home state tests. Don't change the database or the prediction logic.
+
+---
+
+# Show last cycle in the next period estimate
+
+In the plain Kotlin Home state, add the last cycle's start and end dates (from the
+derived periods). In the "Next period estimate" cell, add one line such as "Last
+cycle: 3 Dec - 8 Dec". If the end is unknown, show only the start, and show nothing
+if there is no cycle. Unit tests: complete cycle, open cycle, no cycle. Strings in
+English and French. Don't change the database.
+
+---
+
+# Add date ranges for Home cell highlights
+
+Write a plain Kotlin function that returns the date range to highlight for each
+Home cell: the current phase's days, the fertile window days, and the estimated next
+period days. Return nothing when there is no data, no prediction, or tracking is
+paused. Unit tests: normal case, a range spanning two months, no prediction, paused.
+
+Don't touch the UI or the database.
+
+---
+
+# Add highlight state to the calendar
+
+Let the calendar open on a given month with a range of highlighted days, passed
+through navigation. The highlight state lives in the calendar ViewModel and is
+cleared when the next day is selected. Highlighted days get an outline or marker, not
+only a color. Unit tests for the state: set, cleared on selection, month shown.
+
+Don't change Home yet or the database.
+
+---
+
+# Make Home cells open the calendar
+
+Make the phase, fertile window and next period estimate cells on Home clickable.
+Each opens the calendar on the related month with its range highlighted, using the
+range function and the calendar highlight state. A cell with no range is not
+clickable. Add a click label "Show on calendar" (English and French). Don't change
+the database.
+
+---
+
+# Add cycle progression model
+
+Write a plain Kotlin model for the progression from the last cycle start to the
+next estimated start: the list of days with their phase, the index of today, and the
+two short date labels (for example "3 Dec" and "31 Dec"). Return nothing when there
+is no prediction or tracking is paused. Unit tests: normal cycle, a late cycle
+(today beyond the estimate), no prediction, paused.
+
+Don't touch the UI or the database.
+
+---
+
+# Draw cycle progression row on Home
+
+On Home, right after the "Cycle day" count, draw the progression model as a row of
+small squares, one per day, using the same phase colors as the calendar. Mark the
+current day with an arrow or a line (not only a color). Show the two date labels at
+the ends, the second marked as an estimate. If the row is too wide for a phone, use
+a compact segmented bar instead. Hide the row when the model is empty.
+
+Strings in English and French. Don't change the model or the database.
+
+---
+
+# Open calendar from the progression row
+
+Make the progression row on Home clickable: it opens the calendar on the current
+day. Add one content description summarizing it (cycle day X of about Y, current
+phase), in English and French. Don't change anything else.
+
+---
+
+# Add short factual phase descriptions
+
+Add one short factual description per phase (menstrual, follicular, estimated
+mid-cycle, luteal) in English and French: roughly when it happens in the cycle and
+what happens in the body, in plain words. No tips, no personalized message and no
+medical claims. Make sure the parity test passes. Strings only, no UI changes.
+
+---
+
+# Add phase info button on Home
+
+Bug: the "cycle phases" button on Home shows the personalized daily message. Remove
+that button. Add a small (i) icon next to the phase name in the Home phase cell
+(content description "About this phase"). It opens a short dialog with the current
+phase's factual description and a link to the full "Cycle phases" screen. Keep the
+daily message in the cell. Strings in English and French. Don't change the database.
+
+---
+
 # 
+
+---
 
 
 # Commit messages

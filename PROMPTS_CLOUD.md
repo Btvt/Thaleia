@@ -577,4 +577,152 @@ Make sure the app builds and the tests pass. Don't change anything else.
 
 ---
 
+# Show day details under the calendar instead of a bottom sheet
+
+Replace the day bottom sheet with a details zone shown directly under the calendar
+on the same screen, so I can tap day after day without opening anything.
+
+1. Layout: the calendar stays fixed in the upper half of the screen. The zone
+   below takes the rest of the screen. Tapping a day fills it with that day's
+   details. If many details are registered, only this zone scrolls (to the
+   bottom). The calendar never moves or scrolls with it.
+2. Content: the date, the phase with its short description if available, the flow
+   level, the symptoms (icon and name), the note, and an "estimate" label for
+   predicted days.
+3. Show only what exists: no "not a period day" text, and no empty-state text when
+   nothing is registered for the day (just the date and the phase).
+4. Remove the "phases are rough estimates" line from the day details. Show it
+   once in the default zone, the one displayed under the calendar when no day is
+   selected.
+5. Remove the ModalBottomSheet and its now-unused code and strings. Keep the (+)
+   button working as it does now for the moment, in the new zone.
+6. State lives in the calendar ViewModel. Strings in English and French. Update the
+   unit tests for the selection state.
+
+Don't change the database. Make sure the app builds and the tests pass.
+
+---
+
+# Add quick period-day toggle and centered edit button
+
+In the day details zone under the calendar:
+
+1. At the bottom of the zone, add a toggle "Period day" that shows whether the
+   selected day is a period day and lets me change it immediately (markPeriodDay or
+   unmarkPeriodDay), with no need to open the edit page. Keep the flow, symptoms and
+   note of the day when unmarking.
+2. Show the Undo Snackbar after a toggle, like in the edit page.
+3. Place the (+) button at the bottom center of the zone, fixed (it must stay visible
+   even when the content scrolls). It still opens the day edit page.
+4. The toggle and the (+) button are accessible (content descriptions) and both are
+   hidden or disabled while tracking is paused only if that already applies to
+   marking days.
+5. Strings in English and French. Update the unit tests for the toggle (mark,
+   unmark, undo).
+
+Don't change the database. Make sure the app builds and the tests pass.
+
+---
+
+# Add fertile window icon on estimated days
+
+Show a small icon on every calendar day that belongs to the estimated fertile window.
+It is set automatically from the prediction: no manual action, and it disappears
+when no fertile window can be computed (fewer than 3 cycles, irregular cycles,
+paused tracking). Keep the cell readable next to the existing flow, symptom and
+note symbols (the fertile icon takes the same small slot style, with a content
+description). Add the icon to the legend sheet with its label.
+
+Add or update unit tests for the display model.
+
+Don't change the database or the fertile window computation. Make sure the app
+builds and the tests pass.
+
+---
+
+# Clean up Home layout and show the last cycle
+
+On the Home screen:
+
+1. Remove the "Log period" button.
+2. In the "Next period estimate" cell, add one line about the last cycle: its
+   start and end dates (for example "Last cycle: 3 Dec - 8 Dec"). If the last cycle
+   is still open or unknown, show only what exists, or nothing.
+3. Move the "Cycle day" line below all the other cells (phase, fertile window, next
+   period estimate).
+4. Replace the "Calendar" button with a calendar icon placed next to the "Cycle
+   day" count (content description "Open calendar"). It opens the calendar.
+5. Remove the strings and code that became unused.
+6. Strings in English and French. Update the Home state tests.
+
+Don't change the database or the prediction logic. Make sure the app builds and the
+tests pass.
+
+---
+
+# Link Home cells to the calendar with highlight
+
+Make each Home cell (estimated phase, fertile window, next period estimate)
+clickable. Tapping a cell opens the calendar on the month of the related days and
+highlights those days (the phase's days, the fertile window days, the estimated
+period days). The highlight stays until I select another day or leave the
+calendar.
+
+1. Plain Kotlin: a function that returns the date range to highlight for each
+   cell, with unit tests (normal case, range spanning two months, no prediction,
+   paused tracking).
+2. Pass the range through navigation (arguments or a shared ViewModel). The
+   highlight state lives in the calendar ViewModel and is cleared by the next
+   selection. Highlighted days must not rely on color alone (an outline or marker).
+3. Cells without data (no prediction, no fertile window) are not clickable.
+4. Accessible: cells have a click label ("Show on calendar"). Strings in English and
+   French.
+
+Don't change the database. Make sure the app builds and the tests pass.
+
+---
+
+# Add cycle progression row on Home
+
+On the Home screen, right after the "Cycle day" count, add a row that draws the
+chronological progression from the last cycle start to the next estimated start.
+
+1. Visual: one small square per day (or a compact segmented bar if it fits better
+   on a phone), colored with the same phase palette as the calendar (menstrual,
+   follicular, estimated mid-cycle, luteal), so the phases in between are visible.
+   Mark the current day clearly (an arrow or a line above or below, not only a
+   color). Show the contracted start dates at both ends (for example "3 Dec" and
+   "31 Dec", marked as an estimate for the next one).
+2. Plain Kotlin model: the list of days with their phase, the index of today, and the
+   two labels. Unit tests: normal cycle, a late cycle (today beyond the estimate),
+   no prediction (the row is hidden), paused tracking (hidden).
+3. Tapping the row opens the calendar on the current day.
+4. Accessible: one content description summarizing the progression (cycle day X of
+   about Y, current phase). Strings in English and French.
+
+Don't change the database or the prediction logic. Make sure the app builds and the
+tests pass.
+
+---
+
+# Add phase info button with factual description
+
+Bug: the "cycle phases" button on Home shows the personalized daily message. It
+should show a factual description of the phases instead.
+
+1. Next to the phase name in the Home phase cell, add a small (i) icon button
+   (content description "About this phase"). The cell keeps the daily message as it
+   is.
+2. The (i) button opens a short dialog or sheet with a factual, simple description
+   of the current phase: roughly when it happens in the cycle and what happens in
+   the body, in plain words, with a link to the full "Cycle phases" screen. Reuse the
+   existing phase description strings, shortened if needed: no personalized
+   message, no tips, no medical claims.
+3. Remove the old "cycle phases" button from the Home cell.
+4. Strings in English and French. The parity test must pass.
+
+Don't change the database. Make sure the app builds and the tests pass.
+
+---
+
 # 
