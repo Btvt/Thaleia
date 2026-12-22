@@ -74,7 +74,7 @@ enum class SettingsMessage {
 
 data class SettingsUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
-    val skin: AppSkin = AppSkin.WARM,
+    val skin: AppSkin = AppSkin.EDITORIAL,
     val categoryOrder: List<LogCategory> = DEFAULT_LOG_CATEGORY_ORDER,
     val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
     val showCycleDayNumbers: Boolean = false,
@@ -370,7 +370,7 @@ class SettingsViewModel(
                     it.copy(
                         isBusy = false,
                         language = AppLanguage.SYSTEM,
-                        skin = AppSkin.WARM,
+                        skin = AppSkin.EDITORIAL,
                         categoryOrder = DEFAULT_LOG_CATEGORY_ORDER,
                         cycleDurationSettings = CycleDurationSettings(),
                         showCycleDayNumbers = false,

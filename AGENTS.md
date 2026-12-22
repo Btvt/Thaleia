@@ -64,16 +64,19 @@ tree to find files: use the map.
   - shortcuts: PeriodShortcutLogic.kt; reminders: Reminders.kt, LegacyReminders.kt
   - export and import: DataExport.kt, DataImport.kt
 - data/: CycleRepository.kt is the single entry point for the UI
-  - SettingsStore.kt (SharedPreferences: reminders, skin, update-check consent and last check day), LanguagePreference.kt, AppSkin.kt (skin preset enum), GitHubUpdateChecker.kt (only network call), NotificationPermission.kt
+  - SettingsStore.kt (SharedPreferences: reminders, skin, update-check consent and last check day), LanguagePreference.kt, AppSkin.kt (four skin identities and legacy key mapping), GitHubUpdateChecker.kt (only network call), NotificationPermission.kt
   - reminders: ReminderRescheduler.kt, ReminderWorkScheduler.kt, ReminderWorker.kt, ReminderNotifier.kt
   - data/local/: Room (ThaleiaDatabase.kt, DayEntry.kt, DayEntryDao.kt, Converters.kt)
     - one row per day in day_entries; schema version 4 drops legacy cycles and day_logs
     - schemas exported to app/schemas/ and committed
 - ui/: Compose screens, one folder per screen with its ViewModel
-  - calendar/ (CalendarScreen.kt, CalendarViewModel.kt, CalendarUiState.kt), dayedit/, home/, settings/, help/, notifications/ (NotificationsScreen.kt, NotificationsViewModel.kt: reminder settings and notification permission status)
-  - shared: ThaleiaApp.kt (navigation), UpdatePrompt.kt (update consent and update dialog), SectionHeader.kt (section title and divider), CyclePhaseUi.kt, CyclePhaseMessages.kt, CyclePhasesScreen.kt, DayEntryUi.kt, DateFormatting.kt, theme/ (colors, typography, skin presets and icon sets)
+  - calendar/ (CalendarScreen.kt, CalendarViewModel.kt, CalendarUiState.kt), dayedit/, home/ (HomeRoute, HomeScreen dispatcher and backup/restore dialogs), settings/ (SettingsScreen, SettingsViewModel: language, appearance entry, backup, delete), help/, notifications/ (NotificationsScreen.kt, NotificationsViewModel.kt: reminder settings and notification permission status), stats/ (StatisticsScreen.kt, StatisticsViewModel.kt: charts, numbers, PDF export)
+  - appearance/ (SkinPickerScreen.kt: skin list, active badge, isolated sample preview and instant selection)
+  - core/: shared skin contracts and components: SkinDestination.kt (semantic destinations and route mapper), HomeActions.kt, SkinComponents.kt (page scaffold, cards, chips, buttons, badges), SkinNavigationShell.kt (four navigation shells), SkinBackdrop.kt, SkinTodayComponents.kt, SkinHomeParts.kt, HomeDetails.kt, SkinCalendarParts.kt
+  - skins/: skin-specific home presentation: editorial/EditorialHome.kt, botanical/BotanicalHome.kt, minimalist/MinimalistHome.kt, contemporary/ContemporaryHome.kt
+  - shared: ThaleiaApp.kt (navigation and shell wiring), UpdatePrompt.kt (update consent and update dialog), SectionHeader.kt (skin section title), CyclePhaseUi.kt, CyclePhaseMessages.kt, CyclePhasesScreen.kt, DayEntryUi.kt, DateFormatting.kt, theme/ (Skin.kt: colors, typography, shapes and icon sets; Theme.kt; SkinManager.kt: skin metadata)
   - strings: app/src/main/res/values/strings.xml and values-fr/strings.xml (always update both)
 - Entry points: MainActivity.kt, PeriodShortcutActivity.kt (launcher shortcuts, no UI)
 - CI and release: .github/workflows/android.yml (branch push/PR build and test; manual branch + version release). Versioning and signing steps are in README.md.
-- Tests: app/src/test (unit) and app/src/androidTest (Room, migrations, repositories)
+- Tests: app/src/test (unit, including AppSkinTest, SkinTest and ui/core/SkinDestinationTest) and app/src/androidTest (Room, migrations, repositories)
 - Rules: logic in domain/, no logic in composables, every schema change needs a version bump, a Migration and a migration test.

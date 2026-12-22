@@ -10,17 +10,23 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.calendarMonthForRange
+import com.paper.thaleia.ui.appearance.SkinPickerRoute
 import com.paper.thaleia.ui.calendar.CalendarRoute
 import com.paper.thaleia.ui.calendar.CalendarViewModel
+import com.paper.thaleia.ui.core.SkinDestination
+import com.paper.thaleia.ui.core.SkinDestinationMapper
+import com.paper.thaleia.ui.core.SkinNavigationShell
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
 import com.paper.thaleia.ui.dayedit.DayEditRoute
 import com.paper.thaleia.ui.dayedit.DayEditViewModel
@@ -47,6 +53,7 @@ private object Routes {
             "&$CALENDAR_HIGHLIGHT_START_ARG={$CALENDAR_HIGHLIGHT_START_ARG}" +
             "&$CALENDAR_HIGHLIGHT_END_ARG={$CALENDAR_HIGHLIGHT_END_ARG}"
     const val SETTINGS = "settings"
+    const val APPEARANCE = "appearance"
     const val HELP = "help"
     const val NOTIFICATIONS = "notifications"
     const val STATISTICS = "statistics"
@@ -75,168 +82,205 @@ fun ThaleiaApp(
     onTodayDetailsOpened: () -> Unit = {},
 ) {
     val navController = rememberNavController()
+    val skin by settingsStore.skin.collectAsState()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = SkinDestinationMapper.fromRoute(backStackEntry?.destination?.route)
+
+    fun navigatePrimary(destination: SkinDestination) {
+        val route = when (destination) {
+            SkinDestination.HOME -> Routes.HOME
+            SkinDestination.CALENDAR -> Routes.CALENDAR
+            SkinDestination.STATISTICS -> Routes.STATISTICS
+            SkinDestination.SETTINGS -> Routes.SETTINGS
+            else -> return
+        }
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     UpdatePrompts(settingsStore)
 
-    NavHost(
-        navController = navController,
-        startDestination = Routes.HOME,
+    SkinNavigationShell(
+        skin = skin,
+        current = currentDestination,
+        onNavigate = ::navigatePrimary,
+        onQuickLog = { navController.navigate(Routes.dayEdit(LocalDate.now())) },
     ) {
-        composable(Routes.HOME) {
-            val viewModel: HomeViewModel = viewModel(
-                factory = HomeViewModel.factory(repository, LocalContext.current.applicationContext),
-            )
-            val lifecycle = LocalLifecycleOwner.current.lifecycle
-            DisposableEffect(lifecycle, viewModel) {
-                val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME) {
-                        viewModel.refresh()
+        NavHost(
+            navController = navController,
+            startDestination = Routes.HOME,
+        ) {
+            composable(Routes.HOME) {
+                val viewModel: HomeViewModel = viewModel(
+                    factory = HomeViewModel.factory(repository, LocalContext.current.applicationContext),
+                )
+                val lifecycle = LocalLifecycleOwner.current.lifecycle
+                DisposableEffect(lifecycle, viewModel) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            viewModel.refresh()
+                        }
                     }
+                    lifecycle.addObserver(observer)
+                    onDispose { lifecycle.removeObserver(observer) }
                 }
-                lifecycle.addObserver(observer)
-                onDispose { lifecycle.removeObserver(observer) }
+                HomeRoute(
+                    viewModel = viewModel,
+                    onOpenCalendar = { navController.navigate(Routes.CALENDAR) },
+                    onShowOnCalendar = { range ->
+                        navController.navigate(Routes.calendarWithRange(range))
+                    },
+                    onOpenSettings = { navigatePrimary(SkinDestination.SETTINGS) },
+                    onOpenHelp = { navController.navigate(Routes.HELP) },
+                    onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                    onOpenStatistics = { navigatePrimary(SkinDestination.STATISTICS) },
+                    onOpenCyclePhases = { navController.navigate(Routes.CYCLE_PHASES) },
+                )
             }
-            HomeRoute(
-                viewModel = viewModel,
-                onOpenCalendar = { navController.navigate(Routes.CALENDAR) },
-                onShowOnCalendar = { range ->
-                    navController.navigate(Routes.calendarWithRange(range))
-                },
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenHelp = { navController.navigate(Routes.HELP) },
-                onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
-                onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
-                onOpenCyclePhases = { navController.navigate(Routes.CYCLE_PHASES) },
-            )
-        }
 
-        composable(Routes.SETTINGS) {
-            val context = LocalContext.current.applicationContext
-            val viewModel: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.factory(repository, context),
-            )
-            SettingsRoute(
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() },
-                onOpenHelp = { navController.navigate(Routes.HELP) },
-            )
-        }
+            composable(Routes.SETTINGS) {
+                val context = LocalContext.current.applicationContext
+                val viewModel: SettingsViewModel = viewModel(
+                    factory = SettingsViewModel.factory(repository, context),
+                )
+                SettingsRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenHelp = { navController.navigate(Routes.HELP) },
+                    onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
+                )
+            }
 
-        composable(Routes.HELP) {
-            HelpRoute(onBack = { navController.popBackStack() })
-        }
+            composable(Routes.APPEARANCE) {
+                val activeSkin by settingsStore.skin.collectAsState()
+                SkinPickerRoute(
+                    activeSkin = activeSkin,
+                    onSkinSelected = { selected ->
+                        settingsStore.saveSkin(selected)
+                    },
+                    onBack = { navController.popBackStack() },
+                )
+            }
 
-        composable(Routes.NOTIFICATIONS) {
-            val context = LocalContext.current.applicationContext
-            val viewModel: NotificationsViewModel = viewModel(
-                factory = NotificationsViewModel.factory(repository, context),
-            )
-            NotificationsRoute(
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() },
-            )
-        }
+            composable(Routes.HELP) {
+                HelpRoute(onBack = { navController.popBackStack() })
+            }
 
-        composable(Routes.STATISTICS) {
-            val viewModel: StatisticsViewModel = viewModel(
-                factory = StatisticsViewModel.factory(repository),
-            )
-            StatisticsRoute(
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() },
-            )
-        }
+            composable(Routes.NOTIFICATIONS) {
+                val context = LocalContext.current.applicationContext
+                val viewModel: NotificationsViewModel = viewModel(
+                    factory = NotificationsViewModel.factory(repository, context),
+                )
+                NotificationsRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
 
-        composable(Routes.CYCLE_PHASES) {
-            CyclePhasesRoute(onBack = { navController.popBackStack() })
-        }
+            composable(Routes.STATISTICS) {
+                val viewModel: StatisticsViewModel = viewModel(
+                    factory = StatisticsViewModel.factory(repository),
+                )
+                StatisticsRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
 
-        composable(
-            route = Routes.CALENDAR_ROUTE,
-            arguments = listOf(
-                navArgument(Routes.CALENDAR_MONTH_ARG) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-                navArgument(Routes.CALENDAR_HIGHLIGHT_START_ARG) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-                navArgument(Routes.CALENDAR_HIGHLIGHT_END_ARG) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-        ) { backStackEntry ->
-            val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.factory(repository))
-            val lifecycle = LocalLifecycleOwner.current.lifecycle
-            DisposableEffect(lifecycle, viewModel) {
-                val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME) {
-                        viewModel.refresh()
+            composable(Routes.CYCLE_PHASES) {
+                CyclePhasesRoute(onBack = { navController.popBackStack() })
+            }
+
+            composable(
+                route = Routes.CALENDAR_ROUTE,
+                arguments = listOf(
+                    navArgument(Routes.CALENDAR_MONTH_ARG) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument(Routes.CALENDAR_HIGHLIGHT_START_ARG) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument(Routes.CALENDAR_HIGHLIGHT_END_ARG) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                ),
+            ) { backStackEntry ->
+                val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.factory(repository))
+                val lifecycle = LocalLifecycleOwner.current.lifecycle
+                DisposableEffect(lifecycle, viewModel) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            viewModel.refresh()
+                        }
                     }
+                    lifecycle.addObserver(observer)
+                    onDispose { lifecycle.removeObserver(observer) }
                 }
-                lifecycle.addObserver(observer)
-                onDispose { lifecycle.removeObserver(observer) }
+                val dayEditOutcome by backStackEntry.savedStateHandle
+                    .getStateFlow<DayEditOutcome?>(DAY_EDIT_OUTCOME_KEY, null)
+                    .collectAsState()
+                val monthArg = backStackEntry.arguments?.getString(Routes.CALENDAR_MONTH_ARG)
+                val startArg = backStackEntry.arguments?.getString(Routes.CALENDAR_HIGHLIGHT_START_ARG)
+                val endArg = backStackEntry.arguments?.getString(Routes.CALENDAR_HIGHLIGHT_END_ARG)
+                val initialMonth = monthArg?.takeIf { it.isNotBlank() }?.let(YearMonth::parse)
+                val initialHighlight = if (
+                    !startArg.isNullOrBlank() && !endArg.isNullOrBlank()
+                ) {
+                    CalendarDateRange(LocalDate.parse(startArg), LocalDate.parse(endArg))
+                } else {
+                    null
+                }
+                CalendarRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onEditDay = { date -> navController.navigate(Routes.dayEdit(date)) },
+                    onOpenHelp = { navController.navigate(Routes.HELP) },
+                    onOpenSettings = { navigatePrimary(SkinDestination.SETTINGS) },
+                    onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                    onOpenStatistics = { navigatePrimary(SkinDestination.STATISTICS) },
+                    initialMonth = initialMonth,
+                    initialHighlight = initialHighlight,
+                    dayEditOutcome = dayEditOutcome,
+                    onDayEditOutcomeHandled = {
+                        backStackEntry.savedStateHandle[DAY_EDIT_OUTCOME_KEY] = null
+                    },
+                )
             }
-            val dayEditOutcome by backStackEntry.savedStateHandle
-                .getStateFlow<DayEditOutcome?>(DAY_EDIT_OUTCOME_KEY, null)
-                .collectAsState()
-            val monthArg = backStackEntry.arguments?.getString(Routes.CALENDAR_MONTH_ARG)
-            val startArg = backStackEntry.arguments?.getString(Routes.CALENDAR_HIGHLIGHT_START_ARG)
-            val endArg = backStackEntry.arguments?.getString(Routes.CALENDAR_HIGHLIGHT_END_ARG)
-            val initialMonth = monthArg?.takeIf { it.isNotBlank() }?.let(YearMonth::parse)
-            val initialHighlight = if (
-                !startArg.isNullOrBlank() && !endArg.isNullOrBlank()
-            ) {
-                CalendarDateRange(LocalDate.parse(startArg), LocalDate.parse(endArg))
-            } else {
-                null
-            }
-            CalendarRoute(
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() },
-                onEditDay = { date -> navController.navigate(Routes.dayEdit(date)) },
-                onOpenHelp = { navController.navigate(Routes.HELP) },
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
-                onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
-                initialMonth = initialMonth,
-                initialHighlight = initialHighlight,
-                dayEditOutcome = dayEditOutcome,
-                onDayEditOutcomeHandled = {
-                    backStackEntry.savedStateHandle[DAY_EDIT_OUTCOME_KEY] = null
-                },
-            )
-        }
 
-        composable(
-            route = Routes.DAY_EDIT_ROUTE,
-            arguments = listOf(
-                navArgument(Routes.DAY_EDIT_DATE_ARG) {
-                    type = NavType.StringType
-                },
-            ),
-        ) { backStackEntry ->
-            val date = LocalDate.parse(
-                requireNotNull(backStackEntry.arguments?.getString(Routes.DAY_EDIT_DATE_ARG)),
-            )
-            val viewModel: DayEditViewModel = viewModel(
-                factory = DayEditViewModel.factory(repository, date),
-            )
-            DayEditRoute(
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() },
-                onFinished = { outcome ->
-                    navController.previousBackStackEntry
-                        ?.savedStateHandle
-                        ?.set(DAY_EDIT_OUTCOME_KEY, outcome)
-                    navController.popBackStack()
-                },
-            )
+            composable(
+                route = Routes.DAY_EDIT_ROUTE,
+                arguments = listOf(
+                    navArgument(Routes.DAY_EDIT_DATE_ARG) {
+                        type = NavType.StringType
+                    },
+                ),
+            ) { backStackEntry ->
+                val date = LocalDate.parse(
+                    requireNotNull(backStackEntry.arguments?.getString(Routes.DAY_EDIT_DATE_ARG)),
+                )
+                val viewModel: DayEditViewModel = viewModel(
+                    factory = DayEditViewModel.factory(repository, date),
+                )
+                DayEditRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onFinished = { outcome ->
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set(DAY_EDIT_OUTCOME_KEY, outcome)
+                        navController.popBackStack()
+                    },
+                )
+            }
         }
     }
 

@@ -23,6 +23,7 @@ app/release/
 keystore.properties
 
 # AI prompting
+.agents/
 AGENTS.md
 SPEC.md
 PROMPTS_CLOUD.md
