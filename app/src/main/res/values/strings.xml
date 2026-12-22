@@ -152,6 +152,7 @@
     <string name="phase_any_message_13">You are not behind. You\'re on your own ridiculously complicated timeline.</string>
     <string name="phase_any_message_14">Respectfully, stop underestimating the woman in the mirror.</string>
     <string name="phase_any_message_15">Everything is figureoutable. Even your questionable decisions.</string>
+    <string name="phase_any_message_16">You are a strong independent woman of %1$d.</string>
 
     <!-- Phase feelings -->
     <string name="phase_menstrual_feelings">Some people notice cramps, fatigue, or mood changes during this phase.</string>

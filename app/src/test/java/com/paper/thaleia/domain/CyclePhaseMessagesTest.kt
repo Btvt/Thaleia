@@ -19,10 +19,10 @@ class CyclePhaseMessagesTest {
                 CyclePhase.OVULATORY -> (1..15).map { "phase_ovulatory_message_$it" }
                 CyclePhase.LUTEAL -> (1..15).map { "phase_luteal_message_$it" }
             }
-            val anyPhaseMessages = (1..15).map { "phase_any_message_$it" }
+            val anyPhaseMessages = (1..16).map { "phase_any_message_$it" }
             val messages = phaseMessages + anyPhaseMessages
 
-            assertEquals("Phase ${phase} should have 15 phase messages and 15 any-phase messages", 30, messages.size)
+            assertEquals("Phase ${phase} should have 15 phase messages and 16 any-phase messages", 31, messages.size)
         }
     }
 

@@ -65,6 +65,7 @@ import com.paper.thaleia.ui.phaseColor
 import com.paper.thaleia.ui.theme.LocalSkin
 import com.paper.thaleia.ui.theme.phaseIcon
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 private const val MESSAGE_ROTATION_MILLIS = 4 * 60 * 60 * 1000L
 
@@ -278,7 +279,7 @@ fun HomeScreen(
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = stringResource(messageRes),
+                                            text = stringResource(messageRes, LocalDate.now().year),
                                             style = MaterialTheme.typography.bodyMedium,
                                             modifier = Modifier
                                                 .weight(1f)

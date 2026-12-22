@@ -14,7 +14,7 @@
     <string name="home_open_notifications">Notifications</string>
     <string name="home_log_period">Enregistrer une règle</string>
     <string name="home_today_title">Aujourd\'hui</string>
-    <string name="home_today_tell_me">✨ Parlez-moi de votre journée</string>
+    <string name="home_today_tell_me">✨ Parlez-moi de votre journée ✨</string>
     <string name="home_today_nothing_logged">Rien n\'est encore enregistré.</string>
     <string name="home_today_not_period">Pas un jour de règle</string>
     <string name="home_today_note_summary">Note : %1$s</string>
@@ -149,6 +149,7 @@
     <string name="phase_any_message_13">Tu n\'es pas en retard. Tu es sur ta propre chronologie ridiculement compliquée.</string>
     <string name="phase_any_message_14">Respectueusement, arrête de sous-estimer la femme dans le miroir.</string>
     <string name="phase_any_message_15">Tout est gérable. Même tes décisions douteuses.</string>
+    <string name="phase_any_message_16">Tu es une femme forte et indépendante de %1$d.</string>
 
     <!-- Phase feelings -->
     <string name="phase_menstrual_feelings">Certaines personnes ressentent des crampes, de la fatigue ou des changements d\'humeur pendant cette phase.</string>

@@ -38,7 +38,6 @@ import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
-import com.paper.thaleia.ui.theme.LocalSkin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -90,13 +89,7 @@ fun TodayQuickUpdateCard(
                     onClick = onExpand,
                     enabled = !uiState.todaySaving && uiState.todayDate != null,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(
-                        painter = painterResource(LocalSkin.current.icons.note),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                )                 {
                     Text(stringResource(R.string.home_today_tell_me))
                 }
             }
@@ -122,7 +115,10 @@ private fun TodaySummary(uiState: HomeUiState) {
             if (hasPeriod || symptoms.isNotEmpty()) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        6.dp,
+                        Alignment.CenterHorizontally,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (hasPeriod) {
