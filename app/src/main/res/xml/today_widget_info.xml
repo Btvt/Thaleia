@@ -6,7 +6,7 @@
     android:minResizeHeight="110dp"
     android:minResizeWidth="110dp"
     android:minWidth="110dp"
-    android:maxResizeHeight="340dp"
+    android:maxResizeHeight="380dp"
     android:maxResizeWidth="260dp"
     android:previewLayout="@layout/widget_today_medium"
     android:resizeMode="horizontal|vertical"

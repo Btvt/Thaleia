@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="4dp">
 
     <TextView
         android:id="@+id/widget_date"
@@ -14,222 +14,384 @@
         android:gravity="center"
         android:maxLines="1"
         android:textColor="@color/widget_text"
-        android:textSize="14sp"
+        android:textSize="13sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/widget_period_toggle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="1dp"
         android:background="@drawable/widget_chip"
         android:gravity="center"
         android:maxLines="1"
-        android:minHeight="34dp"
+        android:minHeight="28dp"
         android:paddingHorizontal="6dp"
-        android:paddingVertical="4dp"
+        android:paddingVertical="1dp"
         android:textColor="@color/widget_text"
         android:textSize="13sp" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="1dp"
         android:text="@string/day_log_flow_label"
         android:textColor="@color/widget_muted"
-        android:textSize="10sp" />
+        android:textSize="9sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="1dp"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/widget_flow_light"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:background="@drawable/widget_chip"
             android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="30dp"
-            android:paddingHorizontal="3dp"
-            android:paddingVertical="3dp"
-            android:textColor="@color/widget_text"
-            android:textSize="11sp" />
+            android:minHeight="22dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="2dp"
+            android:paddingVertical="1dp">
 
-        <TextView
-            android:id="@+id/widget_flow_medium"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_chip"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="30dp"
-            android:paddingHorizontal="3dp"
-            android:paddingVertical="3dp"
-            android:textColor="@color/widget_text"
-            android:textSize="11sp" />
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_flow_light" />
 
-        <TextView
-            android:id="@+id/widget_flow_heavy"
+            <TextView
+                android:id="@+id/widget_flow_light"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_chip"
+            android:gravity="center"
+            android:minHeight="22dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="2dp"
+            android:paddingVertical="1dp">
+
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_flow_medium" />
+
+            <TextView
+                android:id="@+id/widget_flow_medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/widget_chip"
             android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="30dp"
-            android:paddingHorizontal="3dp"
-            android:paddingVertical="3dp"
-            android:textColor="@color/widget_text"
-            android:textSize="11sp" />
+            android:minHeight="22dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="2dp"
+            android:paddingVertical="1dp">
+
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_flow_heavy" />
+
+            <TextView
+                android:id="@+id/widget_flow_heavy"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="1dp"
         android:text="@string/day_log_symptoms_label"
         android:textColor="@color/widget_muted"
-        android:textSize="10sp" />
+        android:textSize="9sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="1dp"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/widget_symptom_cramps"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:background="@drawable/widget_chip"
             android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="28dp"
+            android:minHeight="22dp"
+            android:orientation="horizontal"
             android:paddingHorizontal="2dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/widget_text"
-            android:textSize="10sp" />
+            android:paddingVertical="1dp">
 
-        <TextView
-            android:id="@+id/widget_symptom_headache"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_chip"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="28dp"
-            android:paddingHorizontal="2dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/widget_text"
-            android:textSize="10sp" />
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_symptom_cramps" />
 
-        <TextView
-            android:id="@+id/widget_symptom_fatigue"
+            <TextView
+                android:id="@+id/widget_symptom_cramps"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/widget_chip"
             android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="28dp"
+            android:minHeight="22dp"
+            android:orientation="horizontal"
             android:paddingHorizontal="2dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/widget_text"
-            android:textSize="10sp" />
+            android:paddingVertical="1dp">
+
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_symptom_headache" />
+
+            <TextView
+                android:id="@+id/widget_symptom_headache"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="1dp"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/widget_symptom_mood_changes"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:background="@drawable/widget_chip"
             android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="28dp"
+            android:minHeight="22dp"
+            android:orientation="horizontal"
             android:paddingHorizontal="2dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/widget_text"
-            android:textSize="10sp" />
+            android:paddingVertical="1dp">
 
-        <TextView
-            android:id="@+id/widget_symptom_bloating"
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_symptom_fatigue" />
+
+            <TextView
+                android:id="@+id/widget_symptom_fatigue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/widget_chip"
             android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="28dp"
+            android:minHeight="22dp"
+            android:orientation="horizontal"
             android:paddingHorizontal="2dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/widget_text"
-            android:textSize="10sp" />
+            android:paddingVertical="1dp">
+
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_symptom_mood" />
+
+            <TextView
+                android:id="@+id/widget_symptom_mood_changes"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="1dp"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/widget_symptom_back_pain"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:background="@drawable/widget_chip"
             android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="28dp"
+            android:minHeight="22dp"
+            android:orientation="horizontal"
             android:paddingHorizontal="2dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/widget_text"
-            android:textSize="10sp" />
+            android:paddingVertical="1dp">
+
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_symptom_bloating" />
+
+            <TextView
+                android:id="@+id/widget_symptom_bloating"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/widget_chip"
+            android:gravity="center"
+            android:minHeight="22dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="2dp"
+            android:paddingVertical="1dp">
+
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_symptom_back_pain" />
+
+            <TextView
+                android:id="@+id/widget_symptom_back_pain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_chip"
+            android:gravity="center"
+            android:minHeight="22dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="2dp"
+            android:paddingVertical="1dp">
+
+            <ImageView
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_symptom_nausea" />
+
+            <TextView
+                android:id="@+id/widget_symptom_nausea"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="10sp" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/widget_symptom_nausea"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/widget_chip"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="28dp"
-            android:paddingHorizontal="2dp"
-            android:paddingVertical="2dp"
-            android:textColor="@color/widget_text"
-            android:textSize="10sp" />
+            android:layout_height="1dp"
+            android:layout_weight="1" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/widget_edit_details"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="1dp"
         android:gravity="center"
         android:maxLines="1"
-        android:paddingVertical="4dp"
+        android:paddingVertical="1dp"
         android:text="@string/widget_edit_details"
         android:textColor="@color/widget_accent"
-        android:textSize="12sp" />
+        android:textSize="11sp" />
 </LinearLayout>

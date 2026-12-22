@@ -402,7 +402,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
         private const val REQUEST_OPEN_DATE = 100
         private const val REQUEST_OPEN_EDIT = 101
         private const val REQUEST_SYMPTOM_BASE = 20
-        private const val TALL_MIN_HEIGHT_DP = 240
+        private const val TALL_MIN_HEIGHT_DP = 220
         private val SYMPTOM_VIEWS = listOf(
             Symptom.CRAMPS to R.id.widget_symptom_cramps,
             Symptom.HEADACHE to R.id.widget_symptom_headache,
