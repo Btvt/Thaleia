@@ -1,0 +1,84 @@
+package com.paper.thaleia.ui.stats
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.data.local.DayEntry
+import com.paper.thaleia.domain.DayEntryValues
+import com.paper.thaleia.domain.MonthlyStatistics
+import com.paper.thaleia.domain.StatisticsRange
+import com.paper.thaleia.domain.monthlyStatistics
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+data class StatisticsUiState(
+    val isLoading: Boolean = true,
+    val hasError: Boolean = false,
+    val range: StatisticsRange = StatisticsRange.SIX_MONTHS,
+    val months: List<MonthlyStatistics> = emptyList(),
+    val hasData: Boolean = false,
+)
+
+class StatisticsViewModel(private val repository: CycleRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(StatisticsUiState())
+    val uiState: StateFlow<StatisticsUiState> = _uiState.asStateFlow()
+
+    private var entries: List<DayEntry> = emptyList()
+
+    fun refresh() {
+        _uiState.update { it.copy(isLoading = true, hasError = false) }
+        viewModelScope.launch {
+            try {
+                entries = repository.getDayEntries()
+                applyRange(_uiState.value.range, LocalDate.now())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.value = StatisticsUiState(isLoading = false, hasError = true)
+            }
+        }
+    }
+
+    fun setRange(range: StatisticsRange) {
+        _uiState.update { it.copy(range = range) }
+        applyRange(range, LocalDate.now())
+    }
+
+    private fun applyRange(range: StatisticsRange, today: LocalDate) {
+        val values = entries.map { entry ->
+            DayEntryValues(
+                date = entry.date,
+                isPeriodDay = entry.isPeriodDay,
+                flowLevel = entry.flowLevel,
+                symptoms = entry.symptoms,
+                note = entry.note,
+            )
+        }
+        val months = monthlyStatistics(values, today, range)
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                hasError = false,
+                range = range,
+                months = months,
+                hasData = months.any { month ->
+                    month.periodDays > 0 || month.symptomDays > 0
+                },
+            )
+        }
+    }
+
+    companion object {
+        fun factory(repository: CycleRepository): ViewModelProvider.Factory = viewModelFactory {
+            initializer { StatisticsViewModel(repository) }
+        }
+    }
+}

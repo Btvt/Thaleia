@@ -226,6 +226,14 @@ class CycleRepository(
         notifyCyclesChanged()
     }
 
+    suspend fun replaceAllDayEntries(entries: List<DayEntry>) {
+        database.withTransaction {
+            dayEntryDao.deleteAll()
+            entries.forEach { dayEntryDao.upsert(it) }
+        }
+        notifyCyclesChanged()
+    }
+
     private suspend fun notifyCyclesChanged() {
         try {
             onCyclesChanged()

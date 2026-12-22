@@ -77,6 +77,7 @@ fun HomeRoute(
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenStatistics: () -> Unit,
     onOpenCyclePhases: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -88,6 +89,7 @@ fun HomeRoute(
         onOpenSettings = onOpenSettings,
         onOpenHelp = onOpenHelp,
         onOpenNotifications = onOpenNotifications,
+        onOpenStatistics = onOpenStatistics,
         onOpenCyclePhases = onOpenCyclePhases,
         onExpandToday = viewModel::expandToday,
         onTodayPeriodDayChanged = viewModel::onTodayPeriodDayChanged,
@@ -108,6 +110,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenStatistics: () -> Unit,
     onOpenCyclePhases: () -> Unit,
     onExpandToday: () -> Unit,
     onTodayPeriodDayChanged: (Boolean) -> Unit,
@@ -131,6 +134,12 @@ fun HomeScreen(
                         Icon(
                             painter = painterResource(LocalSkin.current.icons.notifications),
                             contentDescription = stringResource(R.string.home_open_notifications),
+                        )
+                    }
+                    IconButton(onClick = onOpenStatistics) {
+                        Icon(
+                            painter = painterResource(LocalSkin.current.icons.graph),
+                            contentDescription = stringResource(R.string.home_open_statistics),
                         )
                     }
                     IconButton(onClick = onOpenHelp) {

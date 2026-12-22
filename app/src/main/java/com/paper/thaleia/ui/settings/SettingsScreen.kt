@@ -112,6 +112,7 @@ fun SettingsRoute(
                 SettingsMessage.IMPORTED -> R.string.settings_imported
                 SettingsMessage.DELETED -> R.string.settings_deleted
                 SettingsMessage.UPDATE_UP_TO_DATE -> R.string.settings_up_to_date
+                SettingsMessage.SAMPLE_LOADED -> R.string.settings_sample_loaded
             },
         )
     }
@@ -154,6 +155,7 @@ fun SettingsRoute(
         onLutealPhaseDaysChanged = viewModel::setLutealPhaseDays,
         onShowCycleDayNumbersChanged = viewModel::setShowCycleDayNumbers,
         onOpenNotificationSettings = { openNotificationSettings(context) },
+        onLoadSampleData = viewModel::loadSampleData,
     )
 }
 
@@ -186,6 +188,7 @@ fun SettingsScreen(
       onLutealPhaseDaysChanged: (Int?) -> Unit,
       onShowCycleDayNumbersChanged: (Boolean) -> Unit,
       onOpenNotificationSettings: () -> Unit,
+      onLoadSampleData: () -> Unit,
 ) {
     var skinMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -406,6 +409,22 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            if (BuildConfig.DEBUG) {
+                SectionHeader(title = stringResource(R.string.settings_debug_title))
+                OutlinedButton(
+                    onClick = onLoadSampleData,
+                    enabled = !uiState.isBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_debug_sample_action))
+                }
+                Text(
+                    text = stringResource(R.string.settings_debug_sample_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             SectionHeader(title = stringResource(R.string.settings_authorizations_title))
             Row(
@@ -677,6 +696,7 @@ private fun SettingsError.titleRes(): Int = when (this) {
     SettingsError.IMPORT_FAILED -> R.string.settings_import_failed_title
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_title
     SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_title
+    SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_title
 }
 
 @StringRes
@@ -688,4 +708,5 @@ private fun SettingsError.messageRes(): Int = when (this) {
     SettingsError.IMPORT_FAILED -> R.string.settings_import_failed_message
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_message
     SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_message
+    SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_message
 }

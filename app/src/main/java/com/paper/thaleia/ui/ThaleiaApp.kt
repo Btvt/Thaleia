@@ -31,6 +31,8 @@ import com.paper.thaleia.ui.notifications.NotificationsRoute
 import com.paper.thaleia.ui.notifications.NotificationsViewModel
 import com.paper.thaleia.ui.settings.SettingsRoute
 import com.paper.thaleia.ui.settings.SettingsViewModel
+import com.paper.thaleia.ui.stats.StatisticsRoute
+import com.paper.thaleia.ui.stats.StatisticsViewModel
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -47,6 +49,7 @@ private object Routes {
     const val SETTINGS = "settings"
     const val HELP = "help"
     const val NOTIFICATIONS = "notifications"
+    const val STATISTICS = "statistics"
     const val CYCLE_PHASES = "cycle_phases"
     const val DAY_EDIT = "dayEdit"
     const val DAY_EDIT_DATE_ARG = "date"
@@ -100,6 +103,7 @@ fun ThaleiaApp(
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
                 onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
                 onOpenCyclePhases = { navController.navigate(Routes.CYCLE_PHASES) },
             )
         }
@@ -126,6 +130,16 @@ fun ThaleiaApp(
                 factory = NotificationsViewModel.factory(repository, context),
             )
             NotificationsRoute(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.STATISTICS) {
+            val viewModel: StatisticsViewModel = viewModel(
+                factory = StatisticsViewModel.factory(repository),
+            )
+            StatisticsRoute(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
             )

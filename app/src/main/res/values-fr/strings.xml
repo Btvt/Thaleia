@@ -12,6 +12,7 @@
     <string name="home_open_help">Aide</string>
     <string name="home_open_settings">Paramètres</string>
     <string name="home_open_notifications">Notifications</string>
+    <string name="home_open_statistics">Statistiques</string>
     <string name="home_log_period">Enregistrer une règle</string>
     <string name="home_today_title">Aujourd\'hui</string>
     <string name="home_today_tell_me">✨ Parlez-moi de votre journée ✨</string>
@@ -369,6 +370,12 @@
     <string name="settings_exported">Vos données ont été exportées.</string>
     <string name="settings_imported">Sauvegarde importée.</string>
     <string name="settings_deleted">Toutes les données ont été supprimées.</string>
+    <string name="settings_debug_title">Débogage</string>
+    <string name="settings_debug_sample_action">Remplacer les données par des données d\'exemple (2026)</string>
+    <string name="settings_debug_sample_help">Versions de débogage uniquement. Remplace toutes vos règles, journaux et notes par un an de données d\'exemple pour 2026.</string>
+    <string name="settings_sample_loaded">Données d\'exemple chargées.</string>
+    <string name="settings_sample_load_failed_title">Impossible de charger les données d\'exemple</string>
+    <string name="settings_sample_load_failed_message">Impossible de charger les données d\'exemple. Veuillez réessayer.</string>
     <string name="update_available_title">Mise à jour disponible</string>
     <string name="update_available_message">La version %1$s est disponible. Vous avez la version %2$s.</string>
     <string name="update_action_update">Mettre à jour</string>
@@ -425,6 +432,16 @@
 
     <string name="settings_reminders_pause_tracking_title">Mettre le suivi en pause</string>
     <string name="settings_reminders_pause_tracking_help">Lorsque cette option est activée, tous les rappels sont désactivés et aucune nouvelle règle ne sera suivie.</string>
+
+    <string name="statistics_title">Statistiques</string>
+    <string name="statistics_range_6_months">6 derniers mois</string>
+    <string name="statistics_range_12_months">12 derniers mois</string>
+    <string name="statistics_flow_title">Flux</string>
+    <string name="statistics_flow_chart_description">Graphique en courbe du flux moyen par mois</string>
+    <string name="statistics_symptoms_title">Symptômes</string>
+    <string name="statistics_symptom_chart_description">Graphique des symptômes enregistrés par mois</string>
+    <string name="statistics_empty">Aucune donnée enregistrée sur cette période.</string>
+    <string name="statistics_error">Impossible de charger vos données. Veuillez réessayer.</string>
 
     <string name="widget_title">Aujourd\'hui</string>
     <string name="widget_description">Enregistrer la règle, le flux, les symptômes et la note d\'aujourd\'hui.</string>

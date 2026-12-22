@@ -21,6 +21,7 @@ import com.paper.thaleia.data.ReminderScheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.UpdateChecker
 import com.paper.thaleia.data.WorkManagerReminderScheduler
+import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.ExportDecodeResult
 import com.paper.thaleia.domain.ImportMode
@@ -53,6 +54,7 @@ enum class SettingsError {
     IMPORT_FAILED,
     DELETE_FAILED,
     UPDATE_CHECK_FAILED,
+    SAMPLE_LOAD_FAILED,
 }
 
 enum class SettingsMessage {
@@ -60,6 +62,7 @@ enum class SettingsMessage {
     IMPORTED,
     DELETED,
     UPDATE_UP_TO_DATE,
+    SAMPLE_LOADED,
 }
 
 data class SettingsUiState(
@@ -419,6 +422,40 @@ class SettingsViewModel(
     fun dismissUpdateDialog() {
         _uiState.update { it.copy(availableUpdate = null) }
     }
+
+    fun loadSampleData() {
+        if (!BuildConfig.DEBUG || _uiState.value.isBusy) return
+        _uiState.update { it.copy(isBusy = true, error = null, message = null) }
+        viewModelScope.launch {
+            try {
+                val entries = debugSampleEntries() ?: error("Sample data is unavailable")
+                repository.replaceAllDayEntries(entries)
+                _uiState.update {
+                    it.copy(isBusy = false, message = SettingsMessage.SAMPLE_LOADED)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(isBusy = false, error = SettingsError.SAMPLE_LOAD_FAILED)
+                }
+            }
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun debugSampleEntries(): List<DayEntry>? =
+        if (!BuildConfig.DEBUG) {
+            null
+        } else {
+            try {
+                Class.forName("com.paper.thaleia.DebugSampleData")
+                    .getMethod("sampleEntries")
+                    .invoke(null) as? List<DayEntry>
+            } catch (_: Exception) {
+                null
+            }
+        }
 
     companion object {
         const val DELETE_CONFIRMATION_WORD = "DELETE"
