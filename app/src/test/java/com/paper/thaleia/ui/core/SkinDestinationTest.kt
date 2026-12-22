@@ -41,7 +41,7 @@ class SkinDestinationTest {
 
     @Test
     fun `every skin has metadata`() {
-        assertEquals(4, SkinManager.skins.size)
+        assertEquals(6, SkinManager.skins.size)
         assertEquals(AppSkin.entries, SkinManager.skins)
         SkinManager.skins.forEach { skin ->
             val info = SkinManager.info(skin)

@@ -1,5 +1,6 @@
 package com.paper.thaleia.ui.core
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -9,7 +10,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -18,6 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,7 +85,7 @@ fun SkinTodaySummary(
                     Text(
                         text = stringResource(uiState.todayFlow.labelRes()),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (skin == AppSkin.CONTEMPORARY) FontWeight.Black else FontWeight.Medium,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
             } else {
@@ -98,6 +103,18 @@ fun SkinTodaySummary(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
+                    val pillContainer = when (skin) {
+                        AppSkin.ROSEWATER -> MaterialTheme.colorScheme.primaryContainer
+                        AppSkin.AETHER -> MaterialTheme.colorScheme.secondaryContainer
+                        AppSkin.SOLSTICE -> MaterialTheme.colorScheme.tertiaryContainer
+                        else -> Color.Transparent
+                    }
+                    val pillContent = when (skin) {
+                        AppSkin.ROSEWATER -> MaterialTheme.colorScheme.onPrimaryContainer
+                        AppSkin.AETHER -> MaterialTheme.colorScheme.onSecondaryContainer
+                        AppSkin.SOLSTICE -> MaterialTheme.colorScheme.onTertiaryContainer
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -105,10 +122,30 @@ fun SkinTodaySummary(
                     ) {
                         labels.forEach { label ->
                             val description = stringResource(label.labelRes())
-                            if (skin == AppSkin.BOTANICAL) {
-                                SkinChip(label = description, selected = false, onClick = {}, enabled = false)
-                            } else {
-                                Row(
+                            when (skin) {
+                                AppSkin.BOTANICAL -> SkinChip(label = description, selected = false, onClick = {}, enabled = false)
+                                AppSkin.ROSEWATER, AppSkin.AETHER, AppSkin.SOLSTICE -> Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(pillContainer)
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .semantics { contentDescription = description },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(label.iconRes()),
+                                        contentDescription = null,
+                                        tint = pillContent,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = description,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = pillContent,
+                                    )
+                                }
+                                else -> Row(
                                     modifier = Modifier
                                         .padding(end = 4.dp)
                                         .semantics { contentDescription = description },

@@ -17,11 +17,19 @@ class AppSkinTest {
     }
 
     @Test
-    fun `four skins are available`() {
-        assertEquals(4, AppSkin.entries.size)
+    fun `removed contemporary users move to a valid remaining skin`() {
+        val migrated = AppSkin.fromKey("contemporary")
+        assertEquals(AppSkin.EDITORIAL, migrated)
+        assert(migrated in AppSkin.entries)
+    }
+
+    @Test
+    fun `six skins are available and contemporary is gone`() {
+        assertEquals(6, AppSkin.entries.size)
         assertEquals(
-            listOf("editorial", "botanical", "minimalist", "contemporary"),
+            listOf("editorial", "botanical", "minimalist", "rosewater", "aether", "solstice"),
             AppSkin.entries.map { it.storageKey },
         )
+        assert(AppSkin.entries.none { it.storageKey == "contemporary" })
     }
 }

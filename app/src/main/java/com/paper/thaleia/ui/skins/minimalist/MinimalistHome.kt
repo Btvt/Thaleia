@@ -31,6 +31,7 @@ import com.paper.thaleia.ui.core.PhaseWarmMessage
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinCycleProgression
+import com.paper.thaleia.ui.core.SkinCycleRing
 import com.paper.thaleia.ui.core.SkinOutlinedButton
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinPrimaryButton
@@ -70,8 +71,8 @@ fun MinimalistHomeScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when {
                 uiState.isLoading -> Row(
@@ -87,6 +88,66 @@ fun MinimalistHomeScreen(
                     SkinOutlinedButton(onClick = actions.onRetry) { Text(stringResource(R.string.home_retry)) }
                 }
                 else -> {
+                    if (uiState.hasCycles) {
+                        MinimalistCycleCard(uiState, actions)
+                        SkinCard(modifier = Modifier.fillMaxWidth()) {
+                            val estimate = uiState.estimateDate
+                            val range = uiState.highlights.estimatedPeriod
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_estimate_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (range != null) {
+                                    Text(
+                                        text = stringResource(R.string.home_cell_show_on_calendar),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                    )
+                                }
+                            }
+                            if (estimate != null) {
+                                Text(
+                                    text = estimate.formatForDisplay(LocalConfiguration.current.locales[0]),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                HomeEstimateSupporting(uiState)
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.home_estimate_unavailable),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                        uiState.fertileWindow?.let { fertile ->
+                            val range = uiState.highlights.fertileWindow
+                            SkinCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = range?.let { { actions.onShowOnCalendar(it) } },
+                            ) {
+                                SkinSectionTitle(title = stringResource(R.string.home_fertile_window_title))
+                                FertileWindowDates(fertile.start, fertile.endInclusive)
+                                uiState.fertileWindowReason?.let { reason ->
+                                    Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    } else {
+                        SkinCard(modifier = Modifier.fillMaxWidth()) {
+                            SkinSectionTitle(title = stringResource(R.string.home_empty_title))
+                            Text(
+                                text = stringResource(R.string.home_empty_body),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
                     if (uiState.todayDate != null) {
                         SkinCard(modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -95,8 +156,8 @@ fun MinimalistHomeScreen(
                             ) {
                                 Text(
                                     text = stringResource(R.string.home_today_title),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f),
                                 )
                                 if (!uiState.todayExpanded) {
@@ -115,88 +176,6 @@ fun MinimalistHomeScreen(
                         }
                     }
                     if (uiState.hasCycles) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            val phase = uiState.currentPhase
-                            SkinCard(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.home_phase_title),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.tertiary,
-                                )
-                                if (phase != null) {
-                                    Text(
-                                        text = stringResource(phase.labelRes()),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    Text(
-                                        text = stringResource(phase.personalityRes()),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    uiState.cycleDay?.let { day ->
-                                        Text(
-                                            text = stringResource(R.string.home_phase_days_single, day),
-                                            style = MaterialTheme.typography.labelMedium,
-                                        )
-                                    }
-                                    SkinActionButton(
-                                        onClick = actions.onShowPhaseInfo,
-                                        contentDescription = stringResource(R.string.home_phase_about),
-                                        iconRes = LocalSkin.current.icons.info,
-                                    )
-                                }
-                            }
-                            SkinCard(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.home_estimate_title),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.tertiary,
-                                )
-                                val estimate = uiState.estimateDate
-                                if (estimate != null) {
-                                    Text(
-                                        text = estimate.formatForDisplay(LocalConfiguration.current.locales[0]),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    HomeEstimateSupporting(uiState)
-                                    if (uiState.highlights.estimatedPeriod != null) {
-                                        Text(
-                                            text = stringResource(R.string.home_cell_show_on_calendar),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.tertiary,
-                                        )
-                                    }
-                                } else {
-                                    Text(
-                                        text = stringResource(R.string.home_estimate_unavailable),
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                            }
-                        }
-                        if (uiState.currentPhase != null) {
-                            SkinCard(modifier = Modifier.fillMaxWidth()) {
-                                PhaseWarmMessage(
-                                    phase = uiState.currentPhase,
-                                    hasCycles = uiState.hasCycles,
-                                    lateCycleStatus = uiState.lateCycleStatus,
-                                )
-                            }
-                        }
-                        uiState.fertileWindow?.let { fertile ->
-                            SkinCard(modifier = Modifier.fillMaxWidth()) {
-                                SkinSectionTitle(title = stringResource(R.string.home_fertile_window_title))
-                                FertileWindowDates(fertile.start, fertile.endInclusive)
-                                uiState.fertileWindowReason?.let { reason ->
-                                    Text(reason, style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                        }
                         uiState.cycleDay?.let { day ->
                             SkinCard(modifier = Modifier.fillMaxWidth()) {
                                 SkinSectionTitle(title = stringResource(R.string.home_cycle_day, day))
@@ -211,14 +190,6 @@ fun MinimalistHomeScreen(
                                 }
                             }
                         }
-                    } else {
-                        SkinCard(modifier = Modifier.fillMaxWidth()) {
-                            SkinSectionTitle(title = stringResource(R.string.home_empty_title))
-                            Text(
-                                text = stringResource(R.string.home_empty_body),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
                     }
                     SkinPrimaryButton(
                         onClick = actions.onOpenCalendar,
@@ -231,12 +202,65 @@ fun MinimalistHomeScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.home_log_period).uppercase(),
-                            fontWeight = FontWeight.Bold,
+                            text = stringResource(R.string.home_log_period),
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MinimalistCycleCard(uiState: HomeUiState, actions: HomeActions) {
+    val phase = uiState.currentPhase
+    if (phase == null && uiState.cycleDay == null) return
+    SkinCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SkinCycleRing(
+                cycleDay = uiState.cycleDay,
+                averageCycleLengthDays = uiState.averageCycleLengthDays,
+                currentPhase = phase,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (phase != null) {
+                    Text(
+                        text = stringResource(R.string.home_phase_title),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                    Text(
+                        text = stringResource(phase.labelRes()),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = stringResource(phase.personalityRes()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SkinActionButton(
+                        onClick = actions.onShowPhaseInfo,
+                        contentDescription = stringResource(R.string.home_phase_about),
+                        iconRes = LocalSkin.current.icons.info,
+                    )
+                }
+            }
+        }
+        if (phase != null) {
+            PhaseWarmMessage(
+                phase = phase,
+                hasCycles = uiState.hasCycles,
+                lateCycleStatus = uiState.lateCycleStatus,
+            )
         }
     }
 }

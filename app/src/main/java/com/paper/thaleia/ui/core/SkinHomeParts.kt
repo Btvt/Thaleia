@@ -1,5 +1,6 @@
 package com.paper.thaleia.ui.core
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,15 +22,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,6 +45,7 @@ import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleProgression
 import com.paper.thaleia.domain.LateCycleStatus
 import com.paper.thaleia.ui.formatShortForDisplay
+import com.paper.thaleia.ui.home.HomeUiState
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.nextCyclePhaseWarmMessage
 import com.paper.thaleia.ui.phaseColor
@@ -48,8 +54,35 @@ import com.paper.thaleia.ui.theme.LocalAppSkin
 import com.paper.thaleia.ui.theme.LocalSkin
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 private const val MESSAGE_ROTATION_MILLIS = 4 * 60 * 60 * 1000L
+
+@Composable
+fun rememberHomeGreeting(): String {
+    val hour = remember { LocalTime.now().hour }
+    return stringResource(
+        when {
+            hour < 12 -> R.string.home_greeting_morning
+            hour < 18 -> R.string.home_greeting_afternoon
+            else -> R.string.home_greeting_evening
+        },
+    )
+}
+
+/** Short countdown to the next estimated period, or null when there is no usable estimate. */
+@Composable
+fun periodCountdownLabel(uiState: HomeUiState): String? {
+    val today = uiState.todayDate ?: return null
+    val estimate = uiState.estimateDate ?: return null
+    val days = ChronoUnit.DAYS.between(today, estimate).toInt()
+    return when {
+        days > 1 -> stringResource(R.string.home_period_in_days, days)
+        days in 0..1 -> stringResource(R.string.home_period_today)
+        else -> null
+    }
+}
 
 @Composable
 fun PhaseWarmMessage(
@@ -57,6 +90,7 @@ fun PhaseWarmMessage(
     hasCycles: Boolean,
     lateCycleStatus: LateCycleStatus?,
     modifier: Modifier = Modifier,
+    textStyle: TextStyle? = null,
 ) {
     if (lateCycleStatus == null && hasCycles) {
         var messageRes by rememberSaveable(phase) {
@@ -74,7 +108,7 @@ fun PhaseWarmMessage(
         ) {
             Text(
                 text = stringResource(messageRes, LocalDate.now().year),
-                style = MaterialTheme.typography.bodyMedium,
+                style = textStyle ?: MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
                     .weight(1f)
                     .padding(top = 4.dp),
@@ -93,7 +127,7 @@ fun PhaseWarmMessage(
     } else {
         Text(
             text = stringResource(R.string.home_phase_neutral_message),
-            style = MaterialTheme.typography.bodyMedium,
+            style = textStyle ?: MaterialTheme.typography.bodyMedium,
             modifier = modifier.padding(top = 4.dp),
         )
     }
@@ -134,7 +168,13 @@ fun SkinCycleProgression(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(if (skin == AppSkin.CONTEMPORARY) 3.dp else 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(
+                when (skin) {
+                    AppSkin.AETHER -> 3.dp
+                    AppSkin.BOTANICAL, AppSkin.ROSEWATER, AppSkin.SOLSTICE -> 2.dp
+                    else -> 2.dp
+                },
+            ),
             verticalAlignment = Alignment.Bottom,
         ) {
             progression.days.forEach { day ->
@@ -144,17 +184,18 @@ fun SkinCycleProgression(
                         .weight(1f)
                         .height(
                             when (skin) {
-                                AppSkin.EDITORIAL -> if (day.isToday) 14.dp else 8.dp
+                                AppSkin.EDITORIAL -> if (day.isToday) 16.dp else 7.dp
                                 AppSkin.BOTANICAL -> if (day.isToday) 18.dp else 12.dp
-                                AppSkin.MINIMALIST -> if (day.isToday) 26.dp else 16.dp
-                                AppSkin.CONTEMPORARY -> if (day.isToday) 34.dp else 24.dp
+                                AppSkin.MINIMALIST -> if (day.isToday) 22.dp else 14.dp
+                                AppSkin.ROSEWATER -> if (day.isToday) 24.dp else 16.dp
+                                AppSkin.AETHER -> if (day.isToday) 20.dp else 12.dp
+                                AppSkin.SOLSTICE -> if (day.isToday) 26.dp else 16.dp
                             },
                         )
                         .clip(
                             when (skin) {
-                                AppSkin.BOTANICAL -> RoundedCornerShape(50)
-                                AppSkin.CONTEMPORARY -> RoundedCornerShape(0.dp)
-                                else -> RoundedCornerShape(1.dp)
+                                AppSkin.EDITORIAL -> RoundedCornerShape(1.dp)
+                                else -> RoundedCornerShape(50)
                             },
                         )
                         .background(if (day.isToday) MaterialTheme.colorScheme.onSurface else color)
@@ -174,20 +215,12 @@ fun SkinCycleProgression(
         ) {
             Text(
                 text = startLabel,
-                style = if (skin == AppSkin.CONTEMPORARY) {
-                    MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black)
-                } else {
-                    MaterialTheme.typography.labelSmall
-                },
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = stringResource(R.string.home_progression_end_label, endLabel),
-                style = if (skin == AppSkin.CONTEMPORARY) {
-                    MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black)
-                } else {
-                    MaterialTheme.typography.labelSmall
-                },
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -214,45 +247,33 @@ fun SkinCycleRing(
     val fraction = (day.toFloat() / average.toFloat()).coerceIn(0f, 1f)
     val progressColor = currentPhase?.let { phaseColor(it) } ?: MaterialTheme.colorScheme.surfaceVariant
     val ringPrimary = MaterialTheme.colorScheme.primary
-    val ringTertiary = MaterialTheme.colorScheme.tertiary
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            androidx.compose.foundation.Canvas(modifier = Modifier.size(if (skin == AppSkin.BOTANICAL) 150.dp else 128.dp)) {
+            Canvas(modifier = Modifier.size(if (skin == AppSkin.BOTANICAL) 150.dp else 128.dp)) {
                 val stroke = 12.dp.toPx()
                 drawArc(
                     color = progressColor.copy(alpha = 0.45f),
                     startAngle = -90f,
                     sweepAngle = 360f,
                     useCenter = false,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
                 )
                 drawArc(
                     color = ringPrimary,
                     startAngle = -90f,
                     sweepAngle = 360f * fraction,
                     useCenter = false,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
                 )
-                if (skin == AppSkin.CONTEMPORARY) {
-                    drawCircle(
-                        color = ringTertiary,
-                        radius = 7.dp.toPx(),
-                        center = androidx.compose.ui.geometry.Offset(size.width * 0.82f, size.height * 0.18f),
-                    )
-                }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = if (cycleDay != null) cycleDay.toString() else "—",
-                    style = if (skin == AppSkin.CONTEMPORARY) {
-                        MaterialTheme.typography.displayMedium.copy(fontSize = 44.sp)
-                    } else {
-                        MaterialTheme.typography.headlineLarge
-                    },
+                    style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

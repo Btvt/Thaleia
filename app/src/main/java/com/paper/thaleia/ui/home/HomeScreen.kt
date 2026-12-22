@@ -30,10 +30,12 @@ import com.paper.thaleia.ui.PhaseDescriptionText
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.descriptionRes
 import com.paper.thaleia.ui.labelRes
+import com.paper.thaleia.ui.skins.aether.AetherHomeScreen
 import com.paper.thaleia.ui.skins.botanical.BotanicalHomeScreen
-import com.paper.thaleia.ui.skins.contemporary.ContemporaryHomeScreen
 import com.paper.thaleia.ui.skins.editorial.EditorialHomeScreen
 import com.paper.thaleia.ui.skins.minimalist.MinimalistHomeScreen
+import com.paper.thaleia.ui.skins.rosewater.RosewaterHomeScreen
+import com.paper.thaleia.ui.skins.solstice.SolsticeHomeScreen
 import com.paper.thaleia.ui.theme.LocalAppSkin
 
 @Composable
@@ -136,7 +138,9 @@ fun HomeScreen(
         AppSkin.EDITORIAL -> EditorialHomeScreen(uiState, actions)
         AppSkin.BOTANICAL -> BotanicalHomeScreen(uiState, actions)
         AppSkin.MINIMALIST -> MinimalistHomeScreen(uiState, actions)
-        AppSkin.CONTEMPORARY -> ContemporaryHomeScreen(uiState, actions)
+        AppSkin.ROSEWATER -> RosewaterHomeScreen(uiState, actions)
+        AppSkin.AETHER -> AetherHomeScreen(uiState, actions)
+        AppSkin.SOLSTICE -> SolsticeHomeScreen(uiState, actions)
     }
 
     uiState.foundBackup?.let { backup ->

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -25,29 +26,37 @@ fun SkinBackdrop(modifier: Modifier = Modifier) {
     val primary = definition.lightColors.primary.takeIf { !dark } ?: definition.darkColors.primary
     val secondary = definition.lightColors.secondary.takeIf { !dark } ?: definition.darkColors.secondary
     val tertiary = definition.lightColors.tertiary.takeIf { !dark } ?: definition.darkColors.tertiary
+    val art = definition.art
 
     Canvas(modifier = modifier.fillMaxSize()) {
         when (skin) {
             AppSkin.EDITORIAL -> {
-                val ink = if (dark) Color(0xFFF0E8DC) else Color(0xFF211D18)
-                val line = ink.copy(alpha = 0.045f)
-                val step = 32.dp.toPx()
+                val ink = if (dark) Color(0xFFF0E8DC) else Color(0xFF211C17)
+                val line = ink.copy(alpha = 0.04f)
+                val step = 36.dp.toPx()
                 var y = 0f
                 while (y < size.height) {
                     drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
                     y += step
                 }
-                drawCircle(
-                    color = primary.copy(alpha = 0.045f),
-                    radius = size.width * 0.48f,
-                    center = Offset(size.width * 0.95f, size.height * 0.12f),
-                    style = Stroke(width = 2.dp.toPx()),
+                val margin = 20.dp.toPx()
+                drawLine(
+                    color = art.accents[1].copy(alpha = 0.16f),
+                    start = Offset(margin, 0f),
+                    end = Offset(margin, size.height),
+                    strokeWidth = 1.dp.toPx(),
                 )
                 drawLine(
-                    color = tertiary.copy(alpha = 0.12f),
-                    start = Offset(24.dp.toPx(), 0f),
-                    end = Offset(24.dp.toPx(), size.height),
+                    color = ink.copy(alpha = 0.10f),
+                    start = Offset(margin + 4.dp.toPx(), 0f),
+                    end = Offset(margin + 4.dp.toPx(), size.height),
                     strokeWidth = 1.dp.toPx(),
+                )
+                drawCircle(
+                    color = primary.copy(alpha = 0.05f),
+                    radius = size.width * 0.46f,
+                    center = Offset(size.width * 0.96f, size.height * 0.10f),
+                    style = Stroke(width = 1.5.dp.toPx()),
                 )
             }
 
@@ -86,52 +95,114 @@ fun SkinBackdrop(modifier: Modifier = Modifier) {
             }
 
             AppSkin.MINIMALIST -> {
-                val line = if (dark) Color.White.copy(alpha = 0.035f) else Color.Black.copy(alpha = 0.035f)
-                val step = 40.dp.toPx()
-                var x = 0f
-                while (x < size.width) {
-                    drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
-                    x += step
-                }
-                var y = 0f
-                while (y < size.height) {
-                    drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
-                    y += step
-                }
-                drawRect(
-                    color = tertiary.copy(alpha = 0.06f),
-                    topLeft = Offset(size.width - 110.dp.toPx(), 0f),
-                    size = Size(110.dp.toPx(), 8.dp.toPx()),
+                drawCircle(
+                    color = tertiary.copy(alpha = 0.05f),
+                    radius = size.width * 0.55f,
+                    center = Offset(size.width * 0.95f, size.height * 0.08f),
+                )
+                drawCircle(
+                    color = primary.copy(alpha = 0.03f),
+                    radius = size.width * 0.45f,
+                    center = Offset(size.width * 0.02f, size.height * 0.86f),
+                )
+                drawCircle(
+                    color = secondary.copy(alpha = 0.03f),
+                    radius = size.width * 0.28f,
+                    center = Offset(size.width * 0.22f, size.height * 0.16f),
                 )
             }
 
-            AppSkin.CONTEMPORARY -> {
-                drawRect(
-                    color = primary.copy(alpha = 0.07f),
-                    topLeft = Offset(size.width * 0.58f, 0f),
-                    size = Size(size.width * 0.42f, size.height * 0.24f),
+            AppSkin.ROSEWATER -> {
+                val blush = art.accents[0]
+                val peach = art.accents[1]
+                val sage = art.accents[2]
+                drawCircle(
+                    color = secondary.copy(alpha = 0.10f),
+                    radius = size.width * 0.62f,
+                    center = Offset(size.width * 1.02f, size.height * 0.02f),
                 )
                 drawCircle(
-                    color = secondary.copy(alpha = 0.08f),
-                    radius = size.width * 0.28f,
-                    center = Offset(size.width * 0.05f, size.height * 0.72f),
+                    color = peach.copy(alpha = 0.12f),
+                    radius = size.width * 0.38f,
+                    center = Offset(size.width * 0.04f, size.height * 0.74f),
                 )
-                rotate(-16f, Offset(size.width * 0.82f, size.height * 0.18f)) {
-                    drawRect(
-                        color = tertiary.copy(alpha = 0.16f),
-                        topLeft = Offset(size.width * 0.74f, size.height * 0.10f),
-                        size = Size(size.width * 0.34f, 48.dp.toPx()),
-                    )
-                }
-                val stripe = Path().apply {
-                    moveTo(0f, size.height * 0.92f)
-                    lineTo(size.width * 0.34f, size.height * 0.92f)
-                    lineTo(size.width * 0.26f, size.height)
-                    lineTo(0f, size.height)
-                    close()
-                }
-                drawPath(stripe, primary.copy(alpha = 0.06f))
+                drawCircle(
+                    color = blush.copy(alpha = 0.12f),
+                    radius = size.width * 0.26f,
+                    center = Offset(size.width * 0.12f, size.height * 0.20f),
+                )
+                drawCircle(
+                    color = sage.copy(alpha = 0.10f),
+                    radius = size.width * 0.20f,
+                    center = Offset(size.width * 0.90f, size.height * 0.90f),
+                )
+            }
+
+            AppSkin.AETHER -> {
+                val sky = art.accents[1]
+                val periwinkle = art.accents[2]
+                val cloud = if (dark) Color(0xFFB8D9F0).copy(alpha = 0.05f) else Color.White.copy(alpha = 0.55f)
+                drawCircle(
+                    color = sky.copy(alpha = 0.14f),
+                    radius = size.width * 0.64f,
+                    center = Offset(size.width * 0.86f, size.height * 0.04f),
+                )
+                drawCircle(
+                    color = periwinkle.copy(alpha = 0.10f),
+                    radius = size.width * 0.42f,
+                    center = Offset(size.width * 0.02f, size.height * 0.30f),
+                )
+                drawOval(
+                    color = cloud,
+                    topLeft = Offset(size.width * 0.44f, size.height * 0.78f),
+                    size = Size(size.width * 0.68f, size.width * 0.24f),
+                )
+                drawOval(
+                    color = cloud.copy(alpha = cloud.alpha * 0.8f),
+                    topLeft = Offset(size.width * -0.20f, size.height * 0.88f),
+                    size = Size(size.width * 0.74f, size.width * 0.26f),
+                )
+                val arc = sky.copy(alpha = 0.18f)
+                drawArc(
+                    color = arc,
+                    startAngle = 190f,
+                    sweepAngle = 160f,
+                    useCenter = false,
+                    topLeft = Offset(size.width * 0.12f, size.height * 0.62f),
+                    size = Size(size.width * 1.1f, size.width * 1.1f),
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
+
+            AppSkin.SOLSTICE -> {
+                val amber = art.accents[0]
+                val apricot = art.lightHero.first()
+                val coral = art.lightHero.last()
+                val sunCenter = Offset(size.width * 0.88f, size.height * 0.10f)
+                drawCircle(
+                    color = amber.copy(alpha = if (dark) 0.08f else 0.14f),
+                    radius = size.width * 0.44f,
+                    center = sunCenter,
+                )
+                drawCircle(
+                    color = apexColor(amber, coral, dark).copy(alpha = 0.10f),
+                    radius = size.width * 0.30f,
+                    center = sunCenter,
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(Color.Transparent, apexColor(apricot, coral, dark).copy(alpha = 0.08f)),
+                        startY = size.height * 0.72f,
+                        endY = size.height,
+                    ),
+                    topLeft = Offset(0f, size.height * 0.70f),
+                    size = Size(size.width, size.height * 0.30f),
+                )
             }
         }
     }
 }
+
+private fun apexColor(light: Color, darkColor: Color, dark: Boolean): Color =
+    if (dark) darkColor else light

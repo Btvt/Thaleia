@@ -1,5 +1,6 @@
 package com.paper.thaleia.ui.core
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,10 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -67,30 +69,34 @@ fun SkinCalendarHeader(
     when (skin) {
         AppSkin.EDITORIAL -> Column(modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onPreviousMonth) { Text(previousLabel) }
-                Text(
-                    text = monthLabel,
-                    style = MaterialTheme.typography.headlineLarge,
+                TextButton(onClick = onPreviousMonth, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+                    Text("←", style = MaterialTheme.typography.titleMedium)
+                }
+                Column(
                     modifier = Modifier
                         .weight(1f)
                         .clickable(onClick = onMonthClick)
-                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                )
-                IconButton(onClick = onNextMonth) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_drop_down),
-                        contentDescription = nextLabel,
-                        modifier = Modifier.padding(0.dp),
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = monthLabel,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                 }
                 IconButton(onClick = onLegendClick) {
                     Icon(painterResource(infoIcon), contentDescription = legendLabel)
                 }
+                TextButton(onClick = onNextMonth, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+                    Text("→", style = MaterialTheme.typography.titleMedium)
+                }
             }
-            Text(
-                text = stringResource(R.string.calendar_title),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.tertiary,
+            androidx.compose.material3.HorizontalDivider(
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+            )
+            androidx.compose.material3.HorizontalDivider(
+                modifier = Modifier.padding(top = 2.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
             )
         }
 
@@ -98,7 +104,7 @@ fun SkinCalendarHeader(
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(26.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
         ) {
             Row(
                 modifier = Modifier
@@ -122,88 +128,185 @@ fun SkinCalendarHeader(
             }
         }
 
-        AppSkin.MINIMALIST -> Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .border(1.dp, MaterialTheme.colorScheme.outline),
-            verticalAlignment = Alignment.CenterVertically,
+        AppSkin.MINIMALIST -> Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            TextButton(onClick = onPreviousMonth, modifier = Modifier.weight(0.3f)) {
-                Text("←", style = MaterialTheme.typography.titleMedium)
-            }
-            Text(
-                text = monthLabel.uppercase(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onMonthClick)
-                    .padding(vertical = 10.dp),
-            )
-            IconButton(onClick = onLegendClick) {
-                Icon(painterResource(infoIcon), contentDescription = legendLabel, modifier = Modifier.size(20.dp))
-            }
-            TextButton(onClick = onNextMonth, modifier = Modifier.weight(0.3f)) {
-                Text("→", style = MaterialTheme.typography.titleMedium)
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onPreviousMonth) {
+                    Text("←", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(
+                    text = monthLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onMonthClick)
+                        .padding(vertical = 12.dp),
+                )
+                IconButton(onClick = onLegendClick) {
+                    Icon(
+                        painterResource(infoIcon),
+                        contentDescription = legendLabel,
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = onNextMonth) {
+                    Text("→", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
 
-        AppSkin.CONTEMPORARY -> Row(
+        AppSkin.ROSEWATER -> Row(
             modifier = modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            TextButton(
+            Surface(
                 onClick = onPreviousMonth,
-                modifier = Modifier
-                    .border(2.dp, MaterialTheme.colorScheme.onBackground)
-                    .background(MaterialTheme.colorScheme.surface),
-            ) { Text("←", fontWeight = FontWeight.Black) }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .border(2.dp, MaterialTheme.colorScheme.onBackground)
-                    .clickable(onClick = onMonthClick)
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primaryContainer),
+                modifier = Modifier.size(44.dp),
             ) {
-                val parts = monthLabel.split(" ")
-                val monthPart = if (parts.size > 1) parts.dropLast(1).joinToString(" ") else monthLabel
-                val yearPart = if (parts.size > 1) parts.last() else ""
-                Column {
-                    Text(
-                        text = monthPart.uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Black,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    if (yearPart.isNotEmpty()) {
-                        Text(
-                            text = yearPart,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.sp,
-                            maxLines = 1,
-                        )
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Text("‹", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
-            IconButton(
-                onClick = onLegendClick,
+            Column(
                 modifier = Modifier
-                    .size(48.dp)
-                    .border(2.dp, MaterialTheme.colorScheme.onBackground)
-                    .background(MaterialTheme.colorScheme.tertiary),
+                    .weight(1f)
+                    .clickable(onClick = onMonthClick)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(painterResource(infoIcon), contentDescription = legendLabel, modifier = Modifier.size(20.dp))
+                Text(
+                    text = monthLabel,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
-            TextButton(
+            IconButton(onClick = onLegendClick, modifier = Modifier.size(44.dp)) {
+                Icon(
+                    painterResource(infoIcon),
+                    contentDescription = legendLabel,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Surface(
                 onClick = onNextMonth,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primaryContainer),
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+
+        AppSkin.AETHER -> Column(modifier = modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onPreviousMonth, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+                    Text("←", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onMonthClick)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = monthLabel,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+                IconButton(onClick = onLegendClick) {
+                    Icon(painterResource(infoIcon), contentDescription = legendLabel)
+                }
+                TextButton(onClick = onNextMonth, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+                    Text("→", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Box(
                 modifier = Modifier
-                    .border(2.dp, MaterialTheme.colorScheme.onBackground)
-                    .background(MaterialTheme.colorScheme.surface),
-            ) { Text("→", fontWeight = FontWeight.Black) }
+                    .padding(top = 4.dp)
+                    .width(56.dp)
+                    .size(width = 56.dp, height = 2.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.secondary,
+                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0f),
+                            ),
+                        ),
+                    ),
+            )
+        }
+
+        AppSkin.SOLSTICE -> Row(
+            modifier = modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Surface(
+                onClick = onPreviousMonth,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("‹", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onMonthClick)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = monthLabel,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            IconButton(onClick = onLegendClick, modifier = Modifier.size(44.dp)) {
+                Icon(
+                    painterResource(infoIcon),
+                    contentDescription = legendLabel,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Surface(
+                onClick = onNextMonth,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                }
+            }
         }
     }
 }
@@ -229,8 +332,10 @@ fun SkinCalendarCell(
     val shape = when (skin) {
         AppSkin.EDITORIAL -> RoundedCornerShape(2.dp)
         AppSkin.BOTANICAL -> RoundedCornerShape(18.dp)
-        AppSkin.MINIMALIST -> RoundedCornerShape(0.dp)
-        AppSkin.CONTEMPORARY -> RoundedCornerShape(topStart = 0.dp, topEnd = 10.dp, bottomEnd = 0.dp, bottomStart = 10.dp)
+        AppSkin.MINIMALIST -> RoundedCornerShape(16.dp)
+        AppSkin.ROSEWATER -> CircleShape
+        AppSkin.AETHER -> CircleShape
+        AppSkin.SOLSTICE -> RoundedCornerShape(14.dp)
     }
     val background = when (skin) {
         AppSkin.EDITORIAL -> when {
@@ -253,49 +358,70 @@ fun SkinCalendarCell(
         }
         AppSkin.MINIMALIST -> when {
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
-            isSelected -> MaterialTheme.colorScheme.secondaryContainer
-            isLogged -> MaterialTheme.colorScheme.onSurface
-            isPredicted -> MaterialTheme.colorScheme.surface
-            phase != null -> phaseColor(phase).copy(alpha = 0.45f)
+            isSelected -> MaterialTheme.colorScheme.primaryContainer
+            isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            isLogged -> MaterialTheme.colorScheme.primary
+            isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+            phase != null -> phaseColor(phase).copy(alpha = 0.55f)
             else -> Color.Transparent
         }
-        AppSkin.CONTEMPORARY -> when {
+        AppSkin.ROSEWATER -> when {
+            isSelected -> MaterialTheme.colorScheme.primary
+            inRange -> MaterialTheme.colorScheme.secondaryContainer
+            isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            isLogged -> MaterialTheme.colorScheme.secondary
+            isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+            phase != null -> phaseColor(phase).copy(alpha = 0.9f)
+            else -> MaterialTheme.colorScheme.surfaceContainerLow
+        }
+        AppSkin.AETHER -> when {
+            isSelected -> MaterialTheme.colorScheme.primary
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
-            isSelected -> MaterialTheme.colorScheme.secondaryContainer
-            isHighlighted -> MaterialTheme.colorScheme.secondaryContainer
-            isLogged -> MaterialTheme.colorScheme.primaryContainer
-            isPredicted -> MaterialTheme.colorScheme.tertiaryContainer
-            phase != null -> phaseColor(phase)
+            isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+            isLogged -> MaterialTheme.colorScheme.secondary
+            isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            phase != null -> phaseColor(phase).copy(alpha = 0.9f)
+            else -> Color.Transparent
+        }
+        AppSkin.SOLSTICE -> when {
+            isSelected -> MaterialTheme.colorScheme.primary
+            inRange -> MaterialTheme.colorScheme.tertiaryContainer
+            isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+            isLogged -> MaterialTheme.colorScheme.secondary
+            isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+            phase != null -> phaseColor(phase).copy(alpha = 0.9f)
             else -> Color.Transparent
         }
     }
+    val emphasis = inRange || isSelected || isToday || isHighlighted
     val borderWidth = when (skin) {
-        AppSkin.MINIMALIST -> if (inRange || isSelected || isToday || isHighlighted) 2.dp else 1.dp
-        AppSkin.CONTEMPORARY -> if (inRange || isSelected || isToday || isHighlighted || isLogged || isPredicted) 2.dp else 1.dp
-        else -> if (inRange || isSelected || isToday || isHighlighted) 2.dp else 0.dp
+        AppSkin.MINIMALIST, AppSkin.ROSEWATER, AppSkin.AETHER, AppSkin.SOLSTICE -> if (emphasis) 2.dp else 0.dp
+        else -> if (emphasis) 2.dp else 0.dp
     }
     val borderColor = when {
         inRange -> MaterialTheme.colorScheme.tertiary
         isSelected || isToday -> MaterialTheme.colorScheme.primary
         isHighlighted -> MaterialTheme.colorScheme.secondary
-        skin == AppSkin.MINIMALIST -> MaterialTheme.colorScheme.outlineVariant
-        skin == AppSkin.CONTEMPORARY -> MaterialTheme.colorScheme.onBackground
         else -> Color.Transparent
     }
-    val dateColor = when {
+    val filled = when {
         skin == AppSkin.MINIMALIST && isLogged -> MaterialTheme.colorScheme.onPrimary
-        else -> MaterialTheme.colorScheme.onSurface
+        isSelected && (skin == AppSkin.ROSEWATER || skin == AppSkin.AETHER || skin == AppSkin.SOLSTICE) ->
+            MaterialTheme.colorScheme.onPrimary
+        isLogged && (skin == AppSkin.ROSEWATER || skin == AppSkin.AETHER || skin == AppSkin.SOLSTICE) ->
+            MaterialTheme.colorScheme.onSecondary
+        else -> null
     }
-    val markerTint = when {
-        skin == AppSkin.MINIMALIST && isLogged -> MaterialTheme.colorScheme.onPrimary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val dateColor = filled ?: MaterialTheme.colorScheme.onSurface
+    val markerTint = filled ?: MaterialTheme.colorScheme.onSurfaceVariant
     val dateLabel = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
     val phaseCode = phase?.let { stringResource(it.codeRes()) }
+    val showPhaseCode = phaseCode != null &&
+        (skin == AppSkin.EDITORIAL || skin == AppSkin.BOTANICAL || skin == AppSkin.MINIMALIST)
 
     Box(
         modifier = Modifier
-            .padding(if (skin == AppSkin.MINIMALIST) 1.dp else 2.dp)
+            .padding(if (skin == AppSkin.MINIMALIST || skin == AppSkin.ROSEWATER || skin == AppSkin.AETHER) 2.dp else 2.dp)
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(shape)
@@ -330,7 +456,9 @@ fun SkinCalendarCell(
                     .padding(if (skin == AppSkin.MINIMALIST) 3.dp else 5.dp)
                     .size(5.dp)
                     .clip(CircleShape)
-                    .background(if (skin == AppSkin.MINIMALIST) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary),
+                    .background(
+                        if (skin == AppSkin.MINIMALIST) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                    ),
             )
         } else if (isPredicted) {
             Box(
@@ -342,14 +470,14 @@ fun SkinCalendarCell(
                     .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
             )
         }
-        if (phaseCode != null && skin != AppSkin.CONTEMPORARY) {
+        if (showPhaseCode) {
             Text(
-                text = phaseCode,
+                text = phaseCode.orEmpty(),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = if (skin == AppSkin.MINIMALIST) 8.sp else 9.sp,
                     lineHeight = 10.sp,
                 ),
-                color = if (skin == AppSkin.MINIMALIST && isLogged) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = filled ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -360,11 +488,13 @@ fun SkinCalendarCell(
             text = date.dayOfMonth.toString(),
             style = when (skin) {
                 AppSkin.EDITORIAL -> MaterialTheme.typography.bodyLarge
-                AppSkin.MINIMALIST -> MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
-                AppSkin.CONTEMPORARY -> MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Black)
+                AppSkin.MINIMALIST -> MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
                 AppSkin.BOTANICAL -> MaterialTheme.typography.bodyMedium
+                AppSkin.ROSEWATER -> MaterialTheme.typography.bodyMedium
+                AppSkin.AETHER -> MaterialTheme.typography.bodyMedium
+                AppSkin.SOLSTICE -> MaterialTheme.typography.bodyMedium
             },
-            fontWeight = if (isToday || isLogged) FontWeight.Bold else FontWeight.Normal,
+            fontWeight = if (isToday || isLogged || isSelected) FontWeight.Bold else FontWeight.Normal,
             textDecoration = if (skin == AppSkin.EDITORIAL && isToday) TextDecoration.Underline else null,
             color = dateColor,
             modifier = Modifier.align(Alignment.Center),
@@ -387,7 +517,7 @@ fun SkinCalendarCell(
                         painter = painterResource(display.flow.iconRes()),
                         contentDescription = null,
                         modifier = Modifier.size(10.dp),
-                        tint = if (skin == AppSkin.MINIMALIST && isLogged) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                        tint = filled ?: MaterialTheme.colorScheme.primary,
                     )
                 }
                 if (display.hasNote) {
@@ -411,7 +541,7 @@ fun SkinCalendarCell(
                         painter = painterResource(LocalSkin.current.icons.fertile),
                         contentDescription = null,
                         modifier = Modifier.size(9.dp),
-                        tint = if (skin == AppSkin.MINIMALIST && isLogged) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.secondary,
+                        tint = filled ?: MaterialTheme.colorScheme.secondary,
                     )
                 }
                 if (display.hiddenLabelCount > 0) {

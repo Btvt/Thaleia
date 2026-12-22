@@ -191,12 +191,31 @@ fun SkinPickerScreen(
 
 @Composable
 fun SkinPreviewSwatch(skin: AppSkin, modifier: Modifier = Modifier) {
-    val colors = skinDefinition(skin).lightColors
+    val definition = skinDefinition(skin)
+    val colors = definition.lightColors
     val shape = when (skin) {
         AppSkin.BOTANICAL -> RoundedCornerShape(22.dp)
         AppSkin.EDITORIAL -> RoundedCornerShape(3.dp)
-        AppSkin.MINIMALIST -> RoundedCornerShape(0.dp)
-        AppSkin.CONTEMPORARY -> RoundedCornerShape(topStart = 0.dp, topEnd = 16.dp, bottomEnd = 0.dp, bottomStart = 16.dp)
+        AppSkin.MINIMALIST -> RoundedCornerShape(18.dp)
+        AppSkin.ROSEWATER -> RoundedCornerShape(24.dp)
+        AppSkin.AETHER -> RoundedCornerShape(26.dp)
+        AppSkin.SOLSTICE -> RoundedCornerShape(24.dp)
+    }
+    val blockShape = when (skin) {
+        AppSkin.EDITORIAL -> RoundedCornerShape(1.dp)
+        else -> RoundedCornerShape(8.dp)
+    }
+    val pillShape = when (skin) {
+        AppSkin.EDITORIAL -> RoundedCornerShape(1.dp)
+        else -> RoundedCornerShape(50)
+    }
+    val dotShape = when (skin) {
+        AppSkin.EDITORIAL -> RoundedCornerShape(0.dp)
+        else -> RoundedCornerShape(50)
+    }
+    val topStartColors = when (skin) {
+        AppSkin.ROSEWATER, AppSkin.AETHER, AppSkin.SOLSTICE -> definition.art.lightHero
+        else -> listOf(colors.primary, colors.primary)
     }
     Column(
         modifier = modifier
@@ -215,14 +234,14 @@ fun SkinPreviewSwatch(skin: AppSkin, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .weight(1.3f)
                     .height(22.dp)
-                    .clip(if (skin == AppSkin.BOTANICAL) RoundedCornerShape(8.dp) else RoundedCornerShape(1.dp))
-                    .background(colors.primary),
+                    .clip(blockShape)
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(topStartColors)),
             )
             Box(
                 modifier = Modifier
                     .weight(0.7f)
                     .height(22.dp)
-                    .clip(if (skin == AppSkin.BOTANICAL) RoundedCornerShape(8.dp) else RoundedCornerShape(1.dp))
+                    .clip(blockShape)
                     .background(colors.tertiaryContainer),
             )
         }
@@ -230,7 +249,7 @@ fun SkinPreviewSwatch(skin: AppSkin, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(if (skin == AppSkin.BOTANICAL) RoundedCornerShape(50) else RoundedCornerShape(1.dp))
+                .clip(pillShape)
                 .background(colors.secondary),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -238,7 +257,7 @@ fun SkinPreviewSwatch(skin: AppSkin, modifier: Modifier = Modifier) {
                 Box(
                     modifier = Modifier
                         .size(5.dp)
-                        .clip(if (skin == AppSkin.BOTANICAL) RoundedCornerShape(50) else RoundedCornerShape(0.dp))
+                        .clip(dotShape)
                         .background(if (index == 0) colors.primary else colors.surfaceVariant),
                 )
             }

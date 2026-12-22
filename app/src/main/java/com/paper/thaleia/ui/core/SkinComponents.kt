@@ -43,6 +43,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
@@ -120,7 +121,6 @@ private fun SkinTopBar(
                 .fillMaxWidth()
                 .then(insetModifier)
                 .padding(horizontal = 24.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
@@ -130,7 +130,7 @@ private fun SkinTopBar(
                 }
                 if (kicker != null) {
                     Text(
-                        text = kicker,
+                        text = kicker.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.padding(start = 4.dp),
@@ -141,7 +141,7 @@ private fun SkinTopBar(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 40.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() },
             )
@@ -150,10 +150,17 @@ private fun SkinTopBar(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
             HorizontalDivider(
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 10.dp),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(top = 3.dp),
+                thickness = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
         }
@@ -217,32 +224,36 @@ private fun SkinTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(insetModifier)
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f)),
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 16.dp),
+                    .heightIn(min = 52.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
-                    TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    TextButton(
+                        onClick = onBack,
+                        contentPadding = PaddingValues(horizontal = 4.dp),
+                        modifier = Modifier.padding(end = 6.dp),
+                    ) {
                         Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     if (kicker != null) {
                         Text(
-                            text = kicker.uppercase(),
+                            text = kicker,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.tertiary,
                         )
                     }
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.semantics { heading() },
                     )
                 }
@@ -253,74 +264,166 @@ private fun SkinTopBar(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         }
 
-        AppSkin.CONTEMPORARY -> Column(
+        AppSkin.ROSEWATER -> Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(insetModifier)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(2.dp, MaterialTheme.colorScheme.onBackground)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 10.dp)) {
+                    TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                if (kicker != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(start = 4.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondary),
+                        )
                         Text(
-                            stringResource(R.string.action_back),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Black,
+                            text = kicker,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
-                ) {
-                    if (kicker != null) {
-                        Text(
-                            text = kicker.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.tertiary)
-                        .padding(horizontal = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    actions()
-                }
+                Spacer(Modifier.weight(1f))
+                actions()
             }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() },
+            )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                 )
-            } else {
-                Spacer(Modifier.height(8.dp))
+            }
+        }
+
+        AppSkin.AETHER -> Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(insetModifier)
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                if (kicker != null) {
+                    Text(
+                        text = kicker.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 1.8.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                actions()
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .semantics { heading() },
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+        }
+
+        AppSkin.SOLSTICE -> Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(insetModifier)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                if (kicker != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(start = 4.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondary),
+                        )
+                        Text(
+                            text = kicker.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                actions()
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -328,10 +431,12 @@ private fun SkinTopBar(
 
 @Composable
 fun skinCardShape(skin: AppSkin, cornerRadius: Dp): Shape = when (skin) {
-    AppSkin.EDITORIAL -> RoundedCornerShape(3.dp)
+    AppSkin.EDITORIAL -> RoundedCornerShape(2.dp)
     AppSkin.BOTANICAL -> RoundedCornerShape(cornerRadius.coerceAtLeast(22.dp))
-    AppSkin.MINIMALIST -> RoundedCornerShape(0.dp)
-    AppSkin.CONTEMPORARY -> RoundedCornerShape(topStart = 0.dp, topEnd = 22.dp, bottomEnd = 0.dp, bottomStart = 22.dp)
+    AppSkin.MINIMALIST -> RoundedCornerShape(20.dp)
+    AppSkin.ROSEWATER -> RoundedCornerShape(26.dp)
+    AppSkin.AETHER -> RoundedCornerShape(28.dp)
+    AppSkin.SOLSTICE -> RoundedCornerShape(26.dp)
 }
 
 @Composable
@@ -350,13 +455,17 @@ fun SkinCard(
         AppSkin.EDITORIAL -> MaterialTheme.colorScheme.surface
         AppSkin.BOTANICAL -> MaterialTheme.colorScheme.surfaceContainerLow
         AppSkin.MINIMALIST -> MaterialTheme.colorScheme.surface
-        AppSkin.CONTEMPORARY -> MaterialTheme.colorScheme.surface
+        AppSkin.ROSEWATER -> MaterialTheme.colorScheme.surfaceContainerLowest
+        AppSkin.AETHER -> MaterialTheme.colorScheme.surface.copy(alpha = 0.86f)
+        AppSkin.SOLSTICE -> MaterialTheme.colorScheme.surfaceContainerLow
     }
     val padding = contentPadding ?: when (skin) {
         AppSkin.EDITORIAL -> PaddingValues(horizontal = 20.dp, vertical = 18.dp)
         AppSkin.BOTANICAL -> PaddingValues(20.dp)
-        AppSkin.MINIMALIST -> PaddingValues(14.dp)
-        AppSkin.CONTEMPORARY -> PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+        AppSkin.MINIMALIST -> PaddingValues(18.dp)
+        AppSkin.ROSEWATER -> PaddingValues(20.dp)
+        AppSkin.AETHER -> PaddingValues(20.dp)
+        AppSkin.SOLSTICE -> PaddingValues(20.dp)
     }
     val clickModifier = if (onClick != null) {
         Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -376,18 +485,28 @@ fun SkinCard(
             BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
             shape,
         )
-        AppSkin.MINIMALIST -> base.border(
-            BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outline),
+        AppSkin.MINIMALIST -> if (borderColor != null) base.border(BorderStroke(1.dp, borderColor), shape) else base
+        AppSkin.ROSEWATER -> base.border(
+            BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)),
             shape,
         )
-        AppSkin.CONTEMPORARY -> base.border(
-            BorderStroke(2.dp, borderColor ?: MaterialTheme.colorScheme.onBackground),
+        AppSkin.AETHER -> base.border(
+            BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            shape,
+        )
+        AppSkin.SOLSTICE -> base.border(
+            BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
             shape,
         )
     }
     Column(
         modifier = framed.padding(padding),
-        verticalArrangement = Arrangement.spacedBy(if (skin == AppSkin.MINIMALIST) 6.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(
+            when (skin) {
+                AppSkin.ROSEWATER, AppSkin.AETHER, AppSkin.SOLSTICE -> 12.dp
+                else -> 10.dp
+            },
+        ),
         content = content,
     )
 }
@@ -443,10 +562,9 @@ fun SkinSectionTitle(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = title.uppercase(),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .weight(1f)
@@ -455,26 +573,64 @@ fun SkinSectionTitle(
             trailing?.invoke()
         }
 
-        AppSkin.CONTEMPORARY -> Row(
+        AppSkin.ROSEWATER -> Row(
+            modifier = modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondary),
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            trailing?.invoke()
+        }
+
+        AppSkin.AETHER -> Row(
             modifier = modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            trailing?.invoke()
+        }
+
+        AppSkin.SOLSTICE -> Column(modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Box(
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier
-                        .padding(top = 3.dp)
-                        .width(48.dp)
-                        .height(5.dp)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .weight(1f)
+                        .semantics { heading() },
                 )
+                trailing?.invoke()
             }
-            trailing?.invoke()
+            Box(
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .width(28.dp)
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.primary),
+            )
         }
     }
 }
@@ -491,34 +647,24 @@ fun SkinChip(
     val skin = LocalAppSkin.current
     val shape = when (skin) {
         AppSkin.EDITORIAL -> RoundedCornerShape(2.dp)
-        AppSkin.BOTANICAL -> RoundedCornerShape(50)
-        AppSkin.MINIMALIST -> RoundedCornerShape(0.dp)
-        AppSkin.CONTEMPORARY -> RoundedCornerShape(0.dp)
+        else -> RoundedCornerShape(50)
     }
     val container = when {
         !enabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        selected -> when (skin) {
-            AppSkin.EDITORIAL -> MaterialTheme.colorScheme.primary
-            AppSkin.BOTANICAL -> MaterialTheme.colorScheme.primary
-            AppSkin.MINIMALIST -> MaterialTheme.colorScheme.primary
-            AppSkin.CONTEMPORARY -> MaterialTheme.colorScheme.tertiary
-        }
-        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.surface
     }
     val content = when {
         !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-        selected -> when (skin) {
-            AppSkin.EDITORIAL -> MaterialTheme.colorScheme.onPrimary
-            AppSkin.BOTANICAL -> MaterialTheme.colorScheme.onPrimary
-            AppSkin.MINIMALIST -> MaterialTheme.colorScheme.onPrimary
-            AppSkin.CONTEMPORARY -> MaterialTheme.colorScheme.onTertiary
-        }
+        selected -> MaterialTheme.colorScheme.onPrimary
         else -> MaterialTheme.colorScheme.onSurface
     }
     val borderColor = when {
         !enabled -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         selected -> container
-        skin == AppSkin.CONTEMPORARY -> MaterialTheme.colorScheme.onBackground
+        skin == AppSkin.MINIMALIST -> Color.Transparent
+        skin == AppSkin.AETHER -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+        skin == AppSkin.ROSEWATER -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.outlineVariant
     }
     Row(
@@ -526,9 +672,9 @@ fun SkinChip(
             .defaultMinSize(minHeight = 48.dp)
             .clip(shape)
             .background(container)
-            .border(if (skin == AppSkin.CONTEMPORARY) 2.dp else 1.dp, borderColor, shape)
+            .border(1.dp, borderColor, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (skin == AppSkin.MINIMALIST) 10.dp else 14.dp, vertical = 6.dp),
+            .padding(horizontal = if (skin == AppSkin.MINIMALIST) 12.dp else 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -536,11 +682,10 @@ fun SkinChip(
         Text(
             text = label,
             style = when (skin) {
-                AppSkin.MINIMALIST -> MaterialTheme.typography.labelMedium
-                AppSkin.CONTEMPORARY -> MaterialTheme.typography.labelLarge
+                AppSkin.MINIMALIST, AppSkin.AETHER -> MaterialTheme.typography.labelMedium
                 else -> MaterialTheme.typography.bodyMedium
             },
-            fontWeight = if (selected || skin == AppSkin.CONTEMPORARY) FontWeight.Bold else FontWeight.Normal,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = content,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -558,9 +703,7 @@ fun SkinPrimaryButton(
     val skin = LocalAppSkin.current
     val shape = when (skin) {
         AppSkin.EDITORIAL -> RoundedCornerShape(2.dp)
-        AppSkin.BOTANICAL -> RoundedCornerShape(50)
-        AppSkin.MINIMALIST -> RoundedCornerShape(0.dp)
-        AppSkin.CONTEMPORARY -> RoundedCornerShape(topStart = 0.dp, topEnd = 16.dp, bottomEnd = 0.dp, bottomStart = 16.dp)
+        else -> RoundedCornerShape(50)
     }
     Button(
         onClick = onClick,
@@ -569,11 +712,7 @@ fun SkinPrimaryButton(
         shape = shape,
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (skin == AppSkin.CONTEMPORARY) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.primary
-            },
+            containerColor = MaterialTheme.colorScheme.primary,
         ),
         content = content,
     )
@@ -589,16 +728,14 @@ fun SkinOutlinedButton(
     val skin = LocalAppSkin.current
     val shape = when (skin) {
         AppSkin.EDITORIAL -> RoundedCornerShape(2.dp)
-        AppSkin.BOTANICAL -> RoundedCornerShape(50)
-        AppSkin.MINIMALIST -> RoundedCornerShape(0.dp)
-        AppSkin.CONTEMPORARY -> RoundedCornerShape(topStart = 0.dp, topEnd = 16.dp, bottomEnd = 0.dp, bottomStart = 16.dp)
+        else -> RoundedCornerShape(50)
     }
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 52.dp),
         shape = shape,
-        border = BorderStroke(if (skin == AppSkin.CONTEMPORARY) 2.dp else 1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         content = content,
     )
@@ -629,20 +766,29 @@ fun SkinActionButton(
 fun SkinBadge(text: String, modifier: Modifier = Modifier) {
     val skin = LocalAppSkin.current
     val shape = when (skin) {
-        AppSkin.BOTANICAL -> RoundedCornerShape(50)
-        AppSkin.MINIMALIST -> RoundedCornerShape(0.dp)
-        AppSkin.CONTEMPORARY -> RoundedCornerShape(0.dp)
         AppSkin.EDITORIAL -> RoundedCornerShape(2.dp)
+        else -> RoundedCornerShape(50)
+    }
+    val container = when (skin) {
+        AppSkin.MINIMALIST -> MaterialTheme.colorScheme.surfaceContainerHigh
+        AppSkin.AETHER -> MaterialTheme.colorScheme.tertiaryContainer
+        AppSkin.SOLSTICE -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.primaryContainer
+    }
+    val content = when (skin) {
+        AppSkin.MINIMALIST -> MaterialTheme.colorScheme.onBackground
+        AppSkin.AETHER -> MaterialTheme.colorScheme.onTertiaryContainer
+        AppSkin.SOLSTICE -> MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.onPrimaryContainer
     }
     Surface(
         modifier = modifier,
         shape = shape,
-        color = if (skin == AppSkin.CONTEMPORARY) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primaryContainer,
-        contentColor = if (skin == AppSkin.CONTEMPORARY) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onPrimaryContainer,
-        border = if (skin == AppSkin.MINIMALIST || skin == AppSkin.CONTEMPORARY) BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground) else null,
+        color = container,
+        contentColor = content,
     ) {
         Text(
-            text = if (skin == AppSkin.MINIMALIST || skin == AppSkin.CONTEMPORARY) text.uppercase() else text,
+            text = if (skin == AppSkin.EDITORIAL || skin == AppSkin.MINIMALIST) text.uppercase() else text,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),

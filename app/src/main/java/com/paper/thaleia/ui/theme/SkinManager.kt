@@ -34,11 +34,23 @@ object SkinManager {
             descriptionRes = R.string.skin_minimalist_description,
             navigationRes = R.string.skin_minimalist_navigation,
         )
-        AppSkin.CONTEMPORARY -> SkinInfo(
-            nameRes = R.string.skin_contemporary_name,
-            taglineRes = R.string.skin_contemporary_tagline,
-            descriptionRes = R.string.skin_contemporary_description,
-            navigationRes = R.string.skin_contemporary_navigation,
+        AppSkin.ROSEWATER -> SkinInfo(
+            nameRes = R.string.skin_rosewater_name,
+            taglineRes = R.string.skin_rosewater_tagline,
+            descriptionRes = R.string.skin_rosewater_description,
+            navigationRes = R.string.skin_rosewater_navigation,
+        )
+        AppSkin.AETHER -> SkinInfo(
+            nameRes = R.string.skin_aether_name,
+            taglineRes = R.string.skin_aether_tagline,
+            descriptionRes = R.string.skin_aether_description,
+            navigationRes = R.string.skin_aether_navigation,
+        )
+        AppSkin.SOLSTICE -> SkinInfo(
+            nameRes = R.string.skin_solstice_name,
+            taglineRes = R.string.skin_solstice_tagline,
+            descriptionRes = R.string.skin_solstice_description,
+            navigationRes = R.string.skin_solstice_navigation,
         )
     }
 }
