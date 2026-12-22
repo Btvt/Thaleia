@@ -20,7 +20,7 @@ class DayEditLogicTest {
                 date = date,
                 isPeriodDay = true,
                 flowLevel = FlowLevel.MEDIUM,
-                symptoms = emptySet(),
+                labels = emptySet(),
                 note = null,
             ),
             defaults,
@@ -33,7 +33,7 @@ class DayEditLogicTest {
             date = date,
             isPeriodDay = false,
             flowLevel = FlowLevel.HEAVY,
-            symptoms = setOf(Symptom.CRAMPS),
+            labels = setOf(LogLabel.CRAMPS),
             note = "fake note",
         )
 
@@ -55,14 +55,14 @@ class DayEditLogicTest {
             date = date,
             isPeriodDay = true,
             selectedFlow = FlowLevel.MEDIUM,
-            symptoms = emptySet(),
+            labels = emptySet(),
             note = "",
             existing = null,
         )
 
         assertTrue(saved.isPeriodDay)
         assertEquals(FlowLevel.MEDIUM, saved.flowLevel)
-        assertTrue(saved.symptoms.isEmpty())
+        assertTrue(saved.labels.isEmpty())
         assertNull(saved.note)
     }
 
@@ -72,12 +72,12 @@ class DayEditLogicTest {
             date = date,
             isPeriodDay = true,
             flow = FlowLevel.LIGHT,
-            symptoms = setOf(Symptom.HEADACHE, Symptom.FATIGUE),
+            labels = setOf(LogLabel.HEADACHE, LogLabel.FATIGUE),
             note = "  fake note  ",
         )
 
         assertEquals(FlowLevel.LIGHT, saved.flowLevel)
-        assertEquals(setOf(Symptom.HEADACHE, Symptom.FATIGUE), saved.symptoms)
+        assertEquals(setOf(LogLabel.HEADACHE, LogLabel.FATIGUE), saved.labels)
         assertEquals("fake note", saved.note)
     }
 
@@ -87,7 +87,7 @@ class DayEditLogicTest {
             date = date,
             isPeriodDay = false,
             flowLevel = FlowLevel.LIGHT,
-            symptoms = setOf(Symptom.BLOATING),
+            labels = setOf(LogLabel.BLOATING),
             note = "fake note",
         )
 
@@ -113,7 +113,7 @@ class DayEditLogicTest {
             date = date,
             isPeriodDay = true,
             flowLevel = FlowLevel.HEAVY,
-            symptoms = setOf(Symptom.CRAMPS),
+            labels = setOf(LogLabel.CRAMPS),
             note = "fake note",
         )
 
@@ -124,7 +124,7 @@ class DayEditLogicTest {
                 date = date,
                 isPeriodDay = false,
                 flowLevel = null,
-                symptoms = setOf(Symptom.CRAMPS),
+                labels = setOf(LogLabel.CRAMPS),
                 note = "fake note",
             ),
             unmarked,
@@ -149,7 +149,7 @@ class DayEditLogicTest {
             date = date,
             isPeriodDay = true,
             flowLevel = FlowLevel.LIGHT,
-            symptoms = setOf(Symptom.FATIGUE),
+            labels = setOf(LogLabel.FATIGUE),
         )
 
         assertEquals(
@@ -157,7 +157,7 @@ class DayEditLogicTest {
                 date = date,
                 isPeriodDay = false,
                 flowLevel = null,
-                symptoms = setOf(Symptom.FATIGUE),
+                labels = setOf(LogLabel.FATIGUE),
             ),
             unmarkPeriodDayValues(existing),
         )
@@ -195,14 +195,14 @@ class DayEditLogicTest {
             date = date,
             isPeriodDay = false,
             selectedFlow = FlowLevel.MEDIUM,
-            symptoms = setOf(Symptom.NAUSEA),
+            labels = setOf(LogLabel.NAUSEA),
             note = "fake note",
             existing = existing,
         )
 
         assertFalse(saved.isPeriodDay)
         assertEquals(FlowLevel.HEAVY, saved.flowLevel)
-        assertEquals(setOf(Symptom.NAUSEA), saved.symptoms)
+        assertEquals(setOf(LogLabel.NAUSEA), saved.labels)
         assertEquals("fake note", saved.note)
     }
 
@@ -222,7 +222,7 @@ class DayEditLogicTest {
             date = date,
             isPeriodDay = true,
             flowLevel = FlowLevel.HEAVY,
-            symptoms = setOf(Symptom.CRAMPS),
+            labels = setOf(LogLabel.CRAMPS),
             note = "fake note",
         )
         val unmarked = togglePeriodDayValues(existing, date, isPeriodDay = false)
@@ -231,7 +231,7 @@ class DayEditLogicTest {
                 date = date,
                 isPeriodDay = false,
                 flowLevel = null,
-                symptoms = setOf(Symptom.CRAMPS),
+                labels = setOf(LogLabel.CRAMPS),
                 note = "fake note",
             ),
             unmarked,

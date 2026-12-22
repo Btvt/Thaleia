@@ -7,6 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.paper.thaleia.R
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.CALENDAR_EDGE_DELAY_MILLIS
@@ -74,19 +81,24 @@ import com.paper.thaleia.domain.CalendarDayDisplay
 import com.paper.thaleia.domain.CalendarDragEdge
 import com.paper.thaleia.domain.CalendarRangeSelection
 import com.paper.thaleia.domain.Cycle
+import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.FlowLevel
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.LogCategory
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.calendarDayDisplay
 import com.paper.thaleia.domain.calendarDragEdge
 import com.paper.thaleia.domain.calendarGridWeeks
 import com.paper.thaleia.domain.dateAtCalendarOffset
 import com.paper.thaleia.domain.monthDayMarks
+import com.paper.thaleia.ui.LocalCategoryOrder
+import com.paper.thaleia.ui.PhaseDescriptionText
 import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.codeRes
 import com.paper.thaleia.ui.descriptionRes
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
 import com.paper.thaleia.ui.formatForDisplay
+import com.paper.thaleia.ui.formatWeightKgInput
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.phaseColor
@@ -97,6 +109,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.Month
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -111,6 +124,8 @@ fun CalendarRoute(
     onEditDay: (LocalDate) -> Unit,
     onOpenHelp: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenNotifications: () -> Unit = {},
+    onOpenStatistics: () -> Unit = {},
     initialMonth: YearMonth? = null,
     initialHighlight: CalendarDateRange? = null,
     dayEditOutcome: DayEditOutcome? = null,
@@ -149,6 +164,8 @@ fun CalendarRoute(
         onEditDay = onEditDay,
         onOpenHelp = onOpenHelp,
         onOpenSettings = onOpenSettings,
+        onOpenNotifications = onOpenNotifications,
+        onOpenStatistics = onOpenStatistics,
         onConfirmLogRange = viewModel::confirmLogRange,
         onConfirmRemoveDay = viewModel::confirmRemoveDay,
         onConfirmRemovePeriod = viewModel::confirmRemovePeriod,
@@ -177,6 +194,8 @@ fun CalendarScreen(
     onEditDay: (LocalDate) -> Unit,
     onOpenHelp: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenStatistics: () -> Unit,
     onConfirmLogRange: () -> Unit,
     onConfirmRemoveDay: () -> Unit,
     onConfirmRemovePeriod: () -> Unit,
@@ -231,6 +250,7 @@ fun CalendarScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.calendar_title)) },
@@ -240,6 +260,18 @@ fun CalendarScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenNotifications) {
+                        Icon(
+                            painter = painterResource(LocalSkin.current.icons.notifications),
+                            contentDescription = stringResource(R.string.home_open_notifications),
+                        )
+                    }
+                    IconButton(onClick = onOpenStatistics) {
+                        Icon(
+                            painter = painterResource(LocalSkin.current.icons.graph),
+                            contentDescription = stringResource(R.string.home_open_statistics),
+                        )
+                    }
                     IconButton(onClick = onOpenHelp) {
                         Icon(
                             painter = painterResource(LocalSkin.current.icons.help),
@@ -426,6 +458,7 @@ private fun CalendarContent(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val monthLabel = uiState.month.formatMonthYear(locale)
+    val selectMonthLabel = stringResource(R.string.calendar_select_month)
     val weekdays = DayOfWeek.MONDAY.value.let { first ->
         (0..6).map { offset ->
             DayOfWeek.of(((first - 1 + offset) % 7) + 1).getDisplayName(TextStyle.SHORT, locale)
@@ -440,6 +473,7 @@ private fun CalendarContent(
         uiState.estimatedNextStart,
         uiState.averagePeriodDurationDays,
         uiState.averageCycleLengthDays,
+        uiState.cycleDurationSettings,
         uiState.isPaused,
     ) {
         monthDayMarks(
@@ -449,6 +483,7 @@ private fun CalendarContent(
             month = uiState.month,
             averageCycleLengthDays = uiState.averageCycleLengthDays,
             paused = uiState.isPaused,
+            settings = uiState.cycleDurationSettings,
         )
     }
     val selectedIsPredicted = selectedDate != null && selectedDate in selectedMonthMarks.predictedDays
@@ -458,11 +493,20 @@ private fun CalendarContent(
         pageCount = { Int.MAX_VALUE },
     )
     var showLegend by rememberSaveable { mutableStateOf(false) }
+    var showMonthPicker by rememberSaveable { mutableStateOf(false) }
+    var pickerInteraction by remember { mutableStateOf(0) }
     var dragEdge by remember { mutableStateOf(CalendarDragEdge.NONE) }
     var dragPaged by remember { mutableStateOf(false) }
     val latestWeeks by rememberUpdatedState(
         remember(uiState.month) { calendarGridWeeks(uiState.month) },
     )
+
+    LaunchedEffect(showMonthPicker, pickerInteraction) {
+        if (showMonthPicker) {
+            delay(MONTH_PICKER_HIDE_MILLIS)
+            showMonthPicker = false
+        }
+    }
 
     LaunchedEffect(dragEdge) {
         val edge = dragEdge
@@ -509,6 +553,13 @@ private fun CalendarContent(
                     text = monthLabel,
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClickLabel = selectMonthLabel) {
+                            showMonthPicker = !showMonthPicker
+                            pickerInteraction++
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
                 IconButton(onClick = { showLegend = true }) {
                     Icon(
@@ -519,6 +570,76 @@ private fun CalendarContent(
             }
             TextButton(onClick = onNextMonth) {
                 Text(stringResource(R.string.calendar_next_month))
+            }
+        }
+
+        if (showMonthPicker) {
+            val years = remember { (PICKER_YEAR_RANGE.first..PICKER_YEAR_RANGE.last).toList() }
+            val currentMonthIndex = uiState.month.monthValue - 1
+            val currentYearIndex = (uiState.month.year - PICKER_YEAR_RANGE.first)
+                .coerceIn(0, years.lastIndex)
+            val monthListState = rememberLazyListState(
+                initialFirstVisibleItemIndex = (currentMonthIndex - 1).coerceAtLeast(0),
+            )
+            val yearListState = rememberLazyListState(
+                initialFirstVisibleItemIndex = (currentYearIndex - 1).coerceAtLeast(0),
+            )
+            LaunchedEffect(monthListState) {
+                snapshotFlow { monthListState.isScrollInProgress }.collect { scrolling ->
+                    if (scrolling) pickerInteraction++
+                }
+            }
+            LaunchedEffect(yearListState) {
+                snapshotFlow { yearListState.isScrollInProgress }.collect { scrolling ->
+                    if (scrolling) pickerInteraction++
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .height(168.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LazyColumn(
+                    state = monthListState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                ) {
+                    itemsIndexed(Month.entries) { _, month ->
+                        PickerItem(
+                            label = month.getDisplayName(TextStyle.FULL, locale),
+                            selected = month.value == uiState.month.monthValue,
+                            onClick = {
+                                pickerInteraction++
+                                showMonthPicker = false
+                                onMonthSelected(YearMonth.of(uiState.month.year, month.value))
+                            },
+                        )
+                    }
+                }
+                LazyColumn(
+                    state = yearListState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                ) {
+                    items(years) { year ->
+                        PickerItem(
+                            label = year.toString(),
+                            selected = year == uiState.month.year,
+                            onClick = {
+                                pickerInteraction++
+                                onMonthSelected(YearMonth.of(year, uiState.month.monthValue))
+                            },
+                        )
+                    }
+                }
             }
         }
 
@@ -602,6 +723,8 @@ private fun CalendarContent(
                     estimatedNextStart = uiState.estimatedNextStart,
                     averagePeriodDurationDays = uiState.averagePeriodDurationDays,
                     averageCycleLengthDays = uiState.averageCycleLengthDays,
+                    cycleDurationSettings = uiState.cycleDurationSettings,
+                    showCycleDayNumbers = uiState.showCycleDayNumbers,
                     dayEntries = uiState.dayEntries,
                     onDaySelected = onDaySelected,
                     selectedDate = uiState.selectedDate,
@@ -645,25 +768,13 @@ private fun CalendarDetailsZone(
 ) {
     Column(modifier = modifier) {
         if (date == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Text(
-                    text = stringResource(R.string.calendar_phases_disclaimer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
             return@Column
         }
 
         val locale = LocalConfiguration.current.locales[0]
         val flow = entry?.flowLevel?.takeUnless { it == FlowLevel.NONE }
-        val symptoms = Symptom.entries.filter { it in entry?.symptoms.orEmpty() }
+        val entryLabels = entry?.labels.orEmpty()
+        val weight = entry?.weightKg
         val note = entry?.note?.takeIf { it.isNotBlank() }
 
         Column(
@@ -696,10 +807,7 @@ private fun CalendarDetailsZone(
                     ),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    text = stringResource(selectedPhase.descriptionRes()),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                PhaseDescriptionText(selectedPhase.descriptionRes())
             }
 
             flow?.let { flowLevel ->
@@ -723,27 +831,46 @@ private fun CalendarDetailsZone(
                 }
             }
 
-            if (symptoms.isNotEmpty()) {
-                SectionHeader(title = stringResource(R.string.calendar_details_symptoms_label))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    symptoms.forEach { symptom ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(symptom.iconRes()),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = stringResource(symptom.labelRes()),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+            if (entryLabels.isNotEmpty()) {
+                LocalCategoryOrder.current
+                    .filter { it != LogCategory.WEIGHT }
+                    .forEach { category ->
+                        val categoryLabels = LogLabel.inCategory(category)
+                            .filter { it in entryLabels }
+                        if (categoryLabels.isNotEmpty()) {
+                            SectionHeader(title = stringResource(category.labelRes()))
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                categoryLabels.forEach { label ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(label.iconRes()),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = stringResource(label.labelRes()),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
-                }
+            }
+
+            weight?.let { weightKg ->
+                SectionHeader(title = stringResource(R.string.log_category_weight))
+                Text(
+                    text = stringResource(
+                        R.string.home_today_weight_summary,
+                        formatWeightKgInput(weightKg),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
 
             note?.let { noteText ->
@@ -796,6 +923,8 @@ private fun CalendarMonthGrid(
     estimatedNextStart: LocalDate?,
     averagePeriodDurationDays: Int?,
     averageCycleLengthDays: Int?,
+    cycleDurationSettings: CycleDurationSettings,
+    showCycleDayNumbers: Boolean,
     dayEntries: Map<LocalDate, DayEntry>,
     onDaySelected: (LocalDate) -> Unit,
     selectedDate: LocalDate?,
@@ -810,6 +939,7 @@ private fun CalendarMonthGrid(
         estimatedNextStart,
         averagePeriodDurationDays,
         averageCycleLengthDays,
+        cycleDurationSettings,
         isPaused,
     ) {
         monthDayMarks(
@@ -819,6 +949,7 @@ private fun CalendarMonthGrid(
             month = month,
             averageCycleLengthDays = averageCycleLengthDays,
             paused = isPaused,
+            settings = cycleDurationSettings,
         )
     }
 
@@ -835,6 +966,8 @@ private fun CalendarMonthGrid(
                                 isToday = date == today,
                                 isLogged = date in marks.loggedDays,
                                 isPredicted = date in marks.predictedDays,
+                                cycleDayNumber = marks.cycleDayNumbers[date],
+                                showCycleDayNumber = showCycleDayNumbers,
                                 isHighlighted = highlightRange != null && date in highlightRange,
                                 display = calendarDayDisplay(
                                     dayLog = dayEntries[date]?.toDayLog(),
@@ -865,6 +998,8 @@ private fun DayCell(
     isToday: Boolean,
     isLogged: Boolean,
     isPredicted: Boolean,
+    cycleDayNumber: Int?,
+    showCycleDayNumber: Boolean,
     isHighlighted: Boolean,
     display: CalendarDayDisplay,
     selectedDate: LocalDate?,
@@ -923,23 +1058,28 @@ private fun DayCell(
     } else {
         null
     }
-    val symptomLabels = display.visibleSymptoms.map { symptom ->
+    val symptomLabels = display.visibleLabels.map { label ->
         stringResource(
             R.string.calendar_day_symptom,
-            stringResource(symptom.labelRes()),
+            stringResource(label.labelRes()),
         )
     }
-    val hiddenSymptomsLabel = if (display.hiddenSymptomCount > 0) {
+    val hiddenSymptomsLabel = if (display.hiddenLabelCount > 0) {
         pluralStringResource(
             R.plurals.calendar_day_more_symptoms,
-            display.hiddenSymptomCount,
-            display.hiddenSymptomCount,
+            display.hiddenLabelCount,
+            display.hiddenLabelCount,
         )
     } else {
         null
     }
     val noteLabel = if (display.hasNote) {
         stringResource(R.string.calendar_day_note)
+    } else {
+        null
+    }
+    val cycleDayLabel = if (showCycleDayNumber && cycleDayNumber != null) {
+        stringResource(R.string.calendar_day_cycle_day, cycleDayNumber)
     } else {
         null
     }
@@ -968,6 +1108,7 @@ private fun DayCell(
         addAll(symptomLabels)
         hiddenSymptomsLabel?.let { add(it) }
         noteLabel?.let { add(it) }
+        cycleDayLabel?.let { add(it) }
         selectionLabel?.let { add(it) }
     }.joinToString(", ")
 
@@ -991,7 +1132,28 @@ private fun DayCell(
             )
         }
 
-        if (isLogged) {
+        if (showCycleDayNumber && cycleDayNumber != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(1.dp)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = cycleDayNumber.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 8.sp,
+                        lineHeight = 8.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+        } else if (isLogged) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -1013,69 +1175,43 @@ private fun DayCell(
         if (phaseCode != null) {
             Text(
                 text = phaseCode,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 9.sp,
+                    lineHeight = 10.sp,
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 2.dp, end = 4.dp),
+                    .padding(top = 1.dp, end = 3.dp),
             )
         }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp),
+        Text(
+            text = date.dayOfMonth.toString(),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (isToday || isLogged) FontWeight.Bold else FontWeight.Normal,
+            textDecoration = if (isToday) TextDecoration.Underline else null,
+            modifier = Modifier.align(Alignment.Center),
+        )
+        if (display.flow != FlowLevel.NONE ||
+            display.hasNote ||
+            display.inFertileWindow ||
+            display.visibleLabels.isNotEmpty() ||
+            display.hiddenLabelCount > 0
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 2.dp, end = 2.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(1.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = date.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isToday || isLogged) FontWeight.Bold else FontWeight.Normal,
-                    textDecoration = if (isToday) TextDecoration.Underline else null,
-                )
-                if (display.flow != FlowLevel.NONE) {
-                    Icon(
-                        painter = painterResource(display.flow.iconRes()),
-                        contentDescription = null,
-                        modifier = Modifier.size(10.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-            if (display.inFertileWindow ||
-                display.visibleSymptoms.isNotEmpty() ||
-                display.hiddenSymptomCount > 0 ||
-                display.hasNote
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(1.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (display.inFertileWindow) {
+                    if (display.flow != FlowLevel.NONE) {
                         Icon(
-                            painter = painterResource(LocalSkin.current.icons.fertile),
-                            contentDescription = null,
-                            modifier = Modifier.size(9.dp),
-                            tint = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
-                    display.visibleSymptoms.forEach { symptom ->
-                        Icon(
-                            painter = painterResource(symptom.iconRes()),
+                            painter = painterResource(display.flow.iconRes()),
                             contentDescription = null,
                             modifier = Modifier.size(10.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (display.hiddenSymptomCount > 0) {
-                        Text(
-                            text = stringResource(
-                                R.string.calendar_day_more_symptoms_short,
-                                display.hiddenSymptomCount,
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                     if (display.hasNote) {
@@ -1086,7 +1222,29 @@ private fun DayCell(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
+                    display.visibleLabels.forEach { label ->
+                        Icon(
+                            painter = painterResource(label.iconRes()),
+                            contentDescription = null,
+                            modifier = Modifier.size(10.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (display.inFertileWindow) {
+                        Icon(
+                            painter = painterResource(LocalSkin.current.icons.fertile),
+                            contentDescription = null,
+                            modifier = Modifier.size(9.dp),
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                    if (display.hiddenLabelCount > 0) {
+                        Text(
+                            text = stringResource(R.string.calendar_day_more_symptoms_short),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
             }
         }
     }
@@ -1121,7 +1279,7 @@ private fun CalendarLegendSheet(onDismiss: () -> Unit) {
             LegendSectionTitle(R.string.calendar_phases_title)
             PhaseLegendRow(CyclePhase.MENSTRUAL)
             PhaseLegendRow(CyclePhase.FOLLICULAR)
-            PhaseLegendRow(CyclePhase.MID_CYCLE)
+            PhaseLegendRow(CyclePhase.OVULATORY)
             PhaseLegendRow(CyclePhase.LUTEAL)
             LegendSectionTitle(R.string.calendar_legend_flow_title)
             FlowLegendRow(FlowLevel.LIGHT)
@@ -1132,9 +1290,14 @@ private fun CalendarLegendSheet(onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            LegendSectionTitle(R.string.calendar_legend_symptoms_title)
-            Symptom.entries.forEach { symptom ->
-                SymptomLegendRow(symptom)
+            LocalCategoryOrder.current
+                .filter { it != LogCategory.FLOW && it != LogCategory.WEIGHT }
+                .forEach { category ->
+                val labels = LogLabel.inCategory(category)
+                if (labels.isNotEmpty()) {
+                    LegendSectionTitle(category.labelRes())
+                    labels.forEach { label -> SymptomLegendRow(label) }
+                }
             }
             LegendSectionTitle(R.string.calendar_legend_note_title)
             NoteLegendRow()
@@ -1239,19 +1402,19 @@ private fun FlowLegendRow(flow: FlowLevel) {
 }
 
 @Composable
-private fun SymptomLegendRow(symptom: Symptom) {
+private fun SymptomLegendRow(label: LogLabel) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            painter = painterResource(symptom.iconRes()),
+            painter = painterResource(label.iconRes()),
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = stringResource(symptom.labelRes()),
+            text = stringResource(label.labelRes()),
             style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -1303,7 +1466,39 @@ private fun PhaseLegendRow(phase: CyclePhase) {
     }
 }
 
+@Composable
+private fun PickerItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val background = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        Color.Transparent
+    }
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        color = contentColor,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    )
+}
+
 private const val PAGER_CENTER_PAGE = Int.MAX_VALUE / 2
+private const val MONTH_PICKER_HIDE_MILLIS = 4_000L
+private val PICKER_YEAR_RANGE = 1900..2100
 private val PAGER_ANCHOR_MONTH: YearMonth = YearMonth.of(2000, 1)
 
 /**

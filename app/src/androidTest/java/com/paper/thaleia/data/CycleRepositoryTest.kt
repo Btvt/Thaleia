@@ -9,7 +9,7 @@ import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.DayLog
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.ImportMode
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.ThaleiaExport
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -51,7 +51,7 @@ class CycleRepositoryTest {
             date = logDate,
             isPeriodDay = true,
             flow = FlowLevel.LIGHT,
-            symptoms = setOf(Symptom.CRAMPS),
+            labels = setOf(LogLabel.CRAMPS),
             note = "fake note",
         )
 
@@ -72,7 +72,7 @@ class CycleRepositoryTest {
         val stored = repository.getDayEntry(logDate)!!
         assertTrue(stored.isPeriodDay)
         assertEquals(FlowLevel.LIGHT, stored.flowLevel)
-        assertEquals(setOf(Symptom.CRAMPS), stored.symptoms)
+        assertEquals(setOf(LogLabel.CRAMPS), stored.labels)
         assertEquals("fake note", stored.note)
         assertNull(repository.getDayEntry(LocalDate.of(2025, 4, 1)))
 
@@ -100,7 +100,7 @@ class CycleRepositoryTest {
                 dayLogs = listOf(
                     DayLog(
                         date = LocalDate.of(2025, 3, 2),
-                        symptoms = setOf(Symptom.FATIGUE),
+                        labels = setOf(LogLabel.FATIGUE),
                         flow = FlowLevel.MEDIUM,
                     ),
                     DayLog(LocalDate.of(2025, 3, 5), note = "imported fake note"),
@@ -114,7 +114,7 @@ class CycleRepositoryTest {
             repository.getCycles(),
         )
         val mergedLog = repository.getDayEntry(LocalDate.of(2025, 3, 2))!!
-        assertEquals(setOf(Symptom.FATIGUE), mergedLog.symptoms)
+        assertEquals(setOf(LogLabel.FATIGUE), mergedLog.labels)
         assertEquals(FlowLevel.MEDIUM, mergedLog.flowLevel)
         assertNull(mergedLog.note)
         assertEquals(

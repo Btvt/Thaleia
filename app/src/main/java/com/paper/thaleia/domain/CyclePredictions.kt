@@ -37,19 +37,30 @@ fun currentCycleDay(cycles: List<Cycle>, today: LocalDate): Int? {
     return (ChronoUnit.DAYS.between(latestStart, today) + 1).toInt()
 }
 
-fun estimateNextStart(cycles: List<Cycle>): LocalDate? {
+fun estimateNextStart(
+    cycles: List<Cycle>,
+    settings: CycleDurationSettings = CycleDurationSettings(),
+): LocalDate? {
     val starts = cycles.map { it.startDate }.distinct().sorted()
-    if (starts.size < 2) return null
+    if (starts.isEmpty()) return null
 
-    val average = averageCycleLength(cycles) ?: return null
-    return starts.last().plusDays(average.toLong())
+    val cycleLength = effectiveCycleLength(cycles, settings) ?: return null
+    return starts.last().plusDays(cycleLength.toLong())
 }
 
-fun estimateOvulation(nextPeriodStart: LocalDate): LocalDate {
-    return nextPeriodStart.minusDays(14)
+fun estimateOvulation(
+    nextPeriodStart: LocalDate,
+    settings: CycleDurationSettings = CycleDurationSettings(),
+): LocalDate {
+    val lutealDays = settings.sanitized().lutealPhaseDays ?: 14
+    return nextPeriodStart.minusDays(lutealDays.toLong())
 }
 
-fun fertileWindow(cycles: List<Cycle>, today: LocalDate): FertileWindowResult {
+fun fertileWindow(
+    cycles: List<Cycle>,
+    today: LocalDate,
+    settings: CycleDurationSettings = CycleDurationSettings(),
+): FertileWindowResult {
     // Need at least 3 cycles to calculate a meaningful fertile window
     val starts = cycles.map { it.startDate }.distinct().sorted()
     if (starts.size < MIN_CYCLES_FOR_FERTILE_WINDOW) {
@@ -73,13 +84,13 @@ fun fertileWindow(cycles: List<Cycle>, today: LocalDate): FertileWindowResult {
     }
 
     // Calculate next period start date
-    val nextPeriodStart = estimateNextStart(cycles) ?: return FertileWindowResult(
+    val nextPeriodStart = estimateNextStart(cycles, settings) ?: return FertileWindowResult(
         fertileWindow = null,
         reason = "Could not estimate next period start"
     )
 
-    // Calculate ovulation (14 days before next period)
-    val ovulationDate = estimateOvulation(nextPeriodStart)
+    // Calculate ovulation before the next period.
+    val ovulationDate = estimateOvulation(nextPeriodStart, settings)
 
     // Fertile window: 5 days before ovulation to ovulation day (inclusive)
     val fertileWindowStart = ovulationDate.minusDays(5)

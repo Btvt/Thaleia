@@ -40,8 +40,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.ui.DayLogLabelEditor
+import com.paper.thaleia.ui.LogLabelChip
 import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.iconRes
@@ -65,7 +67,8 @@ fun DayEditRoute(
         onRetry = viewModel::load,
         onPeriodDayToggled = viewModel::onPeriodDayToggled,
         onFlowSelected = viewModel::onFlowSelected,
-        onSymptomToggled = viewModel::onSymptomToggled,
+        onLabelToggled = viewModel::onLabelToggled,
+        onWeightChanged = viewModel::onWeightChanged,
         onNoteChanged = viewModel::onNoteChanged,
         onSave = viewModel::save,
         onCancel = onBack,
@@ -85,7 +88,8 @@ fun DayEditScreen(
     onRetry: () -> Unit,
     onPeriodDayToggled: (Boolean) -> Unit,
     onFlowSelected: (FlowLevel) -> Unit,
-    onSymptomToggled: (Symptom) -> Unit,
+    onLabelToggled: (LogLabel) -> Unit,
+    onWeightChanged: (String) -> Unit,
     onNoteChanged: (String) -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
@@ -105,6 +109,7 @@ fun DayEditScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.day_edit_title)) },
@@ -201,29 +206,21 @@ fun DayEditScreen(
                                 },
                             )
                         }
+                        LogLabelChip(
+                            label = LogLabel.BLOOD_CLOTS,
+                            selected = LogLabel.BLOOD_CLOTS in uiState.labels,
+                            enabled = uiState.isPeriodDay,
+                            onToggle = { onLabelToggled(LogLabel.BLOOD_CLOTS) },
+                        )
                     }
 
-                    SectionHeader(title = stringResource(R.string.day_log_symptoms_label))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Symptom.entries.forEach { symptom ->
-                            FilterChip(
-                                selected = symptom in uiState.symptoms,
-                                onClick = { onSymptomToggled(symptom) },
-                                label = { Text(stringResource(symptom.labelRes())) },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(symptom.iconRes()),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                            )
-                        }
-                    }
+                    DayLogLabelEditor(
+                        selectedLabels = uiState.labels,
+                        onLabelToggled = onLabelToggled,
+                        weightText = uiState.weightText,
+                        onWeightChanged = onWeightChanged,
+                        enabled = true,
+                    )
 
                     SectionHeader(title = stringResource(R.string.day_log_note_label))
                     OutlinedTextField(

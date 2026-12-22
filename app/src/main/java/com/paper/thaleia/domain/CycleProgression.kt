@@ -24,16 +24,20 @@ fun cycleProgression(
     averagePeriodDurationDays: Int?,
     today: LocalDate,
     paused: Boolean = false,
+    settings: CycleDurationSettings = CycleDurationSettings(),
 ): CycleProgression? {
     if (paused) return null
-    if (averageCycleLengthDays == null || averageCycleLengthDays <= 0) return null
-    if (averagePeriodDurationDays == null || averagePeriodDurationDays <= 0) return null
+    val sanitized = settings.sanitized()
+    val cycleLength = effectiveCycleLength(cycles, sanitized) ?: averageCycleLengthDays
+    val periodLength = effectivePeriodDuration(cycles, sanitized) ?: averagePeriodDurationDays
+    if (cycleLength == null || cycleLength <= 0) return null
+    if (periodLength == null || periodLength <= 0) return null
     val latestStart = cycles
         .map { it.startDate }
         .filter { !it.isAfter(today) }
         .maxOrNull()
         ?: return null
-    val estimate = estimateNextStart(cycles) ?: return null
+    val estimate = latestStart.plusDays(cycleLength.toLong())
     val totalDays = ChronoUnit.DAYS.between(latestStart, estimate).toInt()
     if (totalDays <= 0) return null
 
@@ -41,13 +45,15 @@ fun cycleProgression(
         val date = latestStart.plusDays(offset.toLong())
         val phase = cyclePhaseForDate(
             cycles = cycles,
-            averageCycleLengthDays = averageCycleLengthDays,
-            averagePeriodDurationDays = averagePeriodDurationDays,
+            averageCycleLengthDays = cycleLength,
+            averagePeriodDurationDays = periodLength,
             date = date,
+            settings = sanitized,
         ) ?: cyclePhaseForCycleDay(
             cycleDay = offset + 1,
-            averageCycleLengthDays = averageCycleLengthDays,
-            averagePeriodDurationDays = averagePeriodDurationDays,
+            averageCycleLengthDays = cycleLength,
+            averagePeriodDurationDays = periodLength,
+            settings = sanitized,
         ) ?: CyclePhase.LUTEAL
         CycleProgressionDay(
             date = date,
@@ -58,9 +64,10 @@ fun cycleProgression(
     val todayIndex = days.indexOfFirst { it.date == today }.takeIf { it >= 0 }
     val currentPhase = cyclePhaseForDate(
         cycles = cycles,
-        averageCycleLengthDays = averageCycleLengthDays,
-        averagePeriodDurationDays = averagePeriodDurationDays,
+        averageCycleLengthDays = cycleLength,
+        averagePeriodDurationDays = periodLength,
         date = today,
+        settings = sanitized,
     )
     return CycleProgression(
         days = days,

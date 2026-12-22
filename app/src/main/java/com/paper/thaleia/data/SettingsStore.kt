@@ -2,11 +2,17 @@ package com.paper.thaleia.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.paper.thaleia.domain.CycleDurationSettings
+import com.paper.thaleia.domain.DEFAULT_LOG_CATEGORY_ORDER
 import com.paper.thaleia.domain.DailyReminder
+import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LEGACY_REMINDER_KEYS
 import com.paper.thaleia.domain.ReminderSettings
 import com.paper.thaleia.domain.UpcomingReminder
+import com.paper.thaleia.domain.encodeCategoryOrder
 import com.paper.thaleia.domain.migrateLegacyReminderSettings
+import com.paper.thaleia.domain.normalizeCategoryOrder
+import com.paper.thaleia.domain.parseCategoryOrder
 import com.paper.thaleia.domain.normalized
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,10 +31,16 @@ class SettingsStore(context: Context) {
     private val _skin = MutableStateFlow(readSkin())
     val skin: StateFlow<AppSkin> = _skin.asStateFlow()
 
+    private val _categoryOrder = MutableStateFlow(readCategoryOrder())
+    val categoryOrder: StateFlow<List<LogCategory>> = _categoryOrder.asStateFlow()
+
     private val preferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == KEY_SKIN) {
                 _skin.value = readSkin()
+            }
+            if (key == null || key == KEY_CATEGORY_ORDER) {
+                _categoryOrder.value = readCategoryOrder()
             }
         }
 
@@ -45,6 +57,69 @@ class SettingsStore(context: Context) {
 
     private fun readSkin(): AppSkin =
         AppSkin.fromKey(preferences.getString(KEY_SKIN, null))
+
+    fun loadCategoryOrder(): List<LogCategory> = readCategoryOrder()
+
+    fun saveCategoryOrder(order: List<LogCategory>) {
+        val normalized = normalizeCategoryOrder(order)
+        preferences.edit().putString(KEY_CATEGORY_ORDER, encodeCategoryOrder(normalized)).apply()
+        _categoryOrder.value = normalized
+    }
+
+    private fun readCategoryOrder(): List<LogCategory> =
+        parseCategoryOrder(preferences.getString(KEY_CATEGORY_ORDER, null))
+
+    fun hasUpdateCheckConsent(): Boolean = preferences.contains(KEY_UPDATE_CHECKS_ENABLED)
+
+    fun loadUpdateChecksEnabled(): Boolean =
+        preferences.getBoolean(KEY_UPDATE_CHECKS_ENABLED, false)
+
+    fun saveUpdateChecksEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_UPDATE_CHECKS_ENABLED, enabled).apply()
+    }
+
+    fun lastUpdateCheckDay(): Long? {
+        val day = preferences.getLong(KEY_LAST_UPDATE_CHECK_DAY, NOT_CHECKED)
+        return day.takeIf { it != NOT_CHECKED }
+    }
+
+    fun setLastUpdateCheckDay(day: Long) {
+        preferences.edit().putLong(KEY_LAST_UPDATE_CHECK_DAY, day).apply()
+    }
+
+    fun loadCycleDurationSettings(): CycleDurationSettings = CycleDurationSettings(
+        cycleLengthDays = readOptionalInt(KEY_CYCLE_LENGTH_DAYS),
+        periodDurationDays = readOptionalInt(KEY_PERIOD_DURATION_DAYS),
+        follicularPhaseDays = readOptionalInt(KEY_FOLLICULAR_PHASE_DAYS),
+        ovulatoryPhaseDays = readOptionalInt(KEY_OVULATORY_PHASE_DAYS),
+        lutealPhaseDays = readOptionalInt(KEY_LUTEAL_PHASE_DAYS),
+    ).sanitized()
+
+    fun saveCycleDurationSettings(settings: CycleDurationSettings) {
+        val sanitized = settings.sanitized()
+        preferences.edit().apply {
+            putOptionalInt(KEY_CYCLE_LENGTH_DAYS, sanitized.cycleLengthDays)
+            putOptionalInt(KEY_PERIOD_DURATION_DAYS, sanitized.periodDurationDays)
+            putOptionalInt(KEY_FOLLICULAR_PHASE_DAYS, sanitized.follicularPhaseDays)
+            putOptionalInt(KEY_OVULATORY_PHASE_DAYS, sanitized.ovulatoryPhaseDays)
+            putOptionalInt(KEY_LUTEAL_PHASE_DAYS, sanitized.lutealPhaseDays)
+        }.apply()
+    }
+
+    fun loadShowCycleDayNumbers(): Boolean =
+        preferences.getBoolean(KEY_SHOW_CYCLE_DAY_NUMBERS, false)
+
+    fun saveShowCycleDayNumbers(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_SHOW_CYCLE_DAY_NUMBERS, enabled).apply()
+    }
+
+    private fun readOptionalInt(key: String): Int? =
+        preferences.getInt(key, NOT_SET).takeIf { it != NOT_SET }
+
+    private fun SharedPreferences.Editor.putOptionalInt(key: String, value: Int?): SharedPreferences.Editor {
+        if (value == null) remove(key) else putInt(key, value)
+        return this
+    }
 
     fun loadReminderSettings(): ReminderSettings {
         val version = preferences.getInt(KEY_REMINDER_VERSION, 0)
@@ -85,6 +160,7 @@ class SettingsStore(context: Context) {
             }
         }
         _skin.value = AppSkin.WARM
+        _categoryOrder.value = DEFAULT_LOG_CATEGORY_ORDER
     }
 
     private fun readReminderSettings(): ReminderSettings {
@@ -168,6 +244,17 @@ class SettingsStore(context: Context) {
     private companion object {
         const val PREFERENCES_NAME = "thaleia_settings"
         const val KEY_SKIN = "app_skin"
+        const val KEY_CATEGORY_ORDER = "category_order"
+        const val KEY_UPDATE_CHECKS_ENABLED = "update_checks_enabled"
+        const val KEY_LAST_UPDATE_CHECK_DAY = "last_update_check_day"
+        const val NOT_CHECKED = -1L
+        const val NOT_SET = -1
+        const val KEY_CYCLE_LENGTH_DAYS = "cycle_length_days"
+        const val KEY_PERIOD_DURATION_DAYS = "period_duration_days"
+        const val KEY_FOLLICULAR_PHASE_DAYS = "follicular_phase_days"
+        const val KEY_OVULATORY_PHASE_DAYS = "ovulatory_phase_days"
+        const val KEY_LUTEAL_PHASE_DAYS = "luteal_phase_days"
+        const val KEY_SHOW_CYCLE_DAY_NUMBERS = "show_cycle_day_numbers"
         const val REMINDER_VERSION = 2
         const val KEY_REMINDER_VERSION = "reminder_settings_version"
         const val KEY_DAILY_ENABLED = "reminder_daily_enabled_v2"

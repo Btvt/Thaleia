@@ -2,6 +2,7 @@ package com.paper.thaleia.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -15,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.calendarMonthForRange
 import com.paper.thaleia.ui.calendar.CalendarRoute
@@ -25,8 +27,12 @@ import com.paper.thaleia.ui.dayedit.DayEditViewModel
 import com.paper.thaleia.ui.help.HelpRoute
 import com.paper.thaleia.ui.home.HomeRoute
 import com.paper.thaleia.ui.home.HomeViewModel
+import com.paper.thaleia.ui.notifications.NotificationsRoute
+import com.paper.thaleia.ui.notifications.NotificationsViewModel
 import com.paper.thaleia.ui.settings.SettingsRoute
 import com.paper.thaleia.ui.settings.SettingsViewModel
+import com.paper.thaleia.ui.stats.StatisticsRoute
+import com.paper.thaleia.ui.stats.StatisticsViewModel
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -42,6 +48,8 @@ private object Routes {
             "&$CALENDAR_HIGHLIGHT_END_ARG={$CALENDAR_HIGHLIGHT_END_ARG}"
     const val SETTINGS = "settings"
     const val HELP = "help"
+    const val NOTIFICATIONS = "notifications"
+    const val STATISTICS = "statistics"
     const val CYCLE_PHASES = "cycle_phases"
     const val DAY_EDIT = "dayEdit"
     const val DAY_EDIT_DATE_ARG = "date"
@@ -60,15 +68,24 @@ private object Routes {
 private const val DAY_EDIT_OUTCOME_KEY = "day_edit_outcome"
 
 @Composable
-fun ThaleiaApp(repository: CycleRepository) {
+fun ThaleiaApp(
+    repository: CycleRepository,
+    settingsStore: SettingsStore,
+    openTodayDetails: Boolean = false,
+    onTodayDetailsOpened: () -> Unit = {},
+) {
     val navController = rememberNavController()
+
+    UpdatePrompts(settingsStore)
 
     NavHost(
         navController = navController,
         startDestination = Routes.HOME,
     ) {
         composable(Routes.HOME) {
-            val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(repository))
+            val viewModel: HomeViewModel = viewModel(
+                factory = HomeViewModel.factory(repository, LocalContext.current.applicationContext),
+            )
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             DisposableEffect(lifecycle, viewModel) {
                 val observer = LifecycleEventObserver { _, event ->
@@ -87,6 +104,8 @@ fun ThaleiaApp(repository: CycleRepository) {
                 },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
+                onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
                 onOpenCyclePhases = { navController.navigate(Routes.CYCLE_PHASES) },
             )
         }
@@ -105,6 +124,27 @@ fun ThaleiaApp(repository: CycleRepository) {
 
         composable(Routes.HELP) {
             HelpRoute(onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.NOTIFICATIONS) {
+            val context = LocalContext.current.applicationContext
+            val viewModel: NotificationsViewModel = viewModel(
+                factory = NotificationsViewModel.factory(repository, context),
+            )
+            NotificationsRoute(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.STATISTICS) {
+            val viewModel: StatisticsViewModel = viewModel(
+                factory = StatisticsViewModel.factory(repository),
+            )
+            StatisticsRoute(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+            )
         }
 
         composable(Routes.CYCLE_PHASES) {
@@ -162,6 +202,8 @@ fun ThaleiaApp(repository: CycleRepository) {
                 onEditDay = { date -> navController.navigate(Routes.dayEdit(date)) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
                 initialMonth = initialMonth,
                 initialHighlight = initialHighlight,
                 dayEditOutcome = dayEditOutcome,
@@ -195,6 +237,13 @@ fun ThaleiaApp(repository: CycleRepository) {
                     navController.popBackStack()
                 },
             )
+        }
+    }
+
+    LaunchedEffect(openTodayDetails, navController) {
+        if (openTodayDetails) {
+            navController.navigate(Routes.dayEdit(LocalDate.now()))
+            onTodayDetailsOpened()
         }
     }
 }

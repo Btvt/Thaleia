@@ -1,0 +1,1341 @@
+package com.paper.thaleia.ui.stats
+
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.paper.thaleia.R
+import com.paper.thaleia.domain.DailyStatistics
+import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.LogCategory
+import com.paper.thaleia.domain.LogLabel
+import com.paper.thaleia.domain.StatisticsFilter
+import com.paper.thaleia.domain.StatisticsRange
+import com.paper.thaleia.ui.LocalCategoryOrder
+import com.paper.thaleia.ui.LogLabelChip
+import com.paper.thaleia.ui.iconRes
+import com.paper.thaleia.ui.labelRes
+import com.paper.thaleia.ui.theme.LocalSkin
+import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle as JavaTextStyle
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
+
+internal enum class StatisticsView {
+    GRAPHS,
+    NUMBERS,
+    CALENDAR,
+}
+
+private val labelColorsLight = listOf(
+    Color(0xFF9A452B),
+    Color(0xFF6750A4),
+    Color(0xFF2E7D32),
+    Color(0xFF00838F),
+    Color(0xFFC2185B),
+    Color(0xFFEF6C00),
+    Color(0xFF5D4037),
+    Color(0xFF3949AB),
+    Color(0xFF00796B),
+)
+
+private val labelColorsDark = listOf(
+    Color(0xFFFFAB91),
+    Color(0xFFCFBDFE),
+    Color(0xFFA5D6A7),
+    Color(0xFF80DEEA),
+    Color(0xFFF48FB1),
+    Color(0xFFFFB74D),
+    Color(0xFFBCAAA4),
+    Color(0xFF9FA8DA),
+    Color(0xFF80CBC4),
+)
+
+private fun labelColor(label: LogLabel, darkTheme: Boolean): Color {
+    val colors = if (darkTheme) labelColorsDark else labelColorsLight
+    return colors[label.ordinal % colors.size]
+}
+
+private data class ChartSeries(
+    val values: List<Float?>,
+    val color: Color,
+)
+
+private data class AxisLabel(
+    val value: Float,
+    val text: String,
+)
+
+@StringRes
+internal fun StatisticsRange.labelRes(): Int = when (this) {
+    StatisticsRange.ONE_MONTH -> R.string.statistics_range_1_month
+    StatisticsRange.THREE_MONTHS -> R.string.statistics_range_3_months
+    StatisticsRange.SIX_MONTHS -> R.string.statistics_range_6_months
+    StatisticsRange.TWELVE_MONTHS -> R.string.statistics_range_12_months
+}
+
+@Composable
+fun StatisticsRoute(
+    viewModel: StatisticsViewModel,
+    onBack: () -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refresh()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(Unit) { viewModel.refresh() }
+    StatisticsScreen(
+        uiState = uiState,
+        onBack = onBack,
+        onRangeSelected = viewModel::setRange,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun StatisticsScreen(
+    uiState: StatisticsUiState,
+    onBack: () -> Unit,
+    onRangeSelected: (StatisticsRange) -> Unit,
+) {
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val categoryOrder = LocalCategoryOrder.current
+    val filterGroups = remember(categoryOrder) { calendarFilterGroups(categoryOrder) }
+    var exporting by remember { mutableStateOf(false) }
+    var selectedKeys by rememberSaveable { mutableStateOf("") }
+    var viewName by rememberSaveable { mutableStateOf(StatisticsView.GRAPHS.name) }
+    var calendarFilterKey by rememberSaveable { mutableStateOf("") }
+    val selectedLabels = selectedKeys
+        .split(',')
+        .mapNotNull(LogLabel::fromKey)
+        .toSet()
+    val view = StatisticsView.entries.firstOrNull { it.name == viewName } ?: StatisticsView.GRAPHS
+    val exportErrorMessage = stringResource(R.string.statistics_export_failed)
+    val saveSuccessMessage = stringResource(R.string.statistics_save_success)
+    val canExport = uiState.hasData && uiState.statistics != null && !uiState.isLoading && !uiState.hasError
+    var pendingSaveFile by remember { mutableStateOf<File?>(null) }
+    val saveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf"),
+    ) { uri ->
+        val file = pendingSaveFile
+        pendingSaveFile = null
+        if (uri == null || file == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                saveStatisticsPdf(context, file, uri)
+            }
+            snackbarHostState.showSnackbar(
+                if (saved) saveSuccessMessage else exportErrorMessage,
+            )
+        }
+    }
+
+    fun exportPdf(save: Boolean) {
+        val statistics = uiState.statistics ?: return
+        if (!canExport || exporting) return
+        exporting = true
+        val filter = filterGroups
+            .asSequence()
+            .flatMap { it.entries.asSequence() }
+            .firstOrNull { it.key == calendarFilterKey }
+            ?.filter
+        scope.launch {
+            val file = withContext(Dispatchers.IO) {
+                runCatching {
+                    StatisticsPdfExporter.export(
+                        context = context,
+                        statistics = statistics,
+                        range = uiState.range,
+                        view = view,
+                        selectedLabels = selectedLabels,
+                        selectedFilter = filter,
+                        categoryOrder = categoryOrder,
+                    )
+                }.getOrNull()
+            }
+            exporting = false
+            if (file == null) {
+                snackbarHostState.showSnackbar(exportErrorMessage)
+            } else if (save) {
+                pendingSaveFile = file
+                saveLauncher.launch(file.name)
+            } else {
+                shareStatisticsPdf(context, file)
+            }
+        }
+    }
+
+    fun toggleLabel(label: LogLabel) {
+        // Read the latest selection from the state so an older callback never uses a stale set.
+        val current = selectedKeys
+            .split(',')
+            .mapNotNull(LogLabel::fromKey)
+            .toSet()
+        val next = if (label in current) current - label else current + label
+        selectedKeys = next.sortedBy { it.ordinal }.joinToString(",") { it.key }
+    }
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.statistics_title)) },
+                navigationIcon = {
+                    TextButton(onClick = onBack) {
+                        Text(stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { exportPdf(save = false) }, enabled = canExport && !exporting) {
+                        Icon(
+                            painter = painterResource(LocalSkin.current.icons.export),
+                            contentDescription = stringResource(R.string.statistics_export_pdf),
+                        )
+                    }
+                    IconButton(onClick = { exportPdf(save = true) }, enabled = canExport && !exporting) {
+                        Icon(
+                            painter = painterResource(LocalSkin.current.icons.save),
+                            contentDescription = stringResource(R.string.statistics_save_pdf),
+                        )
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                StatisticsSection(titleRes = R.string.statistics_section_range) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        StatisticsRange.entries.forEach { range ->
+                            FilterChip(
+                                selected = uiState.range == range,
+                                onClick = { onRangeSelected(range) },
+                                label = { Text(stringResource(range.labelRes())) },
+                            )
+                        }
+                    }
+                }
+                StatisticsSection(titleRes = R.string.statistics_section_view) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        FilterChip(
+                            selected = view == StatisticsView.GRAPHS,
+                            onClick = { viewName = StatisticsView.GRAPHS.name },
+                            label = { Text(stringResource(R.string.statistics_view_graphs)) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_graph),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                        )
+                        FilterChip(
+                            selected = view == StatisticsView.NUMBERS,
+                            onClick = { viewName = StatisticsView.NUMBERS.name },
+                            label = { Text(stringResource(R.string.statistics_view_numbers)) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_numbers),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                        )
+                        FilterChip(
+                            selected = view == StatisticsView.CALENDAR,
+                            onClick = { viewName = StatisticsView.CALENDAR.name },
+                            label = { Text(stringResource(R.string.statistics_view_calendar)) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_calendar),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            when {
+                uiState.isLoading -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+
+                uiState.hasError -> {
+                    Text(
+                        text = stringResource(R.string.statistics_error),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(24.dp),
+                    )
+                }
+
+                else -> {
+                    val statistics = uiState.statistics
+                    if (statistics == null || !uiState.hasData) {
+                        Text(
+                            text = stringResource(R.string.statistics_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(24.dp),
+                        )
+                    } else if (view == StatisticsView.GRAPHS) {
+                        GraphsView(
+                            statistics = statistics,
+                            selectedLabels = selectedLabels,
+                            darkTheme = darkTheme,
+                            onToggleLabel = ::toggleLabel,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                        )
+                    } else if (view == StatisticsView.NUMBERS) {
+                        NumbersView(
+                            statistics = statistics,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                        )
+                    } else {
+                        CalendarBandView(
+                            statistics = statistics,
+                            groups = filterGroups,
+                            selectedKey = calendarFilterKey,
+                            onSelectKey = { key ->
+                                calendarFilterKey = if (calendarFilterKey == key) "" else key
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatisticsSection(
+    @StringRes titleRes: Int,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(titleRes),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+private fun GraphsView(
+    statistics: DailyStatistics,
+    selectedLabels: Set<LogLabel>,
+    darkTheme: Boolean,
+    onToggleLabel: (LogLabel) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val categoryOrder = LocalCategoryOrder.current
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        categoryOrder.forEach { category ->
+            when (category) {
+                LogCategory.FLOW -> FlowCard(
+                    statistics = statistics,
+                    selectedLabels = selectedLabels,
+                    darkTheme = darkTheme,
+                    onToggleLabel = onToggleLabel,
+                )
+                LogCategory.WEIGHT -> WeightCard(statistics = statistics)
+                else -> LabelCategoryCard(
+                    category = category,
+                    statistics = statistics,
+                    selectedLabels = selectedLabels,
+                    darkTheme = darkTheme,
+                    onToggleLabel = onToggleLabel,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NumbersView(
+    statistics: DailyStatistics,
+    modifier: Modifier = Modifier,
+) {
+    val categoryOrder = LocalCategoryOrder.current
+    val days = statistics.dates.size
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        categoryOrder.forEach { category ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(category.labelRes()),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    val loggedDays = statistics.categoryLoggedDays(category)
+                    val notLoggedDays = (days - loggedDays).coerceAtLeast(0)
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.statistics_days_not_logged,
+                            notLoggedDays,
+                            notLoggedDays,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (category == LogCategory.WEIGHT) {
+                        NumberStatRow(
+                            iconRes = R.drawable.ic_graph,
+                            label = stringResource(R.string.statistics_numbers_weight_logged),
+                            count = loggedDays,
+                            days = days,
+                        )
+                    } else {
+                        LogLabel.inCategory(category).forEach { label ->
+                            NumberStatRow(
+                                iconRes = label.iconRes(),
+                                label = stringResource(label.labelRes()),
+                                count = statistics.labelDayCount(label),
+                                days = days,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NumberStatRow(
+    iconRes: Int,
+    label: String,
+    count: Int,
+    days: Int,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val percent = if (days > 0) count * 100f / days else 0f
+    val percentText = String.format(locale, "%.1f", percent)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = pluralStringResource(
+                R.plurals.statistics_numbers_value,
+                count,
+                count,
+                percentText,
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlowCard(
+    statistics: DailyStatistics,
+    selectedLabels: Set<LogLabel>,
+    darkTheme: Boolean,
+    onToggleLabel: (LogLabel) -> Unit,
+) {
+    val flowLabels = listOf(
+        AxisLabel(0f, ""),
+        AxisLabel(1f, stringResource(R.string.day_log_flow_light)),
+        AxisLabel(2f, stringResource(R.string.day_log_flow_medium)),
+        AxisLabel(3f, stringResource(R.string.day_log_flow_heavy)),
+    )
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.log_category_flow),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            DailyLineChart(
+                dates = statistics.dates,
+                series = listOf(
+                    ChartSeries(
+                        values = statistics.flowValues,
+                        color = MaterialTheme.colorScheme.primary,
+                    ),
+                ),
+                maxValue = 3f,
+                yLabels = flowLabels,
+                contentDescription = stringResource(R.string.statistics_flow_chart_description),
+                showLines = false,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                LogLabel.inCategory(LogCategory.FLOW).forEach { label ->
+                    LogLabelChip(
+                        label = label,
+                        selected = label in selectedLabels,
+                        enabled = true,
+                        onToggle = { onToggleLabel(label) },
+                    )
+                }
+            }
+            val flowSelected = LogLabel.inCategory(LogCategory.FLOW).filter { it in selectedLabels }
+            if (flowSelected.isNotEmpty()) {
+                LabelLineChart(
+                    statistics = statistics,
+                    labels = flowSelected,
+                    darkTheme = darkTheme,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LabelCategoryCard(
+    category: LogCategory,
+    statistics: DailyStatistics,
+    selectedLabels: Set<LogLabel>,
+    darkTheme: Boolean,
+    onToggleLabel: (LogLabel) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(category.labelRes()),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                LogLabel.inCategory(category).forEach { label ->
+                    LogLabelChip(
+                        label = label,
+                        selected = label in selectedLabels,
+                        enabled = true,
+                        onToggle = { onToggleLabel(label) },
+                    )
+                }
+            }
+            val categorySelected = LogLabel.inCategory(category).filter { it in selectedLabels }
+            if (categorySelected.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.statistics_select_labels),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                LabelLineChart(
+                    statistics = statistics,
+                    labels = categorySelected,
+                    darkTheme = darkTheme,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabelLineChart(
+    statistics: DailyStatistics,
+    labels: List<LogLabel>,
+    darkTheme: Boolean,
+) {
+    val series = labels.map { label ->
+        ChartSeries(
+            values = statistics.labelValues(label).map { if (it > 0f) it else null },
+            color = labelColor(label, darkTheme),
+        )
+    }
+    DailyLineChart(
+        dates = statistics.dates,
+        series = series,
+        maxValue = 1f,
+        yLabels = emptyList(),
+        contentDescription = stringResource(R.string.statistics_label_chart_description),
+        showGrid = false,
+        showLines = false,
+        dotLanes = true,
+    )
+    FlowRowLegend(labels = labels, darkTheme = darkTheme)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlowRowLegend(labels: List<LogLabel>, darkTheme: Boolean) {
+    if (labels.isEmpty()) return
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        labels.forEach { label ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    painter = painterResource(label.iconRes()),
+                    contentDescription = null,
+                    tint = labelColor(label, darkTheme),
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(label.labelRes()),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeightCard(statistics: DailyStatistics) {
+    val values = statistics.weightValues
+    val present = values.filterNotNull()
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.log_category_weight),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (present.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.statistics_weight_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                val minWeight = floor(present.min()).toFloat()
+                val maxWeight = ceil(present.max()).toFloat()
+                val minValue = if (maxWeight - minWeight < 2f) minWeight - 1f else minWeight
+                val maxValue = if (maxWeight - minWeight < 2f) maxWeight + 1f else maxWeight
+                val midValue = (minValue + maxValue) / 2f
+                // Carry the last weight forward so the line stays continuous across gaps.
+                val filledValues = values.runningFold<Float?, Float?>(null) { last, value ->
+                    value ?: last
+                }.drop(1)
+                DailyLineChart(
+                    dates = statistics.dates,
+                    series = listOf(
+                        ChartSeries(
+                            values = filledValues,
+                            color = MaterialTheme.colorScheme.primary,
+                        ),
+                    ),
+                    minValue = minValue,
+                    maxValue = maxValue,
+                    yLabels = listOf(
+                        AxisLabel(minValue, formatKgLabel(minValue)),
+                        AxisLabel(midValue, formatKgLabel(midValue)),
+                        AxisLabel(maxValue, formatKgLabel(maxValue)),
+                    ),
+                    contentDescription = stringResource(R.string.statistics_weight_chart_description),
+                )
+            }
+        }
+    }
+}
+
+private fun formatKgLabel(value: Float): String {
+    val rounded = (value * 10f).roundToInt() / 10f
+    val text = if (rounded == rounded.toInt().toFloat()) {
+        rounded.toInt().toString()
+    } else {
+        rounded.toString()
+    }
+    return "$text kg"
+}
+
+private data class HitPoint(
+    val position: Offset,
+    val date: LocalDate,
+)
+
+@Composable
+private fun DailyLineChart(
+    dates: List<LocalDate>,
+    series: List<ChartSeries>,
+    maxValue: Float,
+    yLabels: List<AxisLabel>,
+    contentDescription: String,
+    minValue: Float = 0f,
+    showGrid: Boolean = true,
+    showLines: Boolean = true,
+    dotLanes: Boolean = false,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val monthFormatter = DateTimeFormatter.ofPattern("MMM", locale)
+    val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+    val textMeasurer = rememberTextMeasurer()
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val labelStyle = TextStyle(fontSize = 10.sp, color = labelColor)
+    val density = LocalDensity.current
+    val hitPoints = remember { mutableListOf<HitPoint>() }
+    var selectedHit by remember { mutableStateOf<HitPoint?>(null) }
+
+    LaunchedEffect(selectedHit) {
+        if (selectedHit != null) {
+            delay(2500)
+            selectedHit = null
+        }
+    }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(190.dp),
+    ) {
+        val bubbleMaxX = maxWidth - 76.dp
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .semantics { this.contentDescription = contentDescription }
+                .pointerInput(dates, series) {
+                    detectTapGestures { tap ->
+                        val nearest = hitPoints.minByOrNull {
+                            (it.position - tap).getDistance()
+                        }
+                        selectedHit = nearest?.takeIf {
+                            (it.position - tap).getDistance() <= 24.dp.toPx()
+                        }
+                    }
+                },
+        ) {
+            val leftPadding = if (showGrid) 36.dp.toPx() else 8.dp.toPx()
+            val bottomPadding = 24.dp.toPx()
+            val topPadding = 8.dp.toPx()
+            val rightPadding = 8.dp.toPx()
+            val chartWidth = size.width - leftPadding - rightPadding
+            val chartHeight = size.height - topPadding - bottomPadding
+            val range = (maxValue - minValue).takeIf { it > 0f } ?: 1f
+            val pointCount = dates.size
+            val plotTop = topPadding
+            val plotBottom = topPadding + chartHeight
+            hitPoints.clear()
+
+            fun yFor(value: Float): Float {
+                val ratio = ((value - minValue) / range).coerceIn(0f, 1f)
+                return plotTop + (plotBottom - plotTop) * (1f - ratio)
+            }
+
+            fun laneY(seriesIndex: Int): Float =
+                plotTop + chartHeight * (seriesIndex + 0.5f) / series.size
+
+            fun xFor(index: Int): Float {
+                if (pointCount <= 1) return leftPadding + chartWidth / 2f
+                return leftPadding + chartWidth * index / (pointCount - 1)
+            }
+
+            if (showGrid) {
+                val gridSteps = 3
+                for (step in 0..gridSteps) {
+                    val value = minValue + range * step / gridSteps
+                    val y = yFor(value)
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(leftPadding, y),
+                        end = Offset(size.width - rightPadding, y),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
+            }
+
+            // Y labels at their values.
+            yLabels.forEach { label ->
+                if (label.text.isNotEmpty()) {
+                    val measured = textMeasurer.measure(label.text, labelStyle)
+                    drawText(
+                        textLayoutResult = measured,
+                        topLeft = Offset(
+                            x = leftPadding - measured.size.width - 4.dp.toPx(),
+                            y = yFor(label.value) - measured.size.height / 2f,
+                        ),
+                    )
+                }
+            }
+
+            // X labels: one per month, every other month when there are many months.
+            val monthStarts = dates.indices.filter { index ->
+                index == 0 || dates[index].dayOfMonth == 1
+            }
+            val labelStep = if (monthStarts.size > 6) 2 else 1
+            monthStarts.forEachIndexed { order, dateIndex ->
+                if (order % labelStep == 0 || dateIndex == dates.lastIndex) {
+                    val label = dates[dateIndex].format(monthFormatter)
+                    val measured = textMeasurer.measure(label, labelStyle)
+                    val x = (xFor(dateIndex) - measured.size.width / 2f)
+                        .coerceIn(leftPadding, size.width - rightPadding - measured.size.width)
+                    drawText(
+                        textLayoutResult = measured,
+                        topLeft = Offset(x, size.height - bottomPadding + 6.dp.toPx()),
+                    )
+                }
+            }
+
+            // Lines and points for each series.
+            val pointRadius = when {
+                pointCount > 120 -> 1.6.dp.toPx()
+                series.size > 1 -> 2.5.dp.toPx()
+                else -> 3.5.dp.toPx()
+            }
+            val haloRadius = if (pointCount <= 60) pointRadius + 3.dp.toPx() else pointRadius
+            val drawHalos = pointCount <= 60
+            series.forEachIndexed { seriesIndex, chartSeries ->
+                fun pointY(value: Float): Float =
+                    if (dotLanes) laneY(seriesIndex) else yFor(value)
+
+                if (showLines) {
+                    val path = Path()
+                    var started = false
+                    chartSeries.values.forEachIndexed { index, value ->
+                        if (value == null || index >= pointCount) {
+                            started = false
+                            return@forEachIndexed
+                        }
+                        val point = Offset(xFor(index), pointY(value))
+                        if (!started) {
+                            path.moveTo(point.x, point.y)
+                            started = true
+                        } else {
+                            path.lineTo(point.x, point.y)
+                        }
+                    }
+                    if (started) {
+                        drawPath(
+                            path = path,
+                            color = chartSeries.color,
+                            style = Stroke(width = if (pointCount > 120) 1.5.dp.toPx() else 2.dp.toPx()),
+                        )
+                    }
+                }
+                chartSeries.values.forEachIndexed { index, value ->
+                    if (value == null || index >= pointCount) return@forEachIndexed
+                    val point = Offset(xFor(index), pointY(value))
+                    hitPoints.add(HitPoint(point, dates[index]))
+                    if (drawHalos && !dotLanes) {
+                        drawCircle(
+                            color = chartSeries.color.copy(alpha = 0.25f),
+                            radius = haloRadius,
+                            center = point,
+                        )
+                    }
+                    drawCircle(
+                        color = chartSeries.color,
+                        radius = pointRadius,
+                        center = point,
+                    )
+                }
+            }
+        }
+        selectedHit?.let { hit ->
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(
+                        x = with(density) { hit.position.x.toDp() }
+                            .minus(34.dp)
+                            .coerceIn(0.dp, bubbleMaxX.coerceAtLeast(0.dp)),
+                        y = with(density) { hit.position.y.toDp() }
+                            .minus(30.dp)
+                            .coerceAtLeast(0.dp),
+                    ),
+                shape = RoundedCornerShape(6.dp),
+                color = MaterialTheme.colorScheme.inverseSurface,
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                tonalElevation = 2.dp,
+            ) {
+                Text(
+                    text = hit.date.format(dateFormatter),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                )
+            }
+        }
+    }
+}
+
+private data class CalendarFilterEntry(
+    val key: String,
+    @StringRes val labelRes: Int,
+    val filter: StatisticsFilter,
+    val iconRes: Int? = null,
+)
+
+private data class CalendarFilterGroup(
+    @StringRes val titleRes: Int,
+    val entries: List<CalendarFilterEntry>,
+)
+
+private fun calendarFilterGroups(categoryOrder: List<LogCategory>): List<CalendarFilterGroup> =
+    categoryOrder.mapNotNull { category ->
+        when (category) {
+            LogCategory.FLOW -> CalendarFilterGroup(
+                titleRes = R.string.log_category_flow,
+                entries = listOf(
+                    CalendarFilterEntry(
+                        "period",
+                        R.string.statistics_filter_period,
+                        StatisticsFilter.PERIOD_DAY,
+                        R.drawable.ic_phase_menstrual,
+                    ),
+                    CalendarFilterEntry(
+                        "flow_light",
+                        R.string.day_log_flow_light,
+                        StatisticsFilter.FLOW_LEVEL(FlowLevel.LIGHT),
+                        R.drawable.ic_flow_light,
+                    ),
+                    CalendarFilterEntry(
+                        "flow_medium",
+                        R.string.day_log_flow_medium,
+                        StatisticsFilter.FLOW_LEVEL(FlowLevel.MEDIUM),
+                        R.drawable.ic_flow_medium,
+                    ),
+                    CalendarFilterEntry(
+                        "flow_heavy",
+                        R.string.day_log_flow_heavy,
+                        StatisticsFilter.FLOW_LEVEL(FlowLevel.HEAVY),
+                        R.drawable.ic_flow_heavy,
+                    ),
+                ),
+            )
+            LogCategory.WEIGHT -> CalendarFilterGroup(
+                titleRes = R.string.log_category_weight,
+                entries = listOf(
+                    CalendarFilterEntry(
+                        "weight",
+                        R.string.log_category_weight,
+                        StatisticsFilter.WEIGHT_LOGGED,
+                        R.drawable.ic_graph,
+                    ),
+                ),
+            )
+            else -> {
+                val entries = LogLabel.inCategory(category).map { label ->
+                    CalendarFilterEntry(
+                        "label_${label.key}",
+                        label.labelRes(),
+                        StatisticsFilter.LABEL(label),
+                        label.iconRes(),
+                    )
+                }
+                if (entries.isEmpty()) {
+                    null
+                } else {
+                    CalendarFilterGroup(
+                        titleRes = category.labelRes(),
+                        entries = entries,
+                    )
+                }
+            }
+        }
+    }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CalendarBandView(
+    statistics: DailyStatistics,
+    groups: List<CalendarFilterGroup>,
+    selectedKey: String,
+    onSelectKey: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val selectedFilter = groups
+        .asSequence()
+        .flatMap { it.entries.asSequence() }
+        .firstOrNull { it.key == selectedKey }
+        ?.filter
+    val matchedDates = remember(statistics, selectedFilter) {
+        if (selectedFilter == null) {
+            emptySet()
+        } else {
+            statistics.matches(selectedFilter)
+                .mapIndexedNotNull { index, matched -> statistics.dates[index].takeIf { matched } }
+                .toSet()
+        }
+    }
+    val bandItems = remember(statistics.startDate, statistics.endDate) {
+        buildCalendarBandItems(statistics.startDate, statistics.endDate)
+    }
+    val weekdays = remember(locale) {
+        (0..6).map { offset ->
+            DayOfWeek.MONDAY.plus(offset.toLong()).getDisplayName(JavaTextStyle.SHORT, locale)
+        }
+    }
+    val matchedColor = MaterialTheme.colorScheme.primary
+    val plainColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    val monthFormatter = remember(locale) {
+        DateTimeFormatter.ofPattern("LLLL yyyy", locale)
+    }
+
+    BoxWithConstraints(modifier = modifier) {
+        val filterMaxHeight = maxHeight * 0.40f
+        Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = filterMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                groups.forEach { group ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(group.titleRes),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                lineHeight = 12.sp,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(78.dp),
+                        )
+                        LazyRow(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            items(group.entries, key = { it.key }) { entry ->
+                                CalendarFilterChip(
+                                    label = stringResource(entry.labelRes),
+                                    iconRes = entry.iconRes,
+                                    selected = entry.key == selectedKey,
+                                    onClick = { onSelectKey(entry.key) },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (selectedFilter == null) {
+                    Text(
+                        text = stringResource(R.string.statistics_select_filter),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
+            ) {
+                weekdays.forEach { weekday ->
+                    Text(
+                        text = weekday,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 2.dp),
+                    )
+                }
+            }
+            val listState = rememberLazyListState(
+                initialFirstVisibleItemIndex = (bandItems.size - 6).coerceAtLeast(0),
+            )
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 20.dp),
+            ) {
+            items(bandItems) { item ->
+                when (item) {
+                    is CalendarBandItem.MonthHeader -> Text(
+                        text = item.month.format(monthFormatter),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp),
+                    )
+                    is CalendarBandItem.Week -> Row(modifier = Modifier.fillMaxWidth()) {
+                        item.days.forEach { day ->
+                            val background = when {
+                                day == null -> Color.Transparent
+                                day in matchedDates -> matchedColor
+                                else -> plainColor
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(2.dp)
+                                    .height(20.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(background)
+                                    .semantics {
+                                        if (day != null) contentDescription = day.toString()
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun CalendarFilterChip(
+    label: String,
+    iconRes: Int?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(50)
+    val background = if (selected) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        modifier = Modifier
+            .height(26.dp)
+            .clip(shape)
+            .background(background)
+            .border(
+                width = 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.secondary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+                shape = shape,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(13.dp),
+                tint = contentColor,
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+            ),
+            color = contentColor,
+            maxLines = 1,
+        )
+    }
+}
+
+private sealed interface CalendarBandItem {
+    data class MonthHeader(val month: YearMonth) : CalendarBandItem
+    data class Week(val days: List<LocalDate?>) : CalendarBandItem
+}
+
+private fun buildCalendarBandItems(
+    startDate: LocalDate,
+    endDate: LocalDate,
+): List<CalendarBandItem> {
+    val items = mutableListOf<CalendarBandItem>()
+    var weekStart = startDate.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    while (!weekStart.isAfter(endDate)) {
+        val days = (0..6).map { offset ->
+            val date = weekStart.plusDays(offset.toLong())
+            date.takeIf { !it.isBefore(startDate) && !it.isAfter(endDate) }
+        }
+        val firstDayOfMonth = days.filterNotNull().firstOrNull { it.dayOfMonth == 1 }
+        if (firstDayOfMonth != null) {
+            items.add(CalendarBandItem.MonthHeader(YearMonth.from(firstDayOfMonth)))
+        }
+        items.add(CalendarBandItem.Week(days))
+        weekStart = weekStart.plusWeeks(1)
+    }
+    return items
+}

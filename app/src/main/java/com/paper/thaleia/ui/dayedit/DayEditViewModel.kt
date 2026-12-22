@@ -11,9 +11,12 @@ import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.DayEntryValues
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.defaultDayEditValues
+import com.paper.thaleia.domain.parseWeightKg
 import com.paper.thaleia.domain.saveDayEditValues
+import com.paper.thaleia.domain.toggleLogLabel
+import com.paper.thaleia.ui.formatWeightKgInput
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +37,8 @@ data class DayEditUiState(
     val loadError: Boolean = false,
     val isPeriodDay: Boolean = true,
     val flow: FlowLevel = FlowLevel.MEDIUM,
-    val symptoms: Set<Symptom> = emptySet(),
+    val labels: Set<LogLabel> = emptySet(),
+    val weightText: String = "",
     val note: String = "",
     val hasExistingEntry: Boolean = false,
     val isSaving: Boolean = false,
@@ -73,7 +77,8 @@ class DayEditViewModel(
                         flow = defaults.flowLevel?.takeUnless { flow ->
                             flow == FlowLevel.NONE
                         } ?: FlowLevel.MEDIUM,
-                        symptoms = defaults.symptoms,
+                        labels = defaults.labels,
+                        weightText = defaults.weightKg?.let(::formatWeightKgInput).orEmpty(),
                         note = defaults.note.orEmpty(),
                         hasExistingEntry = existing != null,
                     )
@@ -95,15 +100,17 @@ class DayEditViewModel(
         _uiState.update { it.copy(flow = flow, error = null) }
     }
 
-    fun onSymptomToggled(symptom: Symptom) {
+    fun onLabelToggled(label: LogLabel) {
         _uiState.update { state ->
-            val symptoms = if (symptom in state.symptoms) {
-                state.symptoms - symptom
-            } else {
-                state.symptoms + symptom
-            }
-            state.copy(symptoms = symptoms, error = null)
+            state.copy(
+                labels = toggleLogLabel(state.labels, label),
+                error = null,
+            )
         }
+    }
+
+    fun onWeightChanged(text: String) {
+        _uiState.update { it.copy(weightText = text.take(6), error = null) }
     }
 
     fun onNoteChanged(note: String) {
@@ -195,8 +202,9 @@ class DayEditViewModel(
             date = date,
             isPeriodDay = state.isPeriodDay,
             selectedFlow = state.flow,
-            symptoms = state.symptoms,
+            labels = state.labels,
             note = state.note,
+            weightKg = parseWeightKg(state.weightText),
             existing = loaded?.toValues(),
         )
         val outcomeAction = if (unmarking || (!values.isPeriodDay && loaded?.isPeriodDay == true)) {
@@ -211,8 +219,9 @@ class DayEditViewModel(
                     date = values.date,
                     isPeriodDay = values.isPeriodDay,
                     flow = values.flowLevel,
-                    symptoms = values.symptoms,
+                    labels = values.labels,
                     note = values.note,
+                    weightKg = values.weightKg,
                 ) ?: loaded
                 _uiState.update {
                     it.copy(
@@ -252,6 +261,7 @@ private fun DayEntry.toValues(): DayEntryValues = DayEntryValues(
     date = date,
     isPeriodDay = isPeriodDay,
     flowLevel = flowLevel,
-    symptoms = symptoms,
+    labels = labels,
     note = note,
+    weightKg = weightKg,
 )

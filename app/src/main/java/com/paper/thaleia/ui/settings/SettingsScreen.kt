@@ -1,7 +1,5 @@
 package com.paper.thaleia.ui.settings
 
-import android.Manifest
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -38,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,16 +46,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.data.openNotificationSettings
 import com.paper.thaleia.domain.ImportMode
+import com.paper.thaleia.domain.LogCategory
+import com.paper.thaleia.domain.MAX_CUSTOM_CYCLE_LENGTH_DAYS
+import com.paper.thaleia.domain.MAX_CUSTOM_PERIOD_DURATION_DAYS
+import com.paper.thaleia.domain.MAX_CUSTOM_PHASE_DAYS
+import com.paper.thaleia.domain.MIN_CUSTOM_CYCLE_LENGTH_DAYS
+import com.paper.thaleia.domain.MIN_CUSTOM_PERIOD_DURATION_DAYS
+import com.paper.thaleia.domain.MIN_CUSTOM_PHASE_DAYS
 import com.paper.thaleia.ui.SectionHeader
+import com.paper.thaleia.ui.UpdateAvailableDialog
+import com.paper.thaleia.ui.labelRes
+import com.paper.thaleia.ui.openUrl
 import com.paper.thaleia.ui.theme.LocalSkin
+import com.paper.thaleia.domain.updateDownloadUrl
 import java.time.LocalDate
 
 @Composable
@@ -78,27 +97,17 @@ fun SettingsRoute(
     }
     val exportFileName = remember { "thaleia-backup-${LocalDate.now()}.json" }
     val snackbarHostState = remember { SnackbarHostState() }
-    var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        val allowed = viewModel.onNotificationPermissionResult(granted)
-        val pendingAction = pendingPermissionAction
-        pendingPermissionAction = null
-        if (allowed) pendingAction?.invoke()
-    }
-    fun runWithNotificationPermission(required: Boolean, action: () -> Unit) {
-        if (!required || uiState.notificationsAllowed) {
-            action()
-            return
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    DisposableEffect(lifecycle, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refresh()
+            }
         }
-        pendingPermissionAction = action
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            pendingPermissionAction = null
-            viewModel.onNotificationPermissionResult(false)
-        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
     val messageText = uiState.message?.let { message ->
         stringResource(
@@ -106,6 +115,9 @@ fun SettingsRoute(
                 SettingsMessage.EXPORTED -> R.string.settings_exported
                 SettingsMessage.IMPORTED -> R.string.settings_imported
                 SettingsMessage.DELETED -> R.string.settings_deleted
+                SettingsMessage.UPDATE_UP_TO_DATE -> R.string.settings_up_to_date
+                SettingsMessage.SAMPLE_LOADED -> R.string.settings_sample_loaded
+                SettingsMessage.ORIGINAL_RESTORED -> R.string.settings_original_restored
             },
         )
     }
@@ -127,28 +139,7 @@ fun SettingsRoute(
         onBack = onBack,
         onLanguageSelected = viewModel::setLanguage,
         onSkinSelected = viewModel::setSkin,
-        onDailyEnabledChanged = { enabled ->
-            runWithNotificationPermission(enabled) { viewModel.setDailyEnabled(enabled) }
-        },
-        onDailyTimeChanged = viewModel::setDailyTime,
-        onShowDetailsChanged = viewModel::setShowDetailsOnLockScreen,
-        onAddReminder = viewModel::openAddReminder,
-        onEditReminder = viewModel::openEditReminder,
-        onUpcomingEnabledChanged = { id, enabled ->
-            runWithNotificationPermission(enabled) { viewModel.setUpcomingEnabled(id, enabled) }
-        },
-        onRequestDeleteReminder = viewModel::requestDeleteReminder,
-        onReminderOffsetChanged = viewModel::onReminderOffsetChanged,
-        onReminderLabelChanged = viewModel::onReminderLabelChanged,
-        onReminderEditorEnabledChanged = viewModel::onReminderEditorEnabledChanged,
-        onReminderEditorTimeChanged = viewModel::onReminderEditorTimeChanged,
-        onSaveReminder = {
-            val enabled = uiState.reminderEditor?.enabled == true
-            runWithNotificationPermission(enabled) { viewModel.saveReminder() }
-        },
-        onDismissReminderEditor = viewModel::dismissReminderEditor,
-        onConfirmDeleteReminder = viewModel::confirmDeleteReminder,
-        onDismissDeleteReminder = viewModel::dismissDeleteReminder,
+        onCategoryOrderChanged = viewModel::setCategoryOrder,
         onOpenHelp = onOpenHelp,
         onExport = { exportLauncher.launch(exportFileName) },
         onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -160,9 +151,18 @@ fun SettingsRoute(
         onDeleteTextChanged = viewModel::onDeleteTextChanged,
         onConfirmDeleteTyped = viewModel::confirmDeleteTyped,
         onDismissError = viewModel::dismissError,
-        onSetPauseTrackingChanged = { enabled -> 
-            viewModel.setPauseTracking(enabled)
-        },
+        onUpdateChecksEnabledChanged = viewModel::setUpdateChecksEnabled,
+        onCheckForUpdates = viewModel::checkForUpdates,
+        onDismissUpdateDialog = viewModel::dismissUpdateDialog,
+        onCycleLengthDaysChanged = viewModel::setCycleLengthDays,
+        onPeriodDurationDaysChanged = viewModel::setPeriodDurationDays,
+        onFollicularPhaseDaysChanged = viewModel::setFollicularPhaseDays,
+        onOvulatoryPhaseDaysChanged = viewModel::setOvulatoryPhaseDays,
+        onLutealPhaseDaysChanged = viewModel::setLutealPhaseDays,
+        onShowCycleDayNumbersChanged = viewModel::setShowCycleDayNumbers,
+        onOpenNotificationSettings = { openNotificationSettings(context) },
+        onLoadSampleData = viewModel::loadSampleData,
+        onRestoreOriginalData = viewModel::restoreOriginalData,
     )
 }
 
@@ -174,21 +174,7 @@ fun SettingsScreen(
       onBack: () -> Unit,
       onLanguageSelected: (AppLanguage) -> Unit,
       onSkinSelected: (AppSkin) -> Unit,
-      onDailyEnabledChanged: (Boolean) -> Unit,
-      onDailyTimeChanged: (Int, Int) -> Unit,
-      onShowDetailsChanged: (Boolean) -> Unit,
-      onAddReminder: () -> Unit,
-      onEditReminder: (Long) -> Unit,
-      onUpcomingEnabledChanged: (Long, Boolean) -> Unit,
-      onRequestDeleteReminder: (Long) -> Unit,
-      onReminderOffsetChanged: (String) -> Unit,
-      onReminderLabelChanged: (String) -> Unit,
-      onReminderEditorEnabledChanged: (Boolean) -> Unit,
-      onReminderEditorTimeChanged: (Int, Int) -> Unit,
-      onSaveReminder: () -> Unit,
-      onDismissReminderEditor: () -> Unit,
-      onConfirmDeleteReminder: () -> Unit,
-      onDismissDeleteReminder: () -> Unit,
+      onCategoryOrderChanged: (List<LogCategory>) -> Unit,
       onOpenHelp: () -> Unit,
       onExport: () -> Unit,
       onImport: () -> Unit,
@@ -200,12 +186,25 @@ fun SettingsScreen(
       onDeleteTextChanged: (String) -> Unit,
       onConfirmDeleteTyped: () -> Unit,
       onDismissError: () -> Unit,
-      onSetPauseTrackingChanged: (Boolean) -> Unit,
+      onUpdateChecksEnabledChanged: (Boolean) -> Unit,
+      onCheckForUpdates: () -> Unit,
+      onDismissUpdateDialog: () -> Unit,
+      onCycleLengthDaysChanged: (Int?) -> Unit,
+      onPeriodDurationDaysChanged: (Int?) -> Unit,
+      onFollicularPhaseDaysChanged: (Int?) -> Unit,
+      onOvulatoryPhaseDaysChanged: (Int?) -> Unit,
+      onLutealPhaseDaysChanged: (Int?) -> Unit,
+      onShowCycleDayNumbersChanged: (Boolean) -> Unit,
+      onOpenNotificationSettings: () -> Unit,
+      onLoadSampleData: () -> Unit,
+      onRestoreOriginalData: () -> Unit,
 ) {
     var skinMenuExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
@@ -314,27 +313,113 @@ fun SettingsScreen(
                 }
             }
 
-            ReminderSettingsSection(
-                uiState = uiState,
-                onDailyEnabledChanged = onDailyEnabledChanged,
-                onDailyTimeChanged = onDailyTimeChanged,
-                onShowDetailsChanged = onShowDetailsChanged,
-                onAddReminder = onAddReminder,
-                onEditReminder = onEditReminder,
-                onUpcomingEnabledChanged = onUpcomingEnabledChanged,
-                onRequestDeleteReminder = onRequestDeleteReminder,
-                onReminderOffsetChanged = onReminderOffsetChanged,
-                onReminderLabelChanged = onReminderLabelChanged,
-                onReminderEditorEnabledChanged = onReminderEditorEnabledChanged,
-                onReminderEditorTimeChanged = onReminderEditorTimeChanged,
-                onSaveReminder = onSaveReminder,
-                onDismissReminderEditor = onDismissReminderEditor,
-                onConfirmDeleteReminder = onConfirmDeleteReminder,
-                onDismissDeleteReminder = onDismissDeleteReminder,
-                onPauseTrackingChanged = { enabled ->
-                    onSetPauseTrackingChanged(enabled)
-                },
+            SectionHeader(title = stringResource(R.string.settings_category_order_title))
+            Text(
+                text = stringResource(R.string.settings_category_order_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val moveUpLabel = stringResource(R.string.settings_category_move_up)
+            val moveDownLabel = stringResource(R.string.settings_category_move_down)
+            uiState.categoryOrder.forEachIndexed { index, category ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(category.labelRes()),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = {
+                            onCategoryOrderChanged(
+                                moveCategory(uiState.categoryOrder, index, index - 1),
+                            )
+                        },
+                        enabled = index > 0,
+                        modifier = Modifier.semantics { contentDescription = moveUpLabel },
+                    ) {
+                        Text("↑", style = MaterialTheme.typography.titleLarge)
+                    }
+                    IconButton(
+                        onClick = {
+                            onCategoryOrderChanged(
+                                moveCategory(uiState.categoryOrder, index, index + 1),
+                            )
+                        },
+                        enabled = index < uiState.categoryOrder.lastIndex,
+                        modifier = Modifier.semantics { contentDescription = moveDownLabel },
+                    ) {
+                        Text("↓", style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+            }
+
+            SectionHeader(title = stringResource(R.string.settings_cycle_duration_title))
+            Text(
+                text = stringResource(R.string.settings_cycle_duration_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_cycle_length_title),
+                value = uiState.cycleDurationSettings.cycleLengthDays,
+                range = MIN_CUSTOM_CYCLE_LENGTH_DAYS..MAX_CUSTOM_CYCLE_LENGTH_DAYS,
+                onSelected = onCycleLengthDaysChanged,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_period_duration_title),
+                value = uiState.cycleDurationSettings.periodDurationDays,
+                range = MIN_CUSTOM_PERIOD_DURATION_DAYS..MAX_CUSTOM_PERIOD_DURATION_DAYS,
+                onSelected = onPeriodDurationDaysChanged,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_follicular_phase_title),
+                value = uiState.cycleDurationSettings.follicularPhaseDays,
+                range = MIN_CUSTOM_PHASE_DAYS..MAX_CUSTOM_PHASE_DAYS,
+                onSelected = onFollicularPhaseDaysChanged,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_ovulatory_phase_title),
+                value = uiState.cycleDurationSettings.ovulatoryPhaseDays,
+                range = MIN_CUSTOM_PHASE_DAYS..MAX_CUSTOM_PHASE_DAYS,
+                onSelected = onOvulatoryPhaseDaysChanged,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_luteal_phase_title),
+                value = uiState.cycleDurationSettings.lutealPhaseDays,
+                range = MIN_CUSTOM_PHASE_DAYS..MAX_CUSTOM_PHASE_DAYS,
+                onSelected = onLutealPhaseDaysChanged,
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_show_cycle_day_numbers_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_show_cycle_day_numbers_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = uiState.showCycleDayNumbers,
+                    onCheckedChange = onShowCycleDayNumbersChanged,
+                )
+            }
 
             SectionHeader(title = stringResource(R.string.settings_data_title))
 
@@ -379,6 +464,112 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            if (BuildConfig.DEBUG) {
+                SectionHeader(title = stringResource(R.string.settings_debug_title))
+                val sampleActive = uiState.debugSampleActive
+                OutlinedButton(
+                    onClick = if (sampleActive) onRestoreOriginalData else onLoadSampleData,
+                    enabled = !uiState.isBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (sampleActive) {
+                                R.string.settings_debug_restore_action
+                            } else {
+                                R.string.settings_debug_sample_action
+                            },
+                        ),
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        if (sampleActive) {
+                            R.string.settings_debug_restore_help
+                        } else {
+                            R.string.settings_debug_sample_help
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            SectionHeader(title = stringResource(R.string.settings_authorizations_title))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_update_checks_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_update_checks_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = uiState.updateChecksEnabled,
+                    onCheckedChange = onUpdateChecksEnabledChanged,
+                )
+            }
+            Text(
+                text = stringResource(R.string.settings_notifications_authorization_title),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(
+                    if (uiState.notificationsAllowed) {
+                        R.string.settings_notifications_authorization_allowed
+                    } else {
+                        R.string.settings_notifications_authorization_blocked
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (uiState.notificationsAllowed) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+            )
+            OutlinedButton(
+                onClick = onOpenNotificationSettings,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.notifications_open_settings_action))
+            }
+
+            SectionHeader(title = stringResource(R.string.settings_updates_title))
+            Text(
+                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(
+                onClick = onCheckForUpdates,
+                enabled = !uiState.isCheckingForUpdates && uiState.updateChecksEnabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(
+                        if (uiState.isCheckingForUpdates) {
+                            R.string.settings_checking_updates
+                        } else {
+                            R.string.settings_check_updates_action
+                        },
+                    ),
+                )
+            }
         }
     }
 
@@ -471,6 +662,17 @@ fun SettingsScreen(
         )
     }
 
+    uiState.availableUpdate?.let { release ->
+        UpdateAvailableDialog(
+            release = release,
+            onDismiss = onDismissUpdateDialog,
+            onUpdate = {
+                openUrl(context, updateDownloadUrl(release))
+                onDismissUpdateDialog()
+            },
+        )
+    }
+
     uiState.error?.let { error ->
         AlertDialog(
             onDismissRequest = onDismissError,
@@ -482,6 +684,71 @@ fun SettingsScreen(
                 }
             },
         )
+    }
+}
+
+private fun moveCategory(
+    order: List<LogCategory>,
+    from: Int,
+    to: Int,
+): List<LogCategory> {
+    if (from !in order.indices || to !in order.indices) return order
+    return order.toMutableList().apply { add(to, removeAt(from)) }
+}
+
+@Composable
+private fun DurationDropdown(
+    title: String,
+    value: Int?,
+    range: IntRange,
+    onSelected: (Int?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val guessLabel = stringResource(R.string.settings_duration_guess)
+    val valueLabel = value?.let {
+        pluralStringResource(R.plurals.settings_duration_days, it, it)
+    } ?: guessLabel
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Box {
+            OutlinedButton(onClick = { expanded = true }) {
+                Text(valueLabel)
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.heightIn(max = 260.dp),
+            ) {
+                DropdownMenuItem(
+                    text = { Text(guessLabel) },
+                    onClick = {
+                        expanded = false
+                        onSelected(null)
+                    },
+                )
+                range.forEach { days ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(pluralStringResource(R.plurals.settings_duration_days, days, days))
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelected(days)
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -507,7 +774,9 @@ private fun SettingsError.titleRes(): Int = when (this) {
     SettingsError.IMPORT_UNSUPPORTED_VERSION -> R.string.settings_import_unsupported_title
     SettingsError.IMPORT_FAILED -> R.string.settings_import_failed_title
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_title
-    SettingsError.REMINDER_SAVE_FAILED -> R.string.settings_reminder_save_failed_title
+    SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_title
+    SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_title
+    SettingsError.SAMPLE_RESTORE_FAILED -> R.string.settings_sample_restore_failed_title
 }
 
 @StringRes
@@ -518,5 +787,7 @@ private fun SettingsError.messageRes(): Int = when (this) {
     SettingsError.IMPORT_UNSUPPORTED_VERSION -> R.string.settings_import_unsupported_message
     SettingsError.IMPORT_FAILED -> R.string.settings_import_failed_message
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_message
-    SettingsError.REMINDER_SAVE_FAILED -> R.string.settings_reminder_save_failed_message
+    SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_message
+    SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_message
+    SettingsError.SAMPLE_RESTORE_FAILED -> R.string.settings_sample_restore_failed_message
 }

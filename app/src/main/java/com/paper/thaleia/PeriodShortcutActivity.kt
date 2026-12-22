@@ -11,6 +11,7 @@ import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.domain.PeriodShortcutDecision
 import com.paper.thaleia.domain.parsePeriodShortcutAction
+import com.paper.thaleia.widget.TodayWidgetProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -76,6 +77,7 @@ class PeriodShortcutActivity : AppCompatActivity() {
             settingsStore = SettingsStore(appContext),
             onCyclesChanged = {
                 reminderRescheduler.reschedule(repository.getEstimatedNextStart())
+                TodayWidgetProvider.updateAll(appContext)
             },
         )
         return repository

@@ -178,7 +178,7 @@ class CalendarPeriodDaysTest {
 
         assertEquals(CyclePhase.MENSTRUAL, marks.phaseDays[LocalDate.of(2025, 3, 13)])
         assertEquals(CyclePhase.FOLLICULAR, marks.phaseDays[LocalDate.of(2025, 3, 16)])
-        assertEquals(CyclePhase.MID_CYCLE, marks.phaseDays[LocalDate.of(2025, 3, 24)])
+        assertEquals(CyclePhase.OVULATORY, marks.phaseDays[LocalDate.of(2025, 3, 24)])
         assertEquals(CyclePhase.LUTEAL, marks.phaseDays[LocalDate.of(2025, 3, 31)])
     }
 
@@ -268,6 +268,21 @@ class CalendarPeriodDaysTest {
         )
 
         assertTrue(marks.fertileDays.isEmpty())
+    }
+
+    @Test
+    fun `cycle day numbers stop after the last estimated period`() {
+        val april = YearMonth.of(2025, 4)
+        val marks = monthDayMarks(
+            cycles = listOf(Cycle(LocalDate.of(2025, 3, 10))),
+            estimatedNextStart = LocalDate.of(2025, 4, 7),
+            averagePeriodDurationDays = 5,
+            month = april,
+        )
+
+        assertTrue(marks.cycleDayNumbers.containsKey(LocalDate.of(2025, 4, 11)))
+        assertTrue(!marks.cycleDayNumbers.containsKey(LocalDate.of(2025, 4, 12)))
+        assertTrue(!marks.cycleDayNumbers.containsKey(LocalDate.of(2025, 4, 30)))
     }
 
     @Test

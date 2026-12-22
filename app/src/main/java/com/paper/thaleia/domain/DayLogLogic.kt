@@ -6,9 +6,10 @@ const val MAX_DAY_LOG_NOTE_LENGTH = 500
 
 data class DayLogInput(
     val date: LocalDate,
-    val symptoms: Set<Symptom> = emptySet(),
+    val labels: Set<LogLabel> = emptySet(),
     val flow: FlowLevel = FlowLevel.NONE,
     val note: String = "",
+    val weightKg: Float? = null,
 )
 
 enum class DayLogWriteAction {
@@ -24,15 +25,19 @@ data class DayLogWrite(
 
 fun DayLogInput.toDayLog(): DayLog = DayLog(
     date = date,
-    symptoms = symptoms,
+    labels = labels,
     flow = flow,
     note = normalizeDayLogNote(note),
+    weightKg = normalizeWeightKg(weightKg),
 )
 
-fun DayLog.normalized(): DayLog = copy(note = normalizeDayLogNote(note))
+fun DayLog.normalized(): DayLog = copy(
+    note = normalizeDayLogNote(note),
+    weightKg = normalizeWeightKg(weightKg),
+)
 
 fun DayLog.isEmpty(): Boolean =
-    symptoms.isEmpty() && flow == FlowLevel.NONE && note.isNullOrBlank()
+    labels.isEmpty() && flow == FlowLevel.NONE && note.isNullOrBlank() && weightKg == null
 
 fun dayLogWrite(input: DayLogInput, existingLog: DayLog?): DayLogWrite {
     val dayLog = input.toDayLog()

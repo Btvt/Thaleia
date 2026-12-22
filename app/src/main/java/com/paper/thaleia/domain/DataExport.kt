@@ -5,8 +5,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-const val DATA_EXPORT_FORMAT_VERSION = 3
+const val DATA_EXPORT_FORMAT_VERSION = 4
 private const val FIRST_DAY_ENTRY_EXPORT_VERSION = 3
+private const val FIRST_LABEL_EXPORT_VERSION = 4
 
 data class ThaleiaExport(
     val formatVersion: Int = DATA_EXPORT_FORMAT_VERSION,
@@ -25,8 +26,9 @@ data class ThaleiaExport(
 
     val dayLogCount: Int
         get() = dayEntries.count { entry ->
-            entry.symptoms.isNotEmpty() ||
+            entry.labels.isNotEmpty() ||
                 entry.note != null ||
+                entry.weightKg != null ||
                 (entry.flowLevel != null &&
                     entry.flowLevel != FlowLevel.NONE &&
                     !(entry.isPeriodDay && entry.flowLevel == FlowLevel.MEDIUM))
@@ -59,10 +61,10 @@ fun encodeDataExport(export: ThaleiaExport): String {
                 json.appendJsonString(entry.flowLevel.key)
             }
             json.append(",\n")
-            json.append("      \"symptoms\": [")
-            entry.symptoms.sortedBy { it.key }.forEachIndexed { symptomIndex, symptom ->
-                if (symptomIndex > 0) json.append(", ")
-                json.appendJsonString(symptom.key)
+            json.append("      \"labels\": [")
+            entry.labels.sortedBy { it.key }.forEachIndexed { labelIndex, label ->
+                if (labelIndex > 0) json.append(", ")
+                json.appendJsonString(label.key)
             }
             json.append("],\n")
             json.append("      \"note\": ")
@@ -70,6 +72,13 @@ fun encodeDataExport(export: ThaleiaExport): String {
                 json.append("null")
             } else {
                 json.appendJsonString(entry.note)
+            }
+            json.append(",\n")
+            json.append("      \"weightKg\": ")
+            if (entry.weightKg == null) {
+                json.append("null")
+            } else {
+                json.append(entry.weightKg)
             }
             json.append("\n    }")
             if (index < dayEntries.lastIndex) json.append(',')
@@ -111,7 +120,7 @@ fun decodeDataExport(text: String): ExportDecodeResult {
 
     return try {
         val export = if (version >= FIRST_DAY_ENTRY_EXPORT_VERSION) {
-            decodeDayEntryBackup(root, pauseTracking)
+            decodeDayEntryBackup(root, pauseTracking, version)
         } else {
             val legacy = decodeLegacyBackup(root, pauseTracking)
             legacy.copy(
@@ -127,6 +136,7 @@ fun decodeDataExport(text: String): ExportDecodeResult {
 private fun decodeDayEntryBackup(
     root: JsonValue.ObjectValue,
     pauseTracking: Boolean,
+    version: Int,
 ): ThaleiaExport {
     val exportDate = parseExportDate(root)
     val entriesArray = root.fields["dayEntries"] as? JsonValue.ArrayValue
@@ -145,12 +155,17 @@ private fun decodeDayEntryBackup(
                 ?: throw InvalidBackupException()
             else -> throw InvalidBackupException()
         }
+        val hasLabelsField = version >= FIRST_LABEL_EXPORT_VERSION
         DayEntry(
             date = date,
             isPeriodDay = isPeriodDay,
             flowLevel = flow,
-            symptoms = parseSymptoms(entry),
+            labels = parseLabels(
+                entry = entry,
+                field = if (hasLabelsField) "labels" else "symptoms",
+            ),
             note = parseNote(entry),
+            weightKg = if (hasLabelsField) parseWeightKg(entry) else null,
         )
     }
     return ThaleiaExport(
@@ -198,7 +213,7 @@ private fun decodeLegacyBackup(
         }
         DayLog(
             date = date,
-            symptoms = parseSymptoms(dayLog),
+            labels = parseLabels(dayLog, "symptoms"),
             flow = flow,
             note = parseNote(dayLog),
         )
@@ -223,15 +238,25 @@ private fun parseExportDate(root: JsonValue.ObjectValue): String {
     return exportDate
 }
 
-private fun parseSymptoms(entry: JsonValue.ObjectValue): Set<Symptom> {
-    val symptomsArray = entry.fields["symptoms"] as? JsonValue.ArrayValue
+private fun parseLabels(entry: JsonValue.ObjectValue, field: String): Set<LogLabel> {
+    val labelsArray = entry.fields[field] as? JsonValue.ArrayValue
         ?: throw InvalidBackupException()
-    return symptomsArray.items.mapTo(mutableSetOf()) { symptomValue ->
-        val key = (symptomValue as? JsonValue.StringValue)?.value
+    return labelsArray.items.mapTo(mutableSetOf()) { labelValue ->
+        val key = (labelValue as? JsonValue.StringValue)?.value
             ?: throw InvalidBackupException()
-        Symptom.fromKey(key)?.takeIf { it.key == key } ?: throw InvalidBackupException()
+        LogLabel.fromKey(key)?.takeIf { it.key == key } ?: throw InvalidBackupException()
     }
 }
+
+private fun parseWeightKg(entry: JsonValue.ObjectValue): Float? =
+    when (val weightValue = entry.fields["weightKg"]) {
+        null, JsonValue.NullValue -> null
+        is JsonValue.NumberValue -> {
+            val parsed = weightValue.raw.toFloatOrNull() ?: throw InvalidBackupException()
+            normalizeWeightKg(parsed)?.takeIf { it == parsed } ?: throw InvalidBackupException()
+        }
+        else -> throw InvalidBackupException()
+    }
 
 private fun parseNote(entry: JsonValue.ObjectValue): String? =
     when (val noteValue = entry.fields["note"]) {

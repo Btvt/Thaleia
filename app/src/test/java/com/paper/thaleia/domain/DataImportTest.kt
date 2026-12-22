@@ -47,7 +47,7 @@ class DataImportTest {
                 Cycle(date(2, 1), date(2, 4)),
             ),
             existingDayLogs = listOf(
-                DayLog(date(1, 2), symptoms = setOf(Symptom.CRAMPS), note = "kept fake note"),
+                DayLog(date(1, 2), labels = setOf(LogLabel.CRAMPS), note = "kept fake note"),
                 DayLog(date(1, 3), note = "old fake note"),
             ),
             export = export(
@@ -58,11 +58,11 @@ class DataImportTest {
                 dayLogs = listOf(
                     DayLog(
                         date = date(1, 3),
-                        symptoms = setOf(Symptom.HEADACHE),
+                        labels = setOf(LogLabel.HEADACHE),
                         flow = FlowLevel.HEAVY,
                         note = "new fake note",
                     ),
-                    DayLog(date(1, 9), symptoms = setOf(Symptom.FATIGUE)),
+                    DayLog(date(1, 9), labels = setOf(LogLabel.FATIGUE)),
                 ),
             ),
             mode = ImportMode.MERGE,
@@ -78,14 +78,14 @@ class DataImportTest {
         )
         assertEquals(
             listOf(
-                DayLog(date(1, 2), symptoms = setOf(Symptom.CRAMPS), note = "kept fake note"),
+                DayLog(date(1, 2), labels = setOf(LogLabel.CRAMPS), note = "kept fake note"),
                 DayLog(
                     date(1, 3),
-                    symptoms = setOf(Symptom.HEADACHE),
+                    labels = setOf(LogLabel.HEADACHE),
                     flow = FlowLevel.HEAVY,
                     note = "new fake note",
                 ),
-                DayLog(date(1, 9), symptoms = setOf(Symptom.FATIGUE)),
+                DayLog(date(1, 9), labels = setOf(LogLabel.FATIGUE)),
             ),
             plan.dayLogs,
         )

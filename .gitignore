@@ -16,8 +16,14 @@ local.properties
 
 .idea/
 
-AGENT_PROGRESS.md
-autopilot.py
-AUTOPILOT_AUDIT.md
-AUTOPILOT_INSTRUCTIONS.md
-TESTS.md
+# Build output and signing secrets
+app/release/
+*.jks
+*.keystore
+keystore.properties
+
+# AI prompting
+AGENTS.md
+SPEC.md
+PROMPTS_CLOUD.md
+PROMPTS_LOCAL.md

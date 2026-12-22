@@ -25,21 +25,21 @@ class DataExportTest {
                     date = date(1, 2),
                     isPeriodDay = true,
                     flowLevel = FlowLevel.LIGHT,
-                    symptoms = setOf(Symptom.CRAMPS, Symptom.MOOD_CHANGES),
+                    labels = setOf(LogLabel.CRAMPS, LogLabel.MOOD_CHANGES),
                     note = "Fake \"quoted\" line\nwith \\ and unicode \u00E9 \uD83D\uDE00",
                 ),
                 DayEntry(
                     date = date(1, 3),
                     isPeriodDay = false,
                     flowLevel = null,
-                    symptoms = setOf(Symptom.NAUSEA),
+                    labels = setOf(LogLabel.NAUSEA),
                     note = null,
                 ),
                 DayEntry(
                     date = date(1, 4),
                     isPeriodDay = false,
                     flowLevel = FlowLevel.NONE,
-                    symptoms = emptySet(),
+                    labels = emptySet(),
                     note = "fake note",
                 ),
             ),
@@ -49,7 +49,9 @@ class DataExportTest {
         val encoded = encodeDataExport(export)
         val decoded = decodeDataExport(encoded)
 
-        assertTrue(encoded.contains("\"formatVersion\": 3"))
+        assertTrue(encoded.contains("\"formatVersion\": 4"))
+        assertTrue(encoded.contains("\"labels\""))
+        assertTrue(encoded.contains("\"weightKg\""))
         assertTrue(encoded.contains("\"exportDate\": \"2025-03-15T10:30:00Z\""))
         assertTrue(encoded.contains("\"dayEntries\""))
         assertTrue(encoded.contains("\"isPeriodDay\": true"))
@@ -110,7 +112,7 @@ class DataExportTest {
         assertEquals(
             ExportDecodeResult.Success(
                 ThaleiaExport(
-                    formatVersion = 3,
+                    formatVersion = 4,
                     exportDate = "2025-03-15T10:30:00Z",
                     periods = listOf(
                         Cycle(date(1, 1), date(1, 3)),
@@ -119,19 +121,19 @@ class DataExportTest {
                     dayLogs = listOf(
                         DayLog(
                             date = date(1, 2),
-                            symptoms = setOf(Symptom.CRAMPS),
+                            labels = setOf(LogLabel.CRAMPS),
                             flow = FlowLevel.LIGHT,
                             note = "fake note",
                         ),
                         DayLog(
                             date = date(1, 5),
-                            symptoms = emptySet(),
+                            labels = emptySet(),
                             flow = FlowLevel.NONE,
                             note = null,
                         ),
                         DayLog(
                             date = date(1, 10),
-                            symptoms = setOf(Symptom.HEADACHE),
+                            labels = setOf(LogLabel.HEADACHE),
                             flow = FlowLevel.NONE,
                             note = "open period fake note",
                         ),
@@ -147,7 +149,7 @@ class DataExportTest {
                             date = date(1, 2),
                             isPeriodDay = true,
                             flowLevel = FlowLevel.LIGHT,
-                            symptoms = setOf(Symptom.CRAMPS),
+                            labels = setOf(LogLabel.CRAMPS),
                             note = "fake note",
                         ),
                         DayEntry(
@@ -164,7 +166,7 @@ class DataExportTest {
                             date = date(1, 10),
                             isPeriodDay = true,
                             flowLevel = FlowLevel.MEDIUM,
-                            symptoms = setOf(Symptom.HEADACHE),
+                            labels = setOf(LogLabel.HEADACHE),
                             note = "open period fake note",
                         ),
                     ),

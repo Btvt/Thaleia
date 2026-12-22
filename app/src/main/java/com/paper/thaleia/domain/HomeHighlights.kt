@@ -15,20 +15,25 @@ fun homeHighlightRanges(
     averagePeriodDurationDays: Int?,
     today: LocalDate,
     paused: Boolean = false,
+    settings: CycleDurationSettings = CycleDurationSettings(),
 ): HomeHighlightRanges {
     if (paused) return HomeHighlightRanges()
+    val sanitized = settings.sanitized()
+    val cycleLength = effectiveCycleLength(cycles, sanitized) ?: averageCycleLengthDays
+    val periodLength = effectivePeriodDuration(cycles, sanitized) ?: averagePeriodDurationDays
 
     val phase = currentPhaseRange(
         cycles = cycles,
-        averageCycleLengthDays = averageCycleLengthDays,
-        averagePeriodDurationDays = averagePeriodDurationDays,
+        averageCycleLengthDays = cycleLength,
+        averagePeriodDurationDays = periodLength,
         today = today,
+        settings = sanitized,
     )
-    val fertile = fertileWindow(cycles, today).fertileWindow?.let { window ->
+    val fertile = fertileWindow(cycles, today, sanitized).fertileWindow?.let { window ->
         CalendarDateRange(window.start, window.endInclusive)
     }
-    val estimatedPeriod = estimateNextStart(cycles)?.let { start ->
-        val duration = (averagePeriodDurationDays ?: 1).coerceAtLeast(1)
+    val estimatedPeriod = estimateNextStart(cycles, sanitized)?.let { start ->
+        val duration = (periodLength ?: 1).coerceAtLeast(1)
         CalendarDateRange(start, start.plusDays((duration - 1).toLong()))
     }
     return HomeHighlightRanges(
@@ -43,32 +48,37 @@ fun currentPhaseRange(
     averageCycleLengthDays: Int?,
     averagePeriodDurationDays: Int?,
     today: LocalDate,
+    settings: CycleDurationSettings = CycleDurationSettings(),
 ): CalendarDateRange? {
-    if (averageCycleLengthDays == null || averagePeriodDurationDays == null) return null
-    if (averageCycleLengthDays <= 0 || averagePeriodDurationDays <= 0) return null
+    val sanitized = settings.sanitized()
+    val cycleLength = effectiveCycleLength(cycles, sanitized) ?: averageCycleLengthDays
+    val periodLength = effectivePeriodDuration(cycles, sanitized) ?: averagePeriodDurationDays
+    if (cycleLength == null || periodLength == null) return null
+    if (cycleLength <= 0 || periodLength <= 0) return null
     val phase = cyclePhaseForDate(
         cycles = cycles,
-        averageCycleLengthDays = averageCycleLengthDays,
-        averagePeriodDurationDays = averagePeriodDurationDays,
+        averageCycleLengthDays = cycleLength,
+        averagePeriodDurationDays = periodLength,
         date = today,
+        settings = sanitized,
     ) ?: return null
     val latestStart = cycles
         .map { it.startDate }
         .filter { !it.isAfter(today) }
         .maxOrNull()
         ?: return null
-    val cycleEnd = latestStart.plusDays((averageCycleLengthDays - 1).toLong())
+    val cycleEnd = latestStart.plusDays((cycleLength - 1).toLong())
 
     var start = today
     while (start > latestStart) {
         val previous = start.minusDays(1)
-        if (phaseAt(cycles, averageCycleLengthDays, averagePeriodDurationDays, previous) != phase) break
+        if (phaseAt(cycles, cycleLength, periodLength, previous, sanitized) != phase) break
         start = previous
     }
     var end = today
     while (end < cycleEnd) {
         val next = end.plusDays(1)
-        if (phaseAt(cycles, averageCycleLengthDays, averagePeriodDurationDays, next) != phase) break
+        if (phaseAt(cycles, cycleLength, periodLength, next, sanitized) != phase) break
         end = next
     }
     return CalendarDateRange(start, end)
@@ -79,9 +89,11 @@ private fun phaseAt(
     averageCycleLengthDays: Int,
     averagePeriodDurationDays: Int,
     date: LocalDate,
+    settings: CycleDurationSettings,
 ): CyclePhase? = cyclePhaseForDate(
     cycles = cycles,
     averageCycleLengthDays = averageCycleLengthDays,
     averagePeriodDurationDays = averagePeriodDurationDays,
     date = date,
+    settings = settings,
 )

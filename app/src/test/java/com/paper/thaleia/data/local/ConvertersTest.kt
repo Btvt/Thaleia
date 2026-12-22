@@ -1,7 +1,7 @@
 package com.paper.thaleia.data.local
 
 import com.paper.thaleia.domain.FlowLevel
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.LogLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -13,22 +13,22 @@ class ConvertersTest {
 
     @Test
     fun `symptoms are stored as sorted stable keys`() {
-        val encoded = converters.toSymptomKeys(
-            setOf(Symptom.MOOD_CHANGES, Symptom.CRAMPS, Symptom.BACK_PAIN),
+        val encoded = converters.toLogLabelKeys(
+            setOf(LogLabel.MOOD_CHANGES, LogLabel.CRAMPS, LogLabel.BACK_PAIN),
         )
 
         assertEquals("back_pain,cramps,mood_changes", encoded)
         assertEquals(
-            setOf(Symptom.MOOD_CHANGES, Symptom.CRAMPS, Symptom.BACK_PAIN),
-            converters.fromSymptomKeys(encoded),
+            setOf(LogLabel.MOOD_CHANGES, LogLabel.CRAMPS, LogLabel.BACK_PAIN),
+            converters.fromLogLabelKeys(encoded),
         )
     }
 
     @Test
     fun `unknown symptom keys are ignored`() {
         assertEquals(
-            setOf(Symptom.CRAMPS),
-            converters.fromSymptomKeys("cramps,old_unknown_key"),
+            setOf(LogLabel.CRAMPS),
+            converters.fromLogLabelKeys("cramps,old_unknown_key"),
         )
     }
 
@@ -43,8 +43,8 @@ class ConvertersTest {
 
     @Test
     fun `empty symptom collection encodes as empty string and decodes to empty set`() {
-        assertEquals("", converters.toSymptomKeys(emptySet()))
-        assertNull(converters.toSymptomKeys(null))
-        assertTrue(converters.fromSymptomKeys("").orEmpty().isEmpty())
+        assertEquals("", converters.toLogLabelKeys(emptySet()))
+        assertNull(converters.toLogLabelKeys(null))
+        assertTrue(converters.fromLogLabelKeys("").orEmpty().isEmpty())
     }
 }

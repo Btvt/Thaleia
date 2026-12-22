@@ -6,8 +6,9 @@ data class DayEntryValues(
     val date: LocalDate,
     val isPeriodDay: Boolean = false,
     val flowLevel: FlowLevel? = null,
-    val symptoms: Set<Symptom> = emptySet(),
+    val labels: Set<LogLabel> = emptySet(),
     val note: String? = null,
+    val weightKg: Float? = null,
 )
 
 fun defaultDayEditValues(
@@ -46,7 +47,9 @@ fun markPeriodDayValues(
 fun unmarkPeriodDayValues(existing: DayEntryValues?): DayEntryValues? {
     if (existing == null) return null
     val unmarked = existing.copy(isPeriodDay = false, flowLevel = null)
-    val hasDetails = unmarked.symptoms.isNotEmpty() || !unmarked.note.isNullOrBlank()
+    val hasDetails = unmarked.labels.isNotEmpty() ||
+        !unmarked.note.isNullOrBlank() ||
+        unmarked.weightKg != null
     return if (hasDetails) unmarked else null
 }
 
@@ -64,8 +67,9 @@ fun saveDayEntryValues(
     date: LocalDate,
     isPeriodDay: Boolean,
     flow: FlowLevel? = null,
-    symptoms: Set<Symptom> = emptySet(),
+    labels: Set<LogLabel> = emptySet(),
     note: String? = null,
+    weightKg: Float? = null,
 ): DayEntryValues {
     val normalizedFlow = flow?.takeUnless { it == FlowLevel.NONE }
     val finalFlow = if (isPeriodDay) normalizedFlow ?: FlowLevel.MEDIUM else normalizedFlow
@@ -73,8 +77,9 @@ fun saveDayEntryValues(
         date = date,
         isPeriodDay = isPeriodDay,
         flowLevel = finalFlow,
-        symptoms = symptoms,
+        labels = labels,
         note = normalizeDayEntryNote(note),
+        weightKg = normalizeWeightKg(weightKg),
     )
 }
 
@@ -82,9 +87,10 @@ fun saveDayEditValues(
     date: LocalDate,
     isPeriodDay: Boolean,
     selectedFlow: FlowLevel,
-    symptoms: Set<Symptom>,
+    labels: Set<LogLabel>,
     note: String?,
     existing: DayEntryValues?,
+    weightKg: Float? = null,
 ): DayEntryValues {
     val flow = if (isPeriodDay) {
         selectedFlow
@@ -95,8 +101,9 @@ fun saveDayEditValues(
         date = date,
         isPeriodDay = isPeriodDay,
         flow = flow,
-        symptoms = symptoms,
+        labels = labels,
         note = note,
+        weightKg = weightKg,
     )
 }
 

@@ -15,16 +15,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.domain.CyclePhase
 
 data class SkinIcons(
     @param:DrawableRes val calendar: Int,
     @param:DrawableRes val fertile: Int,
+    @param:DrawableRes val notifications: Int,
+    @param:DrawableRes val graph: Int,
     @param:DrawableRes val help: Int,
     @param:DrawableRes val settings: Int,
     @param:DrawableRes val info: Int,
     @param:DrawableRes val add: Int,
     @param:DrawableRes val note: Int,
+    @param:DrawableRes val refresh: Int,
+    @param:DrawableRes val export: Int,
+    @param:DrawableRes val save: Int,
+    @param:DrawableRes val phaseMenstrual: Int,
+    @param:DrawableRes val phaseFollicular: Int,
+    @param:DrawableRes val phaseOvulatory: Int,
+    @param:DrawableRes val phaseLuteal: Int,
 )
+
+fun SkinIcons.phaseIcon(phase: CyclePhase): Int = when (phase) {
+    CyclePhase.MENSTRUAL -> phaseMenstrual
+    CyclePhase.FOLLICULAR -> phaseFollicular
+    CyclePhase.OVULATORY -> phaseOvulatory
+    CyclePhase.LUTEAL -> phaseLuteal
+}
 
 data class ThaleiaSkin(
     val lightColors: ColorScheme,
@@ -67,31 +84,58 @@ private fun Typography.withStyle(
 private val DefaultIcons = SkinIcons(
     calendar = R.drawable.ic_calendar,
     fertile = R.drawable.ic_fertile,
+    notifications = R.drawable.ic_notifications,
+    graph = R.drawable.ic_graph,
     help = R.drawable.ic_help,
     settings = R.drawable.ic_settings,
     info = R.drawable.ic_info,
     add = R.drawable.ic_add,
     note = R.drawable.ic_note,
+    refresh = R.drawable.ic_refresh,
+    export = R.drawable.ic_export,
+    save = R.drawable.ic_save,
+    phaseMenstrual = R.drawable.ic_phase_menstrual,
+    phaseFollicular = R.drawable.ic_phase_follicular,
+    phaseOvulatory = R.drawable.ic_phase_ovulatory,
+    phaseLuteal = R.drawable.ic_phase_luteal,
 )
 
 private val WarmIcons = SkinIcons(
     calendar = R.drawable.ic_calendar_warm,
     fertile = R.drawable.ic_fertile_warm,
+    notifications = R.drawable.ic_notifications_warm,
+    graph = R.drawable.ic_graph_warm,
     help = R.drawable.ic_help_warm,
     settings = R.drawable.ic_settings_warm,
     info = R.drawable.ic_info_warm,
     add = R.drawable.ic_add_warm,
     note = R.drawable.ic_note_warm,
+    refresh = R.drawable.ic_refresh_warm,
+    export = R.drawable.ic_export_warm,
+    save = R.drawable.ic_save_warm,
+    phaseMenstrual = R.drawable.ic_phase_menstrual_warm,
+    phaseFollicular = R.drawable.ic_phase_follicular_warm,
+    phaseOvulatory = R.drawable.ic_phase_ovulatory_warm,
+    phaseLuteal = R.drawable.ic_phase_luteal_warm,
 )
 
 private val ContrastIcons = SkinIcons(
     calendar = R.drawable.ic_calendar_contrast,
     fertile = R.drawable.ic_fertile_contrast,
+    notifications = R.drawable.ic_notifications_contrast,
+    graph = R.drawable.ic_graph_contrast,
     help = R.drawable.ic_help_contrast,
     settings = R.drawable.ic_settings_contrast,
     info = R.drawable.ic_info_contrast,
     add = R.drawable.ic_add_contrast,
     note = R.drawable.ic_note_contrast,
+    refresh = R.drawable.ic_refresh_contrast,
+    export = R.drawable.ic_export_contrast,
+    save = R.drawable.ic_save_contrast,
+    phaseMenstrual = R.drawable.ic_phase_menstrual_contrast,
+    phaseFollicular = R.drawable.ic_phase_follicular_contrast,
+    phaseOvulatory = R.drawable.ic_phase_ovulatory_contrast,
+    phaseLuteal = R.drawable.ic_phase_luteal_contrast,
 )
 
 private val DefaultLightColors = lightColorScheme(
@@ -114,6 +158,12 @@ private val DefaultLightColors = lightColorScheme(
     surfaceVariant = Color(0xFFE7E0EC),
     onSurfaceVariant = Color(0xFF49454F),
     outline = Color(0xFF79747E),
+    outlineVariant = Color(0xFFCAC4D0),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF7F2FA),
+    surfaceContainer = Color(0xFFF3EDF7),
+    surfaceContainerHigh = Color(0xFFECE6F0),
+    surfaceContainerHighest = Color(0xFFE6E0E9),
     error = Color(0xFFB3261E),
     onError = Color.White,
 )
@@ -138,6 +188,12 @@ private val DefaultDarkColors = darkColorScheme(
     surfaceVariant = Color(0xFF49454F),
     onSurfaceVariant = Color(0xFFCAC4D0),
     outline = Color(0xFF938F99),
+    outlineVariant = Color(0xFF49454F),
+    surfaceContainerLowest = Color(0xFF0F0D13),
+    surfaceContainerLow = Color(0xFF1D1B20),
+    surfaceContainer = Color(0xFF211F26),
+    surfaceContainerHigh = Color(0xFF2B2930),
+    surfaceContainerHighest = Color(0xFF36343B),
     error = Color(0xFFF2B8B5),
     onError = Color(0xFF601410),
 )
@@ -162,6 +218,12 @@ private val WarmLightColors = lightColorScheme(
     surfaceVariant = Color(0xFFF5DED7),
     onSurfaceVariant = Color(0xFF53433F),
     outline = Color(0xFF85736E),
+    outlineVariant = Color(0xFFD8C2BC),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFFF3EA),
+    surfaceContainer = Color(0xFFFBE9E0),
+    surfaceContainerHigh = Color(0xFFF5E1D8),
+    surfaceContainerHighest = Color(0xFFEED8CE),
     error = Color(0xFFBA1A1A),
     onError = Color.White,
 )
@@ -186,6 +248,12 @@ private val WarmDarkColors = darkColorScheme(
     surfaceVariant = Color(0xFF53433F),
     onSurfaceVariant = Color(0xFFD8C2BC),
     outline = Color(0xFFA08C87),
+    outlineVariant = Color(0xFF5D4A44),
+    surfaceContainerLowest = Color(0xFF140C09),
+    surfaceContainerLow = Color(0xFF241712),
+    surfaceContainer = Color(0xFF2B1D17),
+    surfaceContainerHigh = Color(0xFF36251E),
+    surfaceContainerHighest = Color(0xFF422E26),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
 )
@@ -210,6 +278,12 @@ private val ContrastLightColors = lightColorScheme(
     surfaceVariant = Color(0xFFF2F2F2),
     onSurfaceVariant = Color.Black,
     outline = Color.Black,
+    outlineVariant = Color(0xFF666666),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFAFAFA),
+    surfaceContainer = Color(0xFFF2F2F2),
+    surfaceContainerHigh = Color(0xFFF2F2F2),
+    surfaceContainerHighest = Color(0xFFE8E8E8),
     error = Color(0xFFB00020),
     onError = Color.White,
 )
@@ -234,6 +308,12 @@ private val ContrastDarkColors = darkColorScheme(
     surfaceVariant = Color(0xFF141414),
     onSurfaceVariant = Color.White,
     outline = Color.White,
+    outlineVariant = Color(0xFF808080),
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0A0A0A),
+    surfaceContainer = Color(0xFF141414),
+    surfaceContainerHigh = Color(0xFF1A1A1A),
+    surfaceContainerHighest = Color(0xFF222222),
     error = Color(0xFFFF8A80),
     onError = Color.Black,
 )

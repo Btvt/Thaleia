@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.paper.thaleia.domain.FlowLevel
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.LogLabel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,7 +67,7 @@ class MigrationTest {
             }
 
             val database = Room.databaseBuilder(context, ThaleiaDatabase::class.java, dbName)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .allowMainThreadQueries()
                 .build()
             try {
@@ -75,7 +75,7 @@ class MigrationTest {
                 assertNotNull(entity)
                 assertNull(entity?.flowLevel)
                 assertFalse(entity!!.isPeriodDay)
-                assertEquals(setOf(Symptom.CRAMPS, Symptom.MOOD_CHANGES), entity.symptoms)
+                assertEquals(setOf(LogLabel.CRAMPS, LogLabel.MOOD_CHANGES), entity.labels)
                 assertEquals("fake note", entity.note)
 
                 assertFalse(tableExists(database, "cycles"))
@@ -104,7 +104,7 @@ class MigrationTest {
                 date = LocalDate.of(2025, 1, 2),
                 isPeriodDay = true,
                 flowLevel = FlowLevel.HEAVY,
-                symptoms = setOf(Symptom.CRAMPS, Symptom.MOOD_CHANGES),
+                labels = setOf(LogLabel.CRAMPS, LogLabel.MOOD_CHANGES),
                 note = "fake note inside period",
             ),
             DayEntry(
@@ -121,14 +121,14 @@ class MigrationTest {
                 date = LocalDate.of(2025, 1, 15),
                 isPeriodDay = false,
                 flowLevel = FlowLevel.LIGHT,
-                symptoms = setOf(Symptom.HEADACHE),
+                labels = setOf(LogLabel.HEADACHE),
                 note = "fake note outside period",
             ),
             DayEntry(
                 date = LocalDate.of(2025, 1, 20),
                 isPeriodDay = false,
                 flowLevel = null,
-                symptoms = emptySet(),
+                labels = emptySet(),
                 note = "fake note only",
             ),
             DayEntry(
@@ -142,7 +142,7 @@ class MigrationTest {
             createVersion3DatabaseWithLegacyData(dbName, expectedEntries)
 
             val database = Room.databaseBuilder(context, ThaleiaDatabase::class.java, dbName)
-                .addMigrations(MIGRATION_3_4)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
                 .allowMainThreadQueries()
                 .build()
             try {
@@ -232,7 +232,7 @@ class MigrationTest {
                         entry.date.toEpochDay(),
                         if (entry.isPeriodDay) 1 else 0,
                         entry.flowLevel?.key,
-                        entry.symptoms.map { it.key }.sorted().joinToString(","),
+                        entry.labels.map { it.key }.sorted().joinToString(","),
                         entry.note,
                     ),
                 )

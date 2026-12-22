@@ -3,12 +3,14 @@ package com.paper.thaleia.domain
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 
 data class MonthDayMarks(
     val loggedDays: Set<LocalDate>,
     val predictedDays: Set<LocalDate>,
     val phaseDays: Map<LocalDate, CyclePhase> = emptyMap(),
     val fertileDays: Set<LocalDate> = emptySet(),
+    val cycleDayNumbers: Map<LocalDate, Int> = emptyMap(),
 )
 
 fun monthGridDates(month: YearMonth): List<LocalDate?> {
@@ -26,9 +28,13 @@ fun monthDayMarks(
     month: YearMonth,
     averageCycleLengthDays: Int? = null,
     paused: Boolean = false,
+    settings: CycleDurationSettings = CycleDurationSettings(),
 ): MonthDayMarks {
     val monthStart = month.atDay(1)
     val monthEnd = month.atEndOfMonth()
+    val sanitized = settings.sanitized()
+    val cycleLength = effectiveCycleLength(cycles, sanitized) ?: averageCycleLengthDays
+    val effectivePeriodDuration = sanitized.periodDurationDays ?: averagePeriodDurationDays
 
     val loggedDays = buildSet {
         cycles.forEach { cycle ->
@@ -46,7 +52,7 @@ fun monthDayMarks(
     val predictedDays = if (estimatedNextStart == null) {
         emptySet()
     } else {
-        val duration = (averagePeriodDurationDays ?: 1).coerceAtLeast(1)
+        val duration = (effectivePeriodDuration ?: 1).coerceAtLeast(1)
         val lastPredictedDay = estimatedNextStart.plusDays((duration - 1).toLong())
         val from = maxOf(estimatedNextStart, monthStart)
         val to = minOf(lastPredictedDay, monthEnd)
@@ -55,14 +61,15 @@ fun monthDayMarks(
 
     val predicted = predictedDays - loggedDays
     val phaseDays = buildMap {
-        if (averageCycleLengthDays != null && averagePeriodDurationDays != null) {
+        if (cycleLength != null && effectivePeriodDuration != null) {
             for (day in 1..month.lengthOfMonth()) {
                 val date = month.atDay(day)
                 cyclePhaseForDate(
                     cycles = cycles,
-                    averageCycleLengthDays = averageCycleLengthDays,
-                    averagePeriodDurationDays = averagePeriodDurationDays,
+                    averageCycleLengthDays = cycleLength,
+                    averagePeriodDurationDays = effectivePeriodDuration,
                     date = date,
+                    settings = sanitized,
                 )?.let { phase -> put(date, phase) }
             }
             loggedDays.forEach { put(it, CyclePhase.MENSTRUAL) }
@@ -70,11 +77,31 @@ fun monthDayMarks(
         }
     }
 
+    val starts = cycles.map { it.startDate }.distinct().sorted()
+    // Stop counting cycle days after the last estimated period finishes.
+    val lastRelevantDay = if (estimatedNextStart != null) {
+        val duration = (effectivePeriodDuration ?: 1).coerceAtLeast(1)
+        estimatedNextStart.plusDays((duration - 1).toLong())
+    } else {
+        null
+    }
+    val cycleDayNumbers = buildMap {
+        if (starts.isNotEmpty()) {
+            for (day in 1..month.lengthOfMonth()) {
+                val date = month.atDay(day)
+                if (lastRelevantDay != null && date.isAfter(lastRelevantDay)) continue
+                val latestStart = starts.lastOrNull { !it.isAfter(date) } ?: continue
+                put(date, (ChronoUnit.DAYS.between(latestStart, date) + 1).toInt())
+            }
+        }
+    }
+
     return MonthDayMarks(
         loggedDays = loggedDays,
         predictedDays = predicted,
         phaseDays = phaseDays,
-        fertileDays = fertileDaysInMonth(cycles, month, paused),
+        fertileDays = fertileDaysInMonth(cycles, month, paused, sanitized),
+        cycleDayNumbers = cycleDayNumbers,
     )
 }
 
@@ -83,9 +110,10 @@ fun fertileDaysInMonth(
     cycles: List<Cycle>,
     month: YearMonth,
     paused: Boolean = false,
+    settings: CycleDurationSettings = CycleDurationSettings(),
 ): Set<LocalDate> {
     if (paused) return emptySet()
-    val window = fertileWindow(cycles, month.atDay(1)).fertileWindow ?: return emptySet()
+    val window = fertileWindow(cycles, month.atDay(1), settings).fertileWindow ?: return emptySet()
     val monthStart = month.atDay(1)
     val monthEnd = month.atEndOfMonth()
     val from = maxOf(window.start, monthStart)

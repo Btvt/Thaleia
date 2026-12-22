@@ -4,6 +4,7 @@ import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.CalendarRangeSelection
 import com.paper.thaleia.domain.CalendarSelectionState
+import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CycleRecord
 import java.time.LocalDate
 import java.time.YearMonth
@@ -35,6 +36,8 @@ data class CalendarUiState(
     val averageCycleLengthDays: Int? = null,
     val averagePeriodDurationDays: Int? = null,
     val estimatedNextStart: LocalDate? = null,
+    val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
+    val showCycleDayNumbers: Boolean = false,
     val selectedDate: LocalDate? = null,
     val rangeSelection: CalendarRangeSelection? = null,
     val highlightRange: CalendarDateRange? = null,

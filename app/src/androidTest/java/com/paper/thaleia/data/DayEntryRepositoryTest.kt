@@ -10,7 +10,7 @@ import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LateCycleStatus
 import com.paper.thaleia.domain.Period
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.averageCycleLength
 import com.paper.thaleia.domain.averagePeriodDuration
 import com.paper.thaleia.domain.cyclePhaseForDate
@@ -76,7 +76,7 @@ class DayEntryRepositoryTest {
             date = date,
             isPeriodDay = false,
             flow = FlowLevel.LIGHT,
-            symptoms = setOf(Symptom.CRAMPS),
+            labels = setOf(LogLabel.CRAMPS),
             note = "fake note",
         )
 
@@ -86,7 +86,7 @@ class DayEntryRepositoryTest {
             date = date,
             isPeriodDay = false,
             flowLevel = FlowLevel.LIGHT,
-            symptoms = setOf(Symptom.CRAMPS),
+            labels = setOf(LogLabel.CRAMPS),
             note = "fake note",
         )
         assertEquals(expectedPrevious, previous)
@@ -103,7 +103,7 @@ class DayEntryRepositoryTest {
             date = date,
             isPeriodDay = true,
             flow = FlowLevel.HEAVY,
-            symptoms = setOf(Symptom.HEADACHE),
+            labels = setOf(LogLabel.HEADACHE),
             note = "fake note",
         )
 
@@ -114,7 +114,7 @@ class DayEntryRepositoryTest {
                 date = date,
                 isPeriodDay = true,
                 flowLevel = FlowLevel.HEAVY,
-                symptoms = setOf(Symptom.HEADACHE),
+                labels = setOf(LogLabel.HEADACHE),
                 note = "fake note",
             ),
             previous,
@@ -122,7 +122,7 @@ class DayEntryRepositoryTest {
         val current = database.dayEntryDao().get(date)!!
         assertFalse(current.isPeriodDay)
         assertNull(current.flowLevel)
-        assertEquals(setOf(Symptom.HEADACHE), current.symptoms)
+        assertEquals(setOf(LogLabel.HEADACHE), current.labels)
         assertEquals("fake note", current.note)
         assertNull(repository.unmarkPeriodDay(LocalDate.of(2025, 6, 4)))
     }
@@ -152,7 +152,7 @@ class DayEntryRepositoryTest {
             date = day2,
             isPeriodDay = true,
             flow = FlowLevel.HEAVY,
-            symptoms = setOf(Symptom.CRAMPS),
+            labels = setOf(LogLabel.CRAMPS),
             note = "fake note",
         )
         repository.markPeriodDay(day3, FlowLevel.MEDIUM)
@@ -167,7 +167,7 @@ class DayEntryRepositoryTest {
                 date = day2,
                 isPeriodDay = false,
                 flowLevel = null,
-                symptoms = setOf(Symptom.CRAMPS),
+                labels = setOf(LogLabel.CRAMPS),
                 note = "fake note",
             ),
             database.dayEntryDao().get(day2),
@@ -196,7 +196,7 @@ class DayEntryRepositoryTest {
                 date = day2,
                 isPeriodDay = true,
                 flowLevel = FlowLevel.HEAVY,
-                symptoms = setOf(Symptom.CRAMPS),
+                labels = setOf(LogLabel.CRAMPS),
                 note = "fake note",
             ),
             database.dayEntryDao().get(day2),
@@ -226,13 +226,13 @@ class DayEntryRepositoryTest {
         repository.saveDayDetails(
             date = date,
             isPeriodDay = false,
-            symptoms = setOf(Symptom.CRAMPS),
+            labels = setOf(LogLabel.CRAMPS),
             note = "fake note",
         )
         val beforeMark = DayEntry(
             date = date,
             isPeriodDay = false,
-            symptoms = setOf(Symptom.CRAMPS),
+            labels = setOf(LogLabel.CRAMPS),
             note = "fake note",
         )
 
@@ -249,7 +249,7 @@ class DayEntryRepositoryTest {
                 date = date,
                 isPeriodDay = true,
                 flowLevel = FlowLevel.HEAVY,
-                symptoms = setOf(Symptom.CRAMPS),
+                labels = setOf(LogLabel.CRAMPS),
                 note = "fake note",
             ),
             unmarkPrevious,
@@ -270,7 +270,7 @@ class DayEntryRepositoryTest {
                 date = date,
                 isPeriodDay = true,
                 flowLevel = FlowLevel.MEDIUM,
-                symptoms = emptySet(),
+                labels = emptySet(),
                 note = null,
             ),
             database.dayEntryDao().get(date),
@@ -286,7 +286,7 @@ class DayEntryRepositoryTest {
             date = date,
             isPeriodDay = false,
             flow = FlowLevel.LIGHT,
-            symptoms = setOf(Symptom.CRAMPS, Symptom.FATIGUE),
+            labels = setOf(LogLabel.CRAMPS, LogLabel.FATIGUE),
             note = "fake note",
         )
 
@@ -299,7 +299,7 @@ class DayEntryRepositoryTest {
                 date = date,
                 isPeriodDay = false,
                 flowLevel = FlowLevel.LIGHT,
-                symptoms = setOf(Symptom.CRAMPS, Symptom.FATIGUE),
+                labels = setOf(LogLabel.CRAMPS, LogLabel.FATIGUE),
                 note = "fake note",
             ),
             database.dayEntryDao().get(date),
@@ -313,14 +313,14 @@ class DayEntryRepositoryTest {
             date = date,
             isPeriodDay = true,
             flowLevel = FlowLevel.HEAVY,
-            symptoms = setOf(Symptom.BLOATING),
+            labels = setOf(LogLabel.BLOATING),
             note = "fake note",
         )
         repository.saveDayDetails(
             date = date,
             isPeriodDay = true,
             flow = FlowLevel.HEAVY,
-            symptoms = setOf(Symptom.BLOATING),
+            labels = setOf(LogLabel.BLOATING),
             note = "fake note",
         )
 
