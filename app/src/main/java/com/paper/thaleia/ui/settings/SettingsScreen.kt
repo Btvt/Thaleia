@@ -52,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
@@ -391,6 +392,11 @@ fun SettingsScreen(
             )
 
             SectionHeader(title = stringResource(R.string.settings_updates_title))
+            Text(
+                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             OutlinedButton(
                 onClick = onCheckForUpdates,
                 enabled = !uiState.isCheckingForUpdates,

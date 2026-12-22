@@ -355,6 +355,7 @@
     <string name="update_action_update">Update</string>
     <string name="update_action_later">Later</string>
     <string name="settings_updates_title">Updates</string>
+    <string name="settings_version">Version %1$s</string>
     <string name="settings_check_updates_action">Check for updates</string>
     <string name="settings_checking_updates">Checking for updates…</string>
     <string name="settings_up_to_date">You are on the latest version.</string>
