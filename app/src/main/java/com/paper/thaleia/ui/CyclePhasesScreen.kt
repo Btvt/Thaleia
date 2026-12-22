@@ -32,6 +32,7 @@ fun CyclePhasesRoute(onBack: () -> Unit) {
 fun CyclePhasesScreen(onBack: () -> Unit) {
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.cycle_phases_title)) },

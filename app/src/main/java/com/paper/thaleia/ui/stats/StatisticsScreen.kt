@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -58,7 +59,7 @@ import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.ui.labelRes
 import java.time.format.DateTimeFormatter
 
-private val symptomColors = listOf(
+private val symptomColorsLight = listOf(
     Color(0xFF9A452B),
     Color(0xFF6750A4),
     Color(0xFF2E7D32),
@@ -68,8 +69,20 @@ private val symptomColors = listOf(
     Color(0xFF5D4037),
 )
 
-private fun symptomColor(symptom: Symptom): Color =
-    symptomColors[symptom.ordinal % symptomColors.size]
+private val symptomColorsDark = listOf(
+    Color(0xFFFFAB91),
+    Color(0xFFCFBDFE),
+    Color(0xFFA5D6A7),
+    Color(0xFF80DEEA),
+    Color(0xFFF48FB1),
+    Color(0xFFFFB74D),
+    Color(0xFFBCAAA4),
+)
+
+private fun symptomColor(symptom: Symptom, darkTheme: Boolean): Color {
+    val colors = if (darkTheme) symptomColorsDark else symptomColorsLight
+    return colors[symptom.ordinal % colors.size]
+}
 
 private data class ChartSeries(
     val values: List<Float?>,
@@ -112,6 +125,7 @@ fun StatisticsScreen(
     onBack: () -> Unit,
     onRangeSelected: (StatisticsRange) -> Unit,
 ) {
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     var selectedKeys by rememberSaveable { mutableStateOf(Symptom.CRAMPS.key) }
     val selectedSymptoms = selectedKeys
         .split(',')
@@ -120,6 +134,7 @@ fun StatisticsScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.statistics_title)) },
@@ -268,7 +283,7 @@ fun StatisticsScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .size(10.dp)
-                                                    .background(symptomColor(symptom), CircleShape),
+                                                    .background(symptomColor(symptom, darkTheme), CircleShape),
                                             )
                                             Text(
                                                 text = stringResource(symptom.labelRes()),
@@ -284,7 +299,7 @@ fun StatisticsScreen(
                                         val logged = (month.symptomCounts[symptom] ?: 0) > 0
                                         if (logged) 1f else 0f
                                     },
-                                    color = symptomColor(symptom),
+                                    color = symptomColor(symptom, darkTheme),
                                 )
                             }
                             StatisticsLineChart(
