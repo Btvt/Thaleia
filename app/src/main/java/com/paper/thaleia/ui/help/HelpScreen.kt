@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.ui.SectionHeader
+import com.paper.thaleia.ui.core.SkinCard
+import com.paper.thaleia.ui.core.SkinPageScaffold
+import com.paper.thaleia.ui.core.SkinSectionTitle
 
 private const val OPEN_SOURCE_URL = "https://github.com/Btvt/Thaleia"
 
@@ -43,19 +47,10 @@ fun HelpRoute(onBack: () -> Unit) {
 @Composable
 fun HelpScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.help_title)) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.action_back))
-                    }
-                },
-            )
-        },
+    SkinPageScaffold(
+        title = stringResource(R.string.help_title),
+        kicker = stringResource(R.string.app_name),
+        onBack = onBack,
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -145,8 +140,8 @@ private fun HelpSection(
     @StringRes titleRes: Int,
     items: List<HelpItem>,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeader(title = stringResource(titleRes))
+    SkinCard(modifier = Modifier.fillMaxWidth()) {
+        SkinSectionTitle(title = stringResource(titleRes))
         items.forEach { item ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(

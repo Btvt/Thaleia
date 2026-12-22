@@ -40,11 +40,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
 import com.paper.thaleia.ui.DayLogLabelEditor
+import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.LogLabelChip
 import com.paper.thaleia.ui.SectionHeader
+import com.paper.thaleia.ui.core.SkinChip
+import com.paper.thaleia.ui.core.SkinOutlinedButton
+import com.paper.thaleia.ui.core.SkinPageScaffold
+import com.paper.thaleia.ui.core.SkinPrimaryButton
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
@@ -106,20 +112,12 @@ fun DayEditScreen(
         null -> null
     }
     val periodDayLabel = stringResource(R.string.day_edit_period_day)
+    val visibleCategories = LocalCategoryOrder.current
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.day_edit_title)) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.action_back))
-                    }
-                },
-            )
-        },
+    SkinPageScaffold(
+        title = stringResource(R.string.day_edit_title),
+        kicker = uiState.date.formatForDisplay(),
+        onBack = onBack,
     ) { innerPadding ->
         when {
             uiState.isLoading -> {
@@ -185,33 +183,35 @@ fun DayEditScreen(
                         },
                     )
 
-                    SectionHeader(title = stringResource(R.string.day_log_flow_label))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        listOf(FlowLevel.LIGHT, FlowLevel.MEDIUM, FlowLevel.HEAVY).forEach { flow ->
-                            FilterChip(
-                                selected = uiState.flow == flow,
-                                onClick = { onFlowSelected(flow) },
+                    if (LogCategory.FLOW in visibleCategories) {
+                        SectionHeader(title = stringResource(R.string.day_log_flow_label))
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            listOf(FlowLevel.LIGHT, FlowLevel.MEDIUM, FlowLevel.HEAVY).forEach { flow ->
+                                SkinChip(
+                                    label = stringResource(flow.labelRes()),
+                                    selected = uiState.flow == flow,
+                                    onClick = { onFlowSelected(flow) },
+                                    enabled = uiState.isPeriodDay,
+                                    leadingIcon = {
+                                        Icon(
+                                            painter = painterResource(flow.iconRes()),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                )
+                            }
+                            LogLabelChip(
+                                label = LogLabel.BLOOD_CLOTS,
+                                selected = LogLabel.BLOOD_CLOTS in uiState.labels,
                                 enabled = uiState.isPeriodDay,
-                                label = { Text(stringResource(flow.labelRes())) },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(flow.iconRes()),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
+                                onToggle = { onLabelToggled(LogLabel.BLOOD_CLOTS) },
                             )
                         }
-                        LogLabelChip(
-                            label = LogLabel.BLOOD_CLOTS,
-                            selected = LogLabel.BLOOD_CLOTS in uiState.labels,
-                            enabled = uiState.isPeriodDay,
-                            onToggle = { onLabelToggled(LogLabel.BLOOD_CLOTS) },
-                        )
                     }
 
                     DayLogLabelEditor(
@@ -346,14 +346,14 @@ private fun DayEditActions(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Button(
+        SkinPrimaryButton(
             onClick = onSave,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(saveLabel)
         }
-        OutlinedButton(
+        SkinOutlinedButton(
             onClick = onCancel,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),

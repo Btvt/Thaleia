@@ -96,6 +96,10 @@ import com.paper.thaleia.domain.StatisticsFilter
 import com.paper.thaleia.domain.StatisticsRange
 import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.LogLabelChip
+import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.SkinCard
+import com.paper.thaleia.ui.core.SkinChip
+import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.theme.LocalSkin
@@ -278,34 +282,25 @@ fun StatisticsScreen(
         selectedKeys = next.sortedBy { it.ordinal }.joinToString(",") { it.key }
     }
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.statistics_title)) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { exportPdf(save = false) }, enabled = canExport && !exporting) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.export),
-                            contentDescription = stringResource(R.string.statistics_export_pdf),
-                        )
-                    }
-                    IconButton(onClick = { exportPdf(save = true) }, enabled = canExport && !exporting) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.save),
-                            contentDescription = stringResource(R.string.statistics_save_pdf),
-                        )
-                    }
-                },
+    SkinPageScaffold(
+        title = stringResource(R.string.statistics_title),
+        kicker = stringResource(R.string.appearance_preview_insights),
+        onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        actions = {
+            SkinActionButton(
+                onClick = { exportPdf(save = false) },
+                enabled = canExport && !exporting,
+                contentDescription = stringResource(R.string.statistics_export_pdf),
+                iconRes = LocalSkin.current.icons.export,
+            )
+            SkinActionButton(
+                onClick = { exportPdf(save = true) },
+                enabled = canExport && !exporting,
+                contentDescription = stringResource(R.string.statistics_save_pdf),
+                iconRes = LocalSkin.current.icons.save,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -323,10 +318,10 @@ fun StatisticsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         StatisticsRange.entries.forEach { range ->
-                            FilterChip(
+                            SkinChip(
+                                label = stringResource(range.labelRes()),
                                 selected = uiState.range == range,
                                 onClick = { onRangeSelected(range) },
-                                label = { Text(stringResource(range.labelRes())) },
                             )
                         }
                     }
@@ -337,10 +332,10 @@ fun StatisticsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        FilterChip(
+                        SkinChip(
+                            label = stringResource(R.string.statistics_view_graphs),
                             selected = view == StatisticsView.GRAPHS,
                             onClick = { viewName = StatisticsView.GRAPHS.name },
-                            label = { Text(stringResource(R.string.statistics_view_graphs)) },
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_graph),
@@ -349,10 +344,10 @@ fun StatisticsScreen(
                                 )
                             },
                         )
-                        FilterChip(
+                        SkinChip(
+                            label = stringResource(R.string.statistics_view_numbers),
                             selected = view == StatisticsView.NUMBERS,
                             onClick = { viewName = StatisticsView.NUMBERS.name },
-                            label = { Text(stringResource(R.string.statistics_view_numbers)) },
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_numbers),
@@ -361,10 +356,10 @@ fun StatisticsScreen(
                                 )
                             },
                         )
-                        FilterChip(
+                        SkinChip(
+                            label = stringResource(R.string.statistics_view_calendar),
                             selected = view == StatisticsView.CALENDAR,
                             onClick = { viewName = StatisticsView.CALENDAR.name },
-                            label = { Text(stringResource(R.string.statistics_view_calendar)) },
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_calendar),
@@ -449,15 +444,12 @@ private fun StatisticsSection(
     @StringRes titleRes: Int,
     content: @Composable () -> Unit,
 ) {
-    Surface(
+    SkinCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 text = stringResource(titleRes),
@@ -515,7 +507,7 @@ private fun NumbersView(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         categoryOrder.forEach { category ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -611,7 +603,7 @@ private fun FlowCard(
         AxisLabel(2f, stringResource(R.string.day_log_flow_medium)),
         AxisLabel(3f, stringResource(R.string.day_log_flow_heavy)),
     )
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -668,7 +660,7 @@ private fun LabelCategoryCard(
     darkTheme: Boolean,
     onToggleLabel: (LogLabel) -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -767,7 +759,7 @@ private fun FlowRowLegend(labels: List<LogLabel>, darkTheme: Boolean) {
 private fun WeightCard(statistics: DailyStatistics) {
     val values = statistics.weightValues
     val present = values.filterNotNull()
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

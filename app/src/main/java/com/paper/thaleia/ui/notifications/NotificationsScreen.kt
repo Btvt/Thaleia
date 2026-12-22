@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +55,10 @@ import com.paper.thaleia.domain.MAX_REMINDER_OFFSET_DAYS
 import com.paper.thaleia.domain.MIN_REMINDER_OFFSET_DAYS
 import com.paper.thaleia.domain.UpcomingReminder
 import com.paper.thaleia.ui.SectionHeader
+import com.paper.thaleia.ui.core.SkinCard
+import com.paper.thaleia.ui.core.SkinOutlinedButton
+import com.paper.thaleia.ui.core.SkinPageScaffold
+import com.paper.thaleia.ui.core.SkinPrimaryButton
 import java.util.Locale
 import kotlin.math.abs
 
@@ -171,19 +176,10 @@ fun NotificationsScreen(
     val context = LocalContext.current
     val daily = uiState.reminders.daily
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.notifications_title)) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.action_back))
-                    }
-                },
-            )
-        },
+    SkinPageScaffold(
+        title = stringResource(R.string.notifications_title),
+        kicker = stringResource(R.string.settings_reminders_title),
+        onBack = onBack,
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -238,7 +234,7 @@ fun NotificationsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedButton(
+                SkinOutlinedButton(
                     onClick = {
                         showTimePicker(context, daily.hour, daily.minute, onDailyTimeChanged)
                     },
@@ -282,7 +278,7 @@ fun NotificationsScreen(
                 }
             }
 
-            OutlinedButton(
+            SkinOutlinedButton(
                 onClick = onAddReminder,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -398,7 +394,7 @@ private fun NotificationStatusCard(
     onRequestPermission: () -> Unit,
     onOpenSystemNotificationSettings: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -429,7 +425,7 @@ private fun NotificationStatusCard(
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (!allowed) {
-                Button(
+                SkinPrimaryButton(
                     onClick = onRequestPermission,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -458,7 +454,7 @@ private fun ReminderRow(
         reminderOffsetSummary(reminder.offsetDays),
         formatReminderTime(reminder.hour, reminder.minute),
     )
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -571,7 +567,7 @@ private fun ReminderEditorDialog(
                         text = stringResource(R.string.settings_reminders_time),
                         modifier = Modifier.weight(1f),
                     )
-                    OutlinedButton(
+                    SkinOutlinedButton(
                         onClick = {
                             showTimePicker(context, editor.hour, editor.minute, onTimeChanged)
                         },

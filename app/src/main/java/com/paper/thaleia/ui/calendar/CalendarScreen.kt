@@ -94,6 +94,12 @@ import com.paper.thaleia.domain.monthDayMarks
 import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.PhaseDescriptionText
 import com.paper.thaleia.ui.SectionHeader
+import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.SkinCalendarCell
+import com.paper.thaleia.ui.core.SkinCalendarHeader
+import com.paper.thaleia.ui.core.SkinPageScaffold
+import com.paper.thaleia.ui.core.SkinPrimaryButton
+import com.paper.thaleia.ui.core.SkinSectionTitle
 import com.paper.thaleia.ui.codeRes
 import com.paper.thaleia.ui.descriptionRes
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
@@ -248,46 +254,23 @@ fun CalendarScreen(
         onMessageHandled(message)
     }
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.calendar_title)) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onOpenNotifications) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.notifications),
-                            contentDescription = stringResource(R.string.home_open_notifications),
-                        )
-                    }
-                    IconButton(onClick = onOpenStatistics) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.graph),
-                            contentDescription = stringResource(R.string.home_open_statistics),
-                        )
-                    }
-                    IconButton(onClick = onOpenHelp) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.help),
-                            contentDescription = stringResource(R.string.home_open_help),
-                        )
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.settings),
-                            contentDescription = stringResource(R.string.home_open_settings),
-                        )
-                    }
-                },
+    SkinPageScaffold(
+        title = stringResource(R.string.calendar_title),
+        kicker = stringResource(R.string.appearance_preview_calendar),
+        onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        actions = {
+            SkinActionButton(
+                onClick = onOpenNotifications,
+                contentDescription = stringResource(R.string.home_open_notifications),
+                iconRes = LocalSkin.current.icons.notifications,
+            )
+            SkinActionButton(
+                onClick = onOpenHelp,
+                contentDescription = stringResource(R.string.home_open_help),
+                iconRes = LocalSkin.current.icons.help,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         when {
             uiState.isLoading -> {
@@ -537,41 +520,17 @@ private fun CalendarContent(
         modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(
+        SkinCalendarHeader(
+            monthLabel = monthLabel,
+            onPreviousMonth = onPreviousMonth,
+            onNextMonth = onNextMonth,
+            onMonthClick = {
+                showMonthPicker = !showMonthPicker
+                pickerInteraction++
+            },
+            onLegendClick = { showLegend = true },
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onPreviousMonth) {
-                Text(stringResource(R.string.calendar_previous_month))
-            }
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = monthLabel,
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClickLabel = selectMonthLabel) {
-                            showMonthPicker = !showMonthPicker
-                            pickerInteraction++
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                )
-                IconButton(onClick = { showLegend = true }) {
-                    Icon(
-                        painter = painterResource(LocalSkin.current.icons.info),
-                        contentDescription = stringResource(R.string.calendar_legend_open),
-                    )
-                }
-            }
-            TextButton(onClick = onNextMonth) {
-                Text(stringResource(R.string.calendar_next_month))
-            }
-        }
+        )
 
         if (showMonthPicker) {
             val years = remember { (PICKER_YEAR_RANGE.first..PICKER_YEAR_RANGE.last).toList() }
@@ -768,6 +727,19 @@ private fun CalendarDetailsZone(
 ) {
     Column(modifier = modifier) {
         if (date == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.calendar_select_day_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
             return@Column
         }
 
@@ -776,6 +748,7 @@ private fun CalendarDetailsZone(
         val entryLabels = entry?.labels.orEmpty()
         val weight = entry?.weightKg
         val note = entry?.note?.takeIf { it.isNotBlank() }
+        val visibleCategories = LocalCategoryOrder.current
 
         Column(
             modifier = Modifier
@@ -785,7 +758,7 @@ private fun CalendarDetailsZone(
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SectionHeader(
+            SkinSectionTitle(
                 title = date.format(
                     DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
                 ),
@@ -810,7 +783,7 @@ private fun CalendarDetailsZone(
                 PhaseDescriptionText(selectedPhase.descriptionRes())
             }
 
-            flow?.let { flowLevel ->
+            if (LogCategory.FLOW in visibleCategories) flow?.let { flowLevel ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -838,7 +811,7 @@ private fun CalendarDetailsZone(
                         val categoryLabels = LogLabel.inCategory(category)
                             .filter { it in entryLabels }
                         if (categoryLabels.isNotEmpty()) {
-                            SectionHeader(title = stringResource(category.labelRes()))
+                            SkinSectionTitle(title = stringResource(category.labelRes()))
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 categoryLabels.forEach { label ->
                                     Row(
@@ -862,8 +835,8 @@ private fun CalendarDetailsZone(
                     }
             }
 
-            weight?.let { weightKg ->
-                SectionHeader(title = stringResource(R.string.log_category_weight))
+            if (LogCategory.WEIGHT in visibleCategories) weight?.let { weightKg ->
+                SkinSectionTitle(title = stringResource(R.string.log_category_weight))
                 Text(
                     text = stringResource(
                         R.string.home_today_weight_summary,
@@ -874,7 +847,7 @@ private fun CalendarDetailsZone(
             }
 
             note?.let { noteText ->
-                SectionHeader(title = stringResource(R.string.calendar_details_note_label))
+                SkinSectionTitle(title = stringResource(R.string.calendar_details_note_label))
                 Text(
                     text = noteText,
                     style = MaterialTheme.typography.bodyMedium,
@@ -889,7 +862,7 @@ private fun CalendarDetailsZone(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val periodDayLabel = stringResource(R.string.day_edit_period_day)
-            SectionHeader(
+            SkinSectionTitle(
                 title = periodDayLabel,
                 trailing = {
                     Switch(
@@ -901,14 +874,20 @@ private fun CalendarDetailsZone(
                     )
                 },
             )
-            IconButton(
+            SkinPrimaryButton(
                 onClick = onAddDetails,
-                modifier = Modifier.size(72.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
             ) {
                 Icon(
                     painter = painterResource(LocalSkin.current.icons.add),
-                    contentDescription = stringResource(R.string.day_sheet_add_or_edit),
-                    modifier = Modifier.size(40.dp),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = stringResource(R.string.day_sheet_add_or_edit),
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
         }
@@ -960,7 +939,7 @@ private fun CalendarMonthGrid(
                     Box(modifier = Modifier.weight(1f)) {
                         if (date != null) {
                             val isFertile = date in marks.fertileDays
-                            DayCell(
+                            SkinDayCell(
                                 date = date,
                                 phase = marks.phaseDays[date],
                                 isToday = date == today,
@@ -1253,6 +1232,7 @@ private fun DayCell(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarLegendSheet(onDismiss: () -> Unit) {
+    val visibleCategories = LocalCategoryOrder.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -1281,15 +1261,17 @@ private fun CalendarLegendSheet(onDismiss: () -> Unit) {
             PhaseLegendRow(CyclePhase.FOLLICULAR)
             PhaseLegendRow(CyclePhase.OVULATORY)
             PhaseLegendRow(CyclePhase.LUTEAL)
-            LegendSectionTitle(R.string.calendar_legend_flow_title)
-            FlowLegendRow(FlowLevel.LIGHT)
-            FlowLegendRow(FlowLevel.MEDIUM)
-            FlowLegendRow(FlowLevel.HEAVY)
-            Text(
-                text = stringResource(R.string.calendar_legend_flow_none),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (LogCategory.FLOW in visibleCategories) {
+                LegendSectionTitle(R.string.calendar_legend_flow_title)
+                FlowLegendRow(FlowLevel.LIGHT)
+                FlowLegendRow(FlowLevel.MEDIUM)
+                FlowLegendRow(FlowLevel.HEAVY)
+                Text(
+                    text = stringResource(R.string.calendar_legend_flow_none),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             LocalCategoryOrder.current
                 .filter { it != LogCategory.FLOW && it != LogCategory.WEIGHT }
                 .forEach { category ->
@@ -1547,6 +1529,111 @@ private suspend fun PointerInputScope.detectCalendarDrag(
             onDrag(change.position)
         }
     }
+}
+
+@Composable
+private fun SkinDayCell(
+    date: LocalDate,
+    phase: CyclePhase?,
+    isToday: Boolean,
+    isLogged: Boolean,
+    isPredicted: Boolean,
+    cycleDayNumber: Int?,
+    showCycleDayNumber: Boolean,
+    isHighlighted: Boolean,
+    display: CalendarDayDisplay,
+    selectedDate: LocalDate?,
+    rangeSelection: CalendarRangeSelection?,
+    onClick: () -> Unit,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val visibleCategories = LocalCategoryOrder.current
+    val dateLabel = date.format(
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
+    )
+    val inRange = rangeSelection != null && date in rangeSelection
+    val isRangeStart = rangeSelection != null && date == rangeSelection.startDate
+    val isRangeEnd = rangeSelection != null && date == rangeSelection.endDate
+    val isSelected = date == selectedDate
+    val todayLabel = if (isToday) stringResource(R.string.calendar_day_today) else null
+    val loggedLabel = if (isLogged) stringResource(R.string.calendar_day_logged) else null
+    val predictedLabel = if (isPredicted) stringResource(R.string.calendar_day_predicted) else null
+    val fertileLabel = if (display.inFertileWindow) stringResource(R.string.calendar_day_fertile) else null
+    val highlightedLabel = if (isHighlighted) stringResource(R.string.calendar_day_highlighted) else null
+    val phaseLabel = if (phase != null) stringResource(phase.labelRes()) else null
+    val phaseDescription = if (phaseLabel != null) {
+        stringResource(R.string.calendar_day_phase, phaseLabel)
+    } else {
+        null
+    }
+    val displayedLabels = display.visibleLabels.filter { it.category in visibleCategories }
+    val flowLabel = if (display.flow != FlowLevel.NONE && LogCategory.FLOW in visibleCategories) {
+        stringResource(R.string.calendar_day_flow, stringResource(display.flow.labelRes()))
+    } else {
+        null
+    }
+    val symptomLabels = displayedLabels.map { label ->
+        stringResource(R.string.calendar_day_symptom, stringResource(label.labelRes()))
+    }
+    val hiddenCount = display.hiddenLabelCount + (display.visibleLabels.size - displayedLabels.size)
+    val hiddenSymptomsLabel = if (hiddenCount > 0) {
+        pluralStringResource(
+            R.plurals.calendar_day_more_symptoms,
+            hiddenCount,
+            hiddenCount,
+        )
+    } else {
+        null
+    }
+    val noteLabel = if (display.hasNote) stringResource(R.string.calendar_day_note) else null
+    val cycleDayLabel = if (showCycleDayNumber && cycleDayNumber != null) {
+        stringResource(R.string.calendar_day_cycle_day, cycleDayNumber)
+    } else {
+        null
+    }
+    val selectionLabel = when {
+        inRange -> if (isRangeStart && isRangeEnd) {
+            stringResource(R.string.calendar_day_single_day)
+        } else if (isRangeStart) {
+            stringResource(R.string.calendar_day_range_start)
+        } else if (isRangeEnd) {
+            stringResource(R.string.calendar_day_range_end)
+        } else {
+            stringResource(R.string.calendar_day_in_range)
+        }
+        isSelected -> stringResource(R.string.calendar_day_selected)
+        else -> null
+    }
+    val description = buildList {
+        add(dateLabel)
+        todayLabel?.let { add(it) }
+        loggedLabel?.let { add(it) }
+        predictedLabel?.let { add(it) }
+        fertileLabel?.let { add(it) }
+        highlightedLabel?.let { add(it) }
+        phaseDescription?.let { add(it) }
+        flowLabel?.let { add(it) }
+        addAll(symptomLabels)
+        hiddenSymptomsLabel?.let { add(it) }
+        noteLabel?.let { add(it) }
+        cycleDayLabel?.let { add(it) }
+        selectionLabel?.let { add(it) }
+    }.joinToString(", ")
+    SkinCalendarCell(
+        date = date,
+        phase = phase,
+        isToday = isToday,
+        isLogged = isLogged,
+        isPredicted = isPredicted,
+        cycleDayNumber = cycleDayNumber,
+        showCycleDayNumber = showCycleDayNumber,
+        isHighlighted = isHighlighted,
+        inRange = inRange,
+        isSelected = isSelected,
+        display = display,
+        description = description,
+        onClick = onClick,
+    )
 }
 
 private fun pageForMonth(month: YearMonth): Int =

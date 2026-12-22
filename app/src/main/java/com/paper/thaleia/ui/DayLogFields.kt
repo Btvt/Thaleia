@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
+import com.paper.thaleia.ui.core.SkinChip
 
 /** Editor for every label category except flow amount, plus the weight field. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -85,11 +85,11 @@ fun LogLabelChip(
     enabled: Boolean,
     onToggle: () -> Unit,
 ) {
-    FilterChip(
+    SkinChip(
+        label = stringResource(label.labelRes()),
         selected = selected,
         onClick = onToggle,
         enabled = enabled,
-        label = { Text(stringResource(label.labelRes())) },
         leadingIcon = {
             Icon(
                 painter = painterResource(label.iconRes()),

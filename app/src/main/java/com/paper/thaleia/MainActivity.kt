@@ -17,6 +17,7 @@ import com.paper.thaleia.data.ReminderRescheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.ThaleiaDatabase
+import com.paper.thaleia.domain.visibleCategoryOrder
 import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.ThaleiaApp
 import com.paper.thaleia.ui.theme.ThaleiaTheme
@@ -35,7 +36,11 @@ class MainActivity : AppCompatActivity() {
             val settingsStore = remember { SettingsStore(context) }
             val skin by settingsStore.skin.collectAsState()
             val categoryOrder by settingsStore.categoryOrder.collectAsState()
-            CompositionLocalProvider(LocalCategoryOrder provides categoryOrder) {
+            val hiddenCategories by settingsStore.hiddenCategories.collectAsState()
+            val visibleCategories = remember(categoryOrder, hiddenCategories) {
+                visibleCategoryOrder(categoryOrder, hiddenCategories)
+            }
+            CompositionLocalProvider(LocalCategoryOrder provides visibleCategories) {
             ThaleiaTheme(skin = skin) {
                 val reminderRescheduler = remember {
                     ReminderRescheduler(

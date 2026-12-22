@@ -74,8 +74,9 @@ enum class SettingsMessage {
 
 data class SettingsUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
-    val skin: AppSkin = AppSkin.WARM,
+    val skin: AppSkin = AppSkin.EDITORIAL,
     val categoryOrder: List<LogCategory> = DEFAULT_LOG_CATEGORY_ORDER,
+    val hiddenCategories: Set<LogCategory> = emptySet(),
     val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
     val showCycleDayNumbers: Boolean = false,
     val updateChecksEnabled: Boolean = false,
@@ -108,6 +109,7 @@ class SettingsViewModel(
             language = languagePreference.current(),
             skin = settingsStore.loadSkin(),
             categoryOrder = settingsStore.loadCategoryOrder(),
+            hiddenCategories = settingsStore.loadHiddenCategories(),
             cycleDurationSettings = settingsStore.loadCycleDurationSettings(),
             showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
             updateChecksEnabled = settingsStore.loadUpdateChecksEnabled(),
@@ -123,6 +125,7 @@ class SettingsViewModel(
         refreshLanguage()
         val skin = settingsStore.loadSkin()
         val categoryOrder = settingsStore.loadCategoryOrder()
+        val hiddenCategories = settingsStore.loadHiddenCategories()
         val cycleDurationSettings = settingsStore.loadCycleDurationSettings()
         val showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers()
         val updateChecksEnabled = settingsStore.loadUpdateChecksEnabled()
@@ -132,6 +135,7 @@ class SettingsViewModel(
             if (
                 state.skin == skin &&
                 state.categoryOrder == categoryOrder &&
+                state.hiddenCategories == hiddenCategories &&
                 state.cycleDurationSettings == cycleDurationSettings &&
                 state.showCycleDayNumbers == showCycleDayNumbers &&
                 state.updateChecksEnabled == updateChecksEnabled &&
@@ -143,6 +147,7 @@ class SettingsViewModel(
                 state.copy(
                     skin = skin,
                     categoryOrder = categoryOrder,
+                    hiddenCategories = hiddenCategories,
                     cycleDurationSettings = cycleDurationSettings,
                     showCycleDayNumbers = showCycleDayNumbers,
                     updateChecksEnabled = updateChecksEnabled,
@@ -177,6 +182,14 @@ class SettingsViewModel(
         if (_uiState.value.categoryOrder == normalized) return
         settingsStore.saveCategoryOrder(normalized)
         _uiState.update { it.copy(categoryOrder = normalized) }
+    }
+
+    fun setCategoryEnabled(category: LogCategory, enabled: Boolean) {
+        val hidden = _uiState.value.hiddenCategories
+        val updated = if (enabled) hidden - category else hidden + category
+        if (updated == hidden) return
+        settingsStore.saveHiddenCategories(updated)
+        _uiState.update { it.copy(hiddenCategories = updated) }
     }
 
     fun setCycleLengthDays(days: Int?) =
@@ -370,8 +383,9 @@ class SettingsViewModel(
                     it.copy(
                         isBusy = false,
                         language = AppLanguage.SYSTEM,
-                        skin = AppSkin.WARM,
+                        skin = AppSkin.EDITORIAL,
                         categoryOrder = DEFAULT_LOG_CATEGORY_ORDER,
+                        hiddenCategories = emptySet(),
                         cycleDurationSettings = CycleDurationSettings(),
                         showCycleDayNumbers = false,
                         updateChecksEnabled = false,

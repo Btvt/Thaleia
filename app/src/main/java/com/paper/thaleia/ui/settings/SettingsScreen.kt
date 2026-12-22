@@ -72,9 +72,16 @@ import com.paper.thaleia.domain.MIN_CUSTOM_PERIOD_DURATION_DAYS
 import com.paper.thaleia.domain.MIN_CUSTOM_PHASE_DAYS
 import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.UpdateAvailableDialog
+import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.SkinCard
+import com.paper.thaleia.ui.core.SkinOutlinedButton
+import com.paper.thaleia.ui.core.SkinPageScaffold
+import com.paper.thaleia.ui.core.SkinPrimaryButton
+import com.paper.thaleia.ui.core.SkinSectionTitle
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.openUrl
 import com.paper.thaleia.ui.theme.LocalSkin
+import com.paper.thaleia.ui.theme.SkinManager
 import com.paper.thaleia.domain.updateDownloadUrl
 import java.time.LocalDate
 
@@ -83,6 +90,7 @@ fun SettingsRoute(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenAppearance: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val exportLauncher = rememberLauncherForActivityResult(
@@ -137,9 +145,11 @@ fun SettingsRoute(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
         onBack = onBack,
+        onOpenAppearance = onOpenAppearance,
         onLanguageSelected = viewModel::setLanguage,
         onSkinSelected = viewModel::setSkin,
         onCategoryOrderChanged = viewModel::setCategoryOrder,
+        onCategoryEnabledChanged = viewModel::setCategoryEnabled,
         onOpenHelp = onOpenHelp,
         onExport = { exportLauncher.launch(exportFileName) },
         onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -172,9 +182,11 @@ fun SettingsScreen(
       uiState: SettingsUiState,
       snackbarHostState: SnackbarHostState,
       onBack: () -> Unit,
+      onOpenAppearance: () -> Unit = {},
       onLanguageSelected: (AppLanguage) -> Unit,
       onSkinSelected: (AppSkin) -> Unit,
       onCategoryOrderChanged: (List<LogCategory>) -> Unit,
+      onCategoryEnabledChanged: (LogCategory, Boolean) -> Unit = { _, _ -> },
       onOpenHelp: () -> Unit,
       onExport: () -> Unit,
       onImport: () -> Unit,
@@ -199,31 +211,20 @@ fun SettingsScreen(
       onLoadSampleData: () -> Unit,
       onRestoreOriginalData: () -> Unit,
 ) {
-    var skinMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onOpenHelp) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.help),
-                            contentDescription = stringResource(R.string.settings_help_action),
-                        )
-                    }
-                },
+    SkinPageScaffold(
+        title = stringResource(R.string.settings_title),
+        kicker = stringResource(R.string.app_name),
+        onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        actions = {
+            SkinActionButton(
+                onClick = onOpenHelp,
+                contentDescription = stringResource(R.string.settings_help_action),
+                iconRes = LocalSkin.current.icons.help,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -282,34 +283,34 @@ fun SettingsScreen(
                 }
             }
 
-            SectionHeader(title = stringResource(R.string.settings_skin_title))
-            Box {
-                OutlinedButton(
-                    onClick = { skinMenuExpanded = true },
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_appearance_title))
+                Text(
+                    text = stringResource(R.string.settings_appearance_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.settings_appearance_current,
+                        stringResource(SkinManager.info(uiState.skin).nameRes),
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                SkinPrimaryButton(
+                    onClick = onOpenAppearance,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = stringResource(uiState.skin.labelRes()),
-                        modifier = Modifier.weight(1f),
-                    )
                     Icon(
-                        painter = painterResource(R.drawable.ic_arrow_drop_down),
+                        painter = painterResource(LocalSkin.current.icons.appearance),
                         contentDescription = null,
+                        modifier = Modifier.width(20.dp),
                     )
-                }
-                DropdownMenu(
-                    expanded = skinMenuExpanded,
-                    onDismissRequest = { skinMenuExpanded = false },
-                ) {
-                    AppSkin.entries.forEach { skin ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(skin.labelRes())) },
-                            onClick = {
-                                skinMenuExpanded = false
-                                onSkinSelected(skin)
-                            },
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.appearance_title),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
             }
 
@@ -322,16 +323,41 @@ fun SettingsScreen(
             val moveUpLabel = stringResource(R.string.settings_category_move_up)
             val moveDownLabel = stringResource(R.string.settings_category_move_down)
             uiState.categoryOrder.forEachIndexed { index, category ->
+                val categoryLabel = stringResource(category.labelRes())
+                val isShown = category !in uiState.hiddenCategories
+                val toggleLabel = stringResource(R.string.settings_category_toggle, categoryLabel)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(category.labelRes()),
-                        style = MaterialTheme.typography.bodyLarge,
+                    Column(
                         modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = categoryLabel,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (isShown) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isShown) R.string.settings_category_shown else R.string.settings_category_hidden,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = isShown,
+                        onCheckedChange = { enabled ->
+                            onCategoryEnabledChanged(category, enabled)
+                        },
+                        modifier = Modifier.semantics { contentDescription = toggleLabel },
                     )
                     IconButton(
                         onClick = {
@@ -423,7 +449,7 @@ fun SettingsScreen(
 
             SectionHeader(title = stringResource(R.string.settings_data_title))
 
-            Button(
+            SkinPrimaryButton(
                 onClick = onExport,
                 enabled = !uiState.isBusy,
                 modifier = Modifier.fillMaxWidth(),
@@ -436,7 +462,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            OutlinedButton(
+            SkinOutlinedButton(
                 onClick = onImport,
                 enabled = !uiState.isBusy,
                 modifier = Modifier.fillMaxWidth(),
@@ -449,7 +475,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            OutlinedButton(
+            SkinOutlinedButton(
                 onClick = onRequestDelete,
                 enabled = !uiState.isBusy,
                 modifier = Modifier.fillMaxWidth(),
@@ -468,7 +494,7 @@ fun SettingsScreen(
             if (BuildConfig.DEBUG) {
                 SectionHeader(title = stringResource(R.string.settings_debug_title))
                 val sampleActive = uiState.debugSampleActive
-                OutlinedButton(
+                SkinOutlinedButton(
                     onClick = if (sampleActive) onRestoreOriginalData else onLoadSampleData,
                     enabled = !uiState.isBusy,
                     modifier = Modifier.fillMaxWidth(),
@@ -542,7 +568,7 @@ fun SettingsScreen(
                     MaterialTheme.colorScheme.error
                 },
             )
-            OutlinedButton(
+            SkinOutlinedButton(
                 onClick = onOpenNotificationSettings,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -555,7 +581,7 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(
+            SkinOutlinedButton(
                 onClick = onCheckForUpdates,
                 enabled = !uiState.isCheckingForUpdates && uiState.updateChecksEnabled,
                 modifier = Modifier.fillMaxWidth(),
@@ -721,7 +747,7 @@ private fun DurationDropdown(
             modifier = Modifier.weight(1f),
         )
         Box {
-            OutlinedButton(onClick = { expanded = true }) {
+            SkinOutlinedButton(onClick = { expanded = true }) {
                 Text(valueLabel)
             }
             DropdownMenu(
@@ -757,13 +783,6 @@ private fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.settings_language_system
     AppLanguage.ENGLISH -> R.string.settings_language_english
     AppLanguage.FRENCH -> R.string.settings_language_french
-}
-
-@StringRes
-private fun AppSkin.labelRes(): Int = when (this) {
-    AppSkin.DEFAULT -> R.string.settings_skin_default
-    AppSkin.WARM -> R.string.settings_skin_warm
-    AppSkin.HIGH_CONTRAST -> R.string.settings_skin_high_contrast
 }
 
 @StringRes
