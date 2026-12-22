@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.LogLabel
+import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.PhaseWarmMessage
@@ -389,36 +390,40 @@ private fun SolsticeHero(uiState: HomeUiState, actions: HomeActions) {
 @Composable
 private fun SolsticeQuickCard(uiState: HomeUiState, actions: HomeActions) {
     if (uiState.todayDate == null) return
+    val visibleCategories = LocalCategoryOrder.current
+    val quickLabels = listOf(
+        LogLabel.CALM,
+        LogLabel.ENERGETIC,
+        LogLabel.CRAMPS,
+        LogLabel.HEADACHE,
+        LogLabel.FATIGUE,
+    ).filter { it.category in visibleCategories }
     SkinCard(modifier = Modifier.fillMaxWidth()) {
         SkinSectionTitle(title = stringResource(R.string.home_quick_checkin_title))
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf(
-                LogLabel.CALM,
-                LogLabel.ENERGETIC,
-                LogLabel.CRAMPS,
-                LogLabel.HEADACHE,
-                LogLabel.FATIGUE,
-            ).forEach { label ->
-                SkinChip(
-                    label = stringResource(label.labelRes()),
-                    selected = label in uiState.todayDraftLabels,
-                    onClick = {
-                        actions.onTodayLabelToggled(label)
-                        if (!uiState.todayExpanded) actions.onExpandToday()
-                    },
-                    enabled = !uiState.todaySaving,
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(label.iconRes()),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                )
+        if (quickLabels.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                quickLabels.forEach { label ->
+                    SkinChip(
+                        label = stringResource(label.labelRes()),
+                        selected = label in uiState.todayDraftLabels,
+                        onClick = {
+                            actions.onTodayLabelToggled(label)
+                            if (!uiState.todayExpanded) actions.onExpandToday()
+                        },
+                        enabled = !uiState.todaySaving,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(label.iconRes()),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                    )
+                }
             }
         }
         SkinTodaySummary(uiState)

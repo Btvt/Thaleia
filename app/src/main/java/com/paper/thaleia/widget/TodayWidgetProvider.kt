@@ -196,7 +196,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val today = LocalDate.now()
             val entry = createRepository(appContext).getDayEntry(today)
-            val categoryOrder = SettingsStore(appContext).loadCategoryOrder()
+            val categoryOrder = SettingsStore(appContext).loadVisibleCategoryOrder()
             ids.forEach { widgetId ->
                 val options = manager.getAppWidgetOptions(widgetId)
                 manager.updateAppWidget(
@@ -237,7 +237,12 @@ class TodayWidgetProvider : AppWidgetProvider() {
             return when {
                 minWidth >= 109 && minHeight >= TALL_MIN_HEIGHT_DP ->
                     buildTall(context, today, entry, minWidth, minHeight, categoryOrder, widgetId)
-                minWidth >= 109 && minHeight >= MEDIUM_MIN_HEIGHT_DP -> buildMedium(context, today, entry)
+                minWidth >= 109 && minHeight >= MEDIUM_MIN_HEIGHT_DP -> buildMedium(
+                    context,
+                    today,
+                    entry,
+                    showFlow = LogCategory.FLOW in categoryOrder,
+                )
                 else -> buildSmall(context, today, entry)
             }
         }
@@ -270,10 +275,17 @@ class TodayWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun buildMedium(context: Context, today: LocalDate, entry: DayEntry?): RemoteViews {
+        private fun buildMedium(
+            context: Context,
+            today: LocalDate,
+            entry: DayEntry?,
+            showFlow: Boolean,
+        ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_medium)
             bindHeader(views, context, today, entry)
-            bindFlow(views, context, entry)
+            if (showFlow) {
+                bindFlow(views, context, entry)
+            }
             views.setOnClickPendingIntent(
                 R.id.widget_date,
                 openTodayDetailsPendingIntent(context, REQUEST_OPEN_DATE),
@@ -296,7 +308,9 @@ class TodayWidgetProvider : AppWidgetProvider() {
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_tall)
             bindHeader(views, context, today, entry)
-            bindFlow(views, context, entry)
+            if (LogCategory.FLOW in categoryOrder) {
+                bindFlow(views, context, entry)
+            }
             bindLabelSlots(views, context, entry, minWidth, minHeight, categoryOrder, widgetId)
             views.setOnClickPendingIntent(
                 R.id.widget_date,

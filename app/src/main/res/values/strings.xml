@@ -386,9 +386,12 @@
     <string name="skin_solstice_description">Terracotta, apricot, and amber sunsets, warm cream surfaces, and an inviting golden-hour dashboard. Radiant and grounded.</string>
     <string name="skin_solstice_navigation">Warm top-rounded bottom terrace with a floating quick-log sun button</string>
     <string name="settings_category_order_title">Category order</string>
-    <string name="settings_category_order_help">Use the arrows to change the order of categories in day details, statistics, the calendar, and the widget.</string>
+    <string name="settings_category_order_help">Use the arrows to change the order of categories in day details, statistics, the calendar, and the widget. Turn a category off to hide it from those screens.</string>
     <string name="settings_category_move_up">Move up</string>
     <string name="settings_category_move_down">Move down</string>
+    <string name="settings_category_shown">Shown</string>
+    <string name="settings_category_hidden">Hidden</string>
+    <string name="settings_category_toggle">Show %1$s</string>
     <string name="settings_cycle_duration_title">Cycle duration</string>
     <string name="settings_cycle_duration_help">When you do not set a custom duration, Thaleia estimates it from your past logged cycles.</string>
     <string name="settings_cycle_length_title">Cycle length</string>

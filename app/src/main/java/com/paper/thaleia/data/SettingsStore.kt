@@ -10,9 +10,12 @@ import com.paper.thaleia.domain.LEGACY_REMINDER_KEYS
 import com.paper.thaleia.domain.ReminderSettings
 import com.paper.thaleia.domain.UpcomingReminder
 import com.paper.thaleia.domain.encodeCategoryOrder
+import com.paper.thaleia.domain.encodeHiddenCategories
 import com.paper.thaleia.domain.migrateLegacyReminderSettings
 import com.paper.thaleia.domain.normalizeCategoryOrder
 import com.paper.thaleia.domain.parseCategoryOrder
+import com.paper.thaleia.domain.parseHiddenCategories
+import com.paper.thaleia.domain.visibleCategoryOrder
 import com.paper.thaleia.domain.normalized
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +37,9 @@ class SettingsStore(context: Context) {
     private val _categoryOrder = MutableStateFlow(readCategoryOrder())
     val categoryOrder: StateFlow<List<LogCategory>> = _categoryOrder.asStateFlow()
 
+    private val _hiddenCategories = MutableStateFlow(readHiddenCategories())
+    val hiddenCategories: StateFlow<Set<LogCategory>> = _hiddenCategories.asStateFlow()
+
     private val preferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == KEY_SKIN) {
@@ -41,6 +47,9 @@ class SettingsStore(context: Context) {
             }
             if (key == null || key == KEY_CATEGORY_ORDER) {
                 _categoryOrder.value = readCategoryOrder()
+            }
+            if (key == null || key == KEY_HIDDEN_CATEGORIES) {
+                _hiddenCategories.value = readHiddenCategories()
             }
         }
 
@@ -68,6 +77,22 @@ class SettingsStore(context: Context) {
 
     private fun readCategoryOrder(): List<LogCategory> =
         parseCategoryOrder(preferences.getString(KEY_CATEGORY_ORDER, null))
+
+    fun loadHiddenCategories(): Set<LogCategory> = readHiddenCategories()
+
+    fun saveHiddenCategories(categories: Set<LogCategory>) {
+        val normalized = categories.filterTo(mutableSetOf()) { it in LogCategory.entries }
+        preferences.edit()
+            .putString(KEY_HIDDEN_CATEGORIES, encodeHiddenCategories(normalized))
+            .apply()
+        _hiddenCategories.value = normalized
+    }
+
+    fun loadVisibleCategoryOrder(): List<LogCategory> =
+        visibleCategoryOrder(readCategoryOrder(), readHiddenCategories())
+
+    private fun readHiddenCategories(): Set<LogCategory> =
+        parseHiddenCategories(preferences.getString(KEY_HIDDEN_CATEGORIES, null))
 
     fun hasUpdateCheckConsent(): Boolean = preferences.contains(KEY_UPDATE_CHECKS_ENABLED)
 
@@ -161,6 +186,7 @@ class SettingsStore(context: Context) {
         }
         _skin.value = AppSkin.EDITORIAL
         _categoryOrder.value = DEFAULT_LOG_CATEGORY_ORDER
+        _hiddenCategories.value = emptySet()
     }
 
     private fun readReminderSettings(): ReminderSettings {
@@ -245,6 +271,7 @@ class SettingsStore(context: Context) {
         const val PREFERENCES_NAME = "thaleia_settings"
         const val KEY_SKIN = "app_skin"
         const val KEY_CATEGORY_ORDER = "category_order"
+        const val KEY_HIDDEN_CATEGORIES = "hidden_categories"
         const val KEY_UPDATE_CHECKS_ENABLED = "update_checks_enabled"
         const val KEY_LAST_UPDATE_CHECK_DAY = "last_update_check_day"
         const val NOT_CHECKED = -1L

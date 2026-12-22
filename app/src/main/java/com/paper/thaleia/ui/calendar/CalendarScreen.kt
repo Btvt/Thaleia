@@ -748,6 +748,7 @@ private fun CalendarDetailsZone(
         val entryLabels = entry?.labels.orEmpty()
         val weight = entry?.weightKg
         val note = entry?.note?.takeIf { it.isNotBlank() }
+        val visibleCategories = LocalCategoryOrder.current
 
         Column(
             modifier = Modifier
@@ -782,7 +783,7 @@ private fun CalendarDetailsZone(
                 PhaseDescriptionText(selectedPhase.descriptionRes())
             }
 
-            flow?.let { flowLevel ->
+            if (LogCategory.FLOW in visibleCategories) flow?.let { flowLevel ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -834,7 +835,7 @@ private fun CalendarDetailsZone(
                     }
             }
 
-            weight?.let { weightKg ->
+            if (LogCategory.WEIGHT in visibleCategories) weight?.let { weightKg ->
                 SkinSectionTitle(title = stringResource(R.string.log_category_weight))
                 Text(
                     text = stringResource(
@@ -1231,6 +1232,7 @@ private fun DayCell(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarLegendSheet(onDismiss: () -> Unit) {
+    val visibleCategories = LocalCategoryOrder.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -1259,15 +1261,17 @@ private fun CalendarLegendSheet(onDismiss: () -> Unit) {
             PhaseLegendRow(CyclePhase.FOLLICULAR)
             PhaseLegendRow(CyclePhase.OVULATORY)
             PhaseLegendRow(CyclePhase.LUTEAL)
-            LegendSectionTitle(R.string.calendar_legend_flow_title)
-            FlowLegendRow(FlowLevel.LIGHT)
-            FlowLegendRow(FlowLevel.MEDIUM)
-            FlowLegendRow(FlowLevel.HEAVY)
-            Text(
-                text = stringResource(R.string.calendar_legend_flow_none),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (LogCategory.FLOW in visibleCategories) {
+                LegendSectionTitle(R.string.calendar_legend_flow_title)
+                FlowLegendRow(FlowLevel.LIGHT)
+                FlowLegendRow(FlowLevel.MEDIUM)
+                FlowLegendRow(FlowLevel.HEAVY)
+                Text(
+                    text = stringResource(R.string.calendar_legend_flow_none),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             LocalCategoryOrder.current
                 .filter { it != LogCategory.FLOW && it != LogCategory.WEIGHT }
                 .forEach { category ->
@@ -1543,6 +1547,7 @@ private fun SkinDayCell(
     onClick: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val visibleCategories = LocalCategoryOrder.current
     val dateLabel = date.format(
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
     )
@@ -1561,19 +1566,21 @@ private fun SkinDayCell(
     } else {
         null
     }
-    val flowLabel = if (display.flow != FlowLevel.NONE) {
+    val displayedLabels = display.visibleLabels.filter { it.category in visibleCategories }
+    val flowLabel = if (display.flow != FlowLevel.NONE && LogCategory.FLOW in visibleCategories) {
         stringResource(R.string.calendar_day_flow, stringResource(display.flow.labelRes()))
     } else {
         null
     }
-    val symptomLabels = display.visibleLabels.map { label ->
+    val symptomLabels = displayedLabels.map { label ->
         stringResource(R.string.calendar_day_symptom, stringResource(label.labelRes()))
     }
-    val hiddenSymptomsLabel = if (display.hiddenLabelCount > 0) {
+    val hiddenCount = display.hiddenLabelCount + (display.visibleLabels.size - displayedLabels.size)
+    val hiddenSymptomsLabel = if (hiddenCount > 0) {
         pluralStringResource(
             R.plurals.calendar_day_more_symptoms,
-            display.hiddenLabelCount,
-            display.hiddenLabelCount,
+            hiddenCount,
+            hiddenCount,
         )
     } else {
         null

@@ -383,9 +383,12 @@
     <string name="skin_solstice_description">Terracotta, abricot et ambre, couchers de soleil, surfaces crème chaudes et tableau de bord invitant à l’heure dorée. Rayonnante et ancrée.</string>
     <string name="skin_solstice_navigation">Terrasse basse chaude aux coins hauts arrondis avec bouton soleil flottant de saisie rapide</string>
     <string name="settings_category_order_title">Ordre des catégories</string>
-    <string name="settings_category_order_help">Utilisez les flèches pour changer l\'ordre des catégories dans les détails du jour, les statistiques, le calendrier et le widget.</string>
+    <string name="settings_category_order_help">Utilisez les flèches pour changer l\'ordre des catégories dans les détails du jour, les statistiques, le calendrier et le widget. Désactivez une catégorie pour la masquer dans ces écrans.</string>
     <string name="settings_category_move_up">Monter</string>
     <string name="settings_category_move_down">Descendre</string>
+    <string name="settings_category_shown">Affichée</string>
+    <string name="settings_category_hidden">Masquée</string>
+    <string name="settings_category_toggle">Afficher %1$s</string>
     <string name="settings_cycle_duration_title">Durée du cycle</string>
     <string name="settings_cycle_duration_help">Si vous ne définissez pas de durée personnalisée, Thaleia l\'estime à partir de vos cycles précédemment enregistrés.</string>
     <string name="settings_cycle_length_title">Longueur du cycle</string>

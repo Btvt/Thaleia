@@ -149,6 +149,7 @@ fun SettingsRoute(
         onLanguageSelected = viewModel::setLanguage,
         onSkinSelected = viewModel::setSkin,
         onCategoryOrderChanged = viewModel::setCategoryOrder,
+        onCategoryEnabledChanged = viewModel::setCategoryEnabled,
         onOpenHelp = onOpenHelp,
         onExport = { exportLauncher.launch(exportFileName) },
         onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -185,6 +186,7 @@ fun SettingsScreen(
       onLanguageSelected: (AppLanguage) -> Unit,
       onSkinSelected: (AppSkin) -> Unit,
       onCategoryOrderChanged: (List<LogCategory>) -> Unit,
+      onCategoryEnabledChanged: (LogCategory, Boolean) -> Unit = { _, _ -> },
       onOpenHelp: () -> Unit,
       onExport: () -> Unit,
       onImport: () -> Unit,
@@ -321,16 +323,41 @@ fun SettingsScreen(
             val moveUpLabel = stringResource(R.string.settings_category_move_up)
             val moveDownLabel = stringResource(R.string.settings_category_move_down)
             uiState.categoryOrder.forEachIndexed { index, category ->
+                val categoryLabel = stringResource(category.labelRes())
+                val isShown = category !in uiState.hiddenCategories
+                val toggleLabel = stringResource(R.string.settings_category_toggle, categoryLabel)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(category.labelRes()),
-                        style = MaterialTheme.typography.bodyLarge,
+                    Column(
                         modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = categoryLabel,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (isShown) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isShown) R.string.settings_category_shown else R.string.settings_category_hidden,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = isShown,
+                        onCheckedChange = { enabled ->
+                            onCategoryEnabledChanged(category, enabled)
+                        },
+                        modifier = Modifier.semantics { contentDescription = toggleLabel },
                     )
                     IconButton(
                         onClick = {

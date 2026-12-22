@@ -41,6 +41,8 @@ import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.domain.CalendarDayDisplay
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.LogCategory
+import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.codeRes
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
@@ -329,6 +331,9 @@ fun SkinCalendarCell(
 ) {
     val skin = LocalAppSkin.current
     val locale = LocalConfiguration.current.locales[0]
+    val visibleCategories = LocalCategoryOrder.current
+    val displayedLabels = display.visibleLabels.filter { it.category in visibleCategories }
+    val showFlow = display.flow != FlowLevel.NONE && LogCategory.FLOW in visibleCategories
     val shape = when (skin) {
         AppSkin.EDITORIAL -> RoundedCornerShape(2.dp)
         AppSkin.BOTANICAL -> RoundedCornerShape(18.dp)
@@ -499,10 +504,10 @@ fun SkinCalendarCell(
             color = dateColor,
             modifier = Modifier.align(Alignment.Center),
         )
-        if (display.flow != FlowLevel.NONE ||
+        if (showFlow ||
             display.hasNote ||
             display.inFertileWindow ||
-            display.visibleLabels.isNotEmpty() ||
+            displayedLabels.isNotEmpty() ||
             display.hiddenLabelCount > 0
         ) {
             Row(
@@ -512,7 +517,7 @@ fun SkinCalendarCell(
                 horizontalArrangement = Arrangement.spacedBy(1.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (display.flow != FlowLevel.NONE) {
+                if (showFlow) {
                     Icon(
                         painter = painterResource(display.flow.iconRes()),
                         contentDescription = null,
@@ -528,7 +533,7 @@ fun SkinCalendarCell(
                         tint = markerTint,
                     )
                 }
-                display.visibleLabels.forEach { label ->
+                displayedLabels.forEach { label ->
                     Icon(
                         painter = painterResource(label.iconRes()),
                         contentDescription = null,

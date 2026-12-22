@@ -24,3 +24,17 @@ fun parseCategoryOrder(value: String?): List<LogCategory> =
 
 fun encodeCategoryOrder(order: List<LogCategory>): String =
     normalizeCategoryOrder(order).joinToString(",") { it.key }
+
+fun parseHiddenCategories(value: String?): Set<LogCategory> =
+    value.orEmpty()
+        .split(',')
+        .mapNotNull(LogCategory::fromKey)
+        .toSet()
+
+fun encodeHiddenCategories(categories: Set<LogCategory>): String =
+    categories.sortedBy { it.ordinal }.joinToString(",") { it.key }
+
+fun visibleCategoryOrder(
+    order: List<LogCategory>,
+    hiddenCategories: Set<LogCategory>,
+): List<LogCategory> = normalizeCategoryOrder(order).filterNot { it in hiddenCategories }

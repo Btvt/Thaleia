@@ -64,7 +64,7 @@ tree to find files: use the map.
   - shortcuts: PeriodShortcutLogic.kt; reminders: Reminders.kt, LegacyReminders.kt
   - export and import: DataExport.kt, DataImport.kt
 - data/: CycleRepository.kt is the single entry point for the UI
-  - SettingsStore.kt (SharedPreferences: reminders, skin, update-check consent and last check day), LanguagePreference.kt, AppSkin.kt (six skin identities, legacy key mapping, removed Contemporary migration), GitHubUpdateChecker.kt (only network call), NotificationPermission.kt
+  - SettingsStore.kt (SharedPreferences: reminders, skin, category order and hidden categories, update-check consent and last check day), LanguagePreference.kt, AppSkin.kt (six skin identities, legacy key mapping, removed Contemporary migration), GitHubUpdateChecker.kt (only network call), NotificationPermission.kt
   - reminders: ReminderRescheduler.kt, ReminderWorkScheduler.kt, ReminderWorker.kt, ReminderNotifier.kt
   - data/local/: Room (ThaleiaDatabase.kt, DayEntry.kt, DayEntryDao.kt, Converters.kt)
     - one row per day in day_entries; schema version 4 drops legacy cycles and day_logs
@@ -76,6 +76,7 @@ tree to find files: use the map.
   - skins/: skin-specific home presentation: editorial/EditorialHome.kt, botanical/BotanicalHome.kt, minimalist/MinimalistHome.kt, rosewater/RosewaterHome.kt, aether/AetherHome.kt, solstice/SolsticeHome.kt
   - shared: ThaleiaApp.kt (navigation and shell wiring), UpdatePrompt.kt (update consent and update dialog), SectionHeader.kt (skin section title), CyclePhaseUi.kt, CyclePhaseMessages.kt, CyclePhasesScreen.kt, DayEntryUi.kt, DateFormatting.kt, theme/ (Skin.kt: six palettes, gradients, typography, shapes and icon sets; Theme.kt; SkinManager.kt: skin metadata)
 - tools/: generate_skin_icons.py (creates the themed icon copies for Rosewater, Aether and Solstice)
+- docs/: README images: skin-icons/ (one icon per skin) and home-previews.png (six home pages fanned out)
   - strings: app/src/main/res/values/strings.xml and values-fr/strings.xml (always update both)
 - Entry points: MainActivity.kt, PeriodShortcutActivity.kt (launcher shortcuts, no UI)
 - CI and release: .github/workflows/android.yml (branch push/PR build and test; manual branch + version release). Versioning and signing steps are in README.md.

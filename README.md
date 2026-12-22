@@ -1,20 +1,16 @@
 ﻿# Thaleia - A "Menstruation cycle tracking" Android app
 
-[![Thaleia app icon](app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp)](app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp)
-
-Here's how you make my super easy Android app,
-no account, no subscription, no paywall, no shenanigan, no fluff, 
-no bake,  no refrigerate, no flour, no sugar, no gluten, no egg, no carb, no fat, 
-no woman, no crime, no beans, no greens, no potatoes, no tomatoes, no lambs, 
-no rams, no hogs, no dogs, no chickens, no turkey, no rabbits
-
-https://www.youtube.com/watch?v=Q3ZLu5cL7Ys
+| <img src="docs/skin-icons/editorial.png" width="88" alt="Editorial skin icon"> | <img src="docs/skin-icons/botanical.png" width="88" alt="Botanical skin icon"> | <img src="docs/skin-icons/minimalist.png" width="88" alt="Minimalist skin icon"> | <img src="docs/skin-icons/rosewater.png" width="88" alt="Rosewater skin icon"> | <img src="docs/skin-icons/aether.png" width="88" alt="Aether skin icon"> | <img src="docs/skin-icons/solstice.png" width="88" alt="Solstice skin icon"> |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| Editorial | Botanical | Minimalist | Rosewater | Aether | Solstice |
 
 ## What it is
 
 Thaleia is a local Android app to log periods, review them on a calendar, and
 see estimates for the next period and cycle phases. Estimates are not medical
 advice and not a method of contraception.
+
+![The six Thaleia home pages fanned out like a hand of cards](docs/home-previews.png)
 
 ## Features
 
@@ -26,7 +22,8 @@ advice and not a method of contraception.
 - **Reminders:** daily check-in and reminders around the next estimated period, with an option to show labels on the lock screen and to pause tracking.
 - **Data control:** export a JSON backup, import a backup with replace or merge, and delete all data. All data stays on the phone. Uninstalling the app deletes all app data; updates keep it. If you save an export in Downloads, a fresh install finds the newest one and asks if you want to use it, then if you want to keep or delete it.
 - **Update checks:** GitHub release check, off by default, with a consent prompt on first launch.
-- **Skins:** three skins (Brutalist, Cassonada, Blackity Black), each with light and dark colors that follow the system theme.
+- **Skins:** six skins (Editorial, Botanical, Minimalist, Rosewater, Aether, Solstice), each with its own home page, icon, and light and dark colors that follow the system theme. Switch them instantly in Settings.
+- **Category order and visibility:** reorder log categories in Settings, or turn a category off so it no longer appears in day details, statistics, the calendar, and the widget.
 - **Language:** English and French, or follow the system language.
 - **Calendar options:** show cycle day numbers in calendar cells.
 - **Not medical advice:** estimates are not a medical device or a method of contraception.

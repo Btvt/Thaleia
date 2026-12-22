@@ -33,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
 import com.paper.thaleia.ui.DayLogLabelEditor
+import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.formatWeightKgInput
 import com.paper.thaleia.ui.home.HomeUiState
@@ -51,9 +53,13 @@ fun SkinTodaySummary(
 ) {
     val skin = LocalAppSkin.current
     val locale = LocalConfiguration.current.locales[0]
-    val labels = uiState.todayLabels.sortedBy { it.ordinal }
+    val visibleCategories = LocalCategoryOrder.current
+    val labels = uiState.todayLabels
+        .filter { it.category in visibleCategories }
+        .sortedBy { it.ordinal }
+    val showWeight = uiState.todayWeightKg != null && LogCategory.WEIGHT in visibleCategories
     val hasAnything = uiState.todayIsPeriodDay || labels.isNotEmpty() ||
-        uiState.todayWeightKg != null || uiState.todayNote.isNotBlank()
+        showWeight || uiState.todayNote.isNotBlank()
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         uiState.todayDate?.let { date ->
@@ -75,18 +81,20 @@ fun SkinTodaySummary(
             )
         } else {
             if (uiState.todayIsPeriodDay) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(
-                        painter = painterResource(uiState.todayFlow.iconRes()),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = stringResource(uiState.todayFlow.labelRes()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                    )
+                if (LogCategory.FLOW in visibleCategories) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(
+                            painter = painterResource(uiState.todayFlow.iconRes()),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(uiState.todayFlow.labelRes()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
             } else {
                 Text(
@@ -167,11 +175,13 @@ fun SkinTodaySummary(
                     }
                 }
             }
-            uiState.todayWeightKg?.let { weight ->
-                Text(
-                    text = stringResource(R.string.home_today_weight_summary, formatWeightKgInput(weight)),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            if (showWeight) {
+                uiState.todayWeightKg?.let { weight ->
+                    Text(
+                        text = stringResource(R.string.home_today_weight_summary, formatWeightKgInput(weight)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
             if (uiState.todayNote.isNotBlank()) {
                 Text(
@@ -195,6 +205,7 @@ fun SkinTodayEditor(
     modifier: Modifier = Modifier,
 ) {
     val periodDayLabel = stringResource(R.string.day_edit_period_day)
+    val visibleCategories = LocalCategoryOrder.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -213,43 +224,45 @@ fun SkinTodayEditor(
                 modifier = Modifier.semantics { contentDescription = periodDayLabel },
             )
         }
-        Text(
-            text = stringResource(R.string.day_log_flow_label),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf(FlowLevel.LIGHT, FlowLevel.MEDIUM, FlowLevel.HEAVY).forEach { flow ->
+        if (LogCategory.FLOW in visibleCategories) {
+            Text(
+                text = stringResource(R.string.day_log_flow_label),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(FlowLevel.LIGHT, FlowLevel.MEDIUM, FlowLevel.HEAVY).forEach { flow ->
+                    SkinChip(
+                        label = stringResource(flow.labelRes()),
+                        selected = uiState.todayDraftFlow == flow,
+                        onClick = { actions.onTodayFlowSelected(flow) },
+                        enabled = uiState.todayDraftIsPeriodDay && !uiState.todaySaving,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(flow.iconRes()),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    )
+                }
                 SkinChip(
-                    label = stringResource(flow.labelRes()),
-                    selected = uiState.todayDraftFlow == flow,
-                    onClick = { actions.onTodayFlowSelected(flow) },
+                    label = stringResource(LogLabel.BLOOD_CLOTS.labelRes()),
+                    selected = LogLabel.BLOOD_CLOTS in uiState.todayDraftLabels,
+                    onClick = { actions.onTodayLabelToggled(LogLabel.BLOOD_CLOTS) },
                     enabled = uiState.todayDraftIsPeriodDay && !uiState.todaySaving,
                     leadingIcon = {
                         Icon(
-                            painter = painterResource(flow.iconRes()),
+                            painter = painterResource(LogLabel.BLOOD_CLOTS.iconRes()),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
                     },
                 )
             }
-            SkinChip(
-                label = stringResource(LogLabel.BLOOD_CLOTS.labelRes()),
-                selected = LogLabel.BLOOD_CLOTS in uiState.todayDraftLabels,
-                onClick = { actions.onTodayLabelToggled(LogLabel.BLOOD_CLOTS) },
-                enabled = uiState.todayDraftIsPeriodDay && !uiState.todaySaving,
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(LogLabel.BLOOD_CLOTS.iconRes()),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-            )
         }
         DayLogLabelEditor(
             selectedLabels = uiState.todayDraftLabels,
