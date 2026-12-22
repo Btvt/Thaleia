@@ -52,7 +52,7 @@ class MainActivity : AppCompatActivity() {
                     } catch (_: Exception) {
                     }
                 }
-                ThaleiaApp(repository)
+                ThaleiaApp(repository, settingsStore)
             }
         }
     }

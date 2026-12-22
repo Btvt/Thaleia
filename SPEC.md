@@ -2,7 +2,7 @@
 
 ## 1. Purpose and scope
 
-Thaleia is a fully offline Android app for logging periods, reviewing them on a calendar, and seeing a statistical next-period estimate. It is not a medical device or contraceptive tool.
+Thaleia is a local-first Android app for logging periods, reviewing them on a calendar, and seeing a statistical next-period estimate. It is offline by default; the only network use is an optional GitHub update check. It is not a medical device or contraceptive tool.
 
 **v1 in scope:** period-day logging (consecutive period days form a period), calendar with month swiping, next-period estimate, estimated cycle phases and late-cycle day count, optional daily symptoms and notes, local reminders customizable relative to the estimated start, help, in-app language selection, launcher shortcuts to log a period day, full data export, and delete-all.
 
@@ -11,11 +11,11 @@ Thaleia is a fully offline Android app for logging periods, reviewing them on a 
 ## 2. Platform and privacy constraints
 
 - Kotlin, Jetpack Compose, Room, DataStore, WorkManager. `minSdk 26`; `targetSdk` = latest stable at implementation start. Single `app` module preferred.
-- Release and debug manifests must not request `INTERNET` (or any networking permission). No networking, analytics, crash-reporting, or ad dependencies.
+- The only network feature is the app update check: `GitHubUpdateChecker` contacts the GitHub releases API for `Btvt/Thaleia` and opens the release download link. `INTERNET` is declared only for this feature. The check is off by default: a first-launch prompt asks the user to allow it, and Settings > Updates has a toggle to change it. When the toggle is off, the app makes no network requests. No other networking, analytics, crash-reporting, or ad dependencies.
 - Backups disabled: `android:allowBackup="false"`, backup rules excluding all cloud and device-transfer backup. Export is the only data egress and is always user-initiated through the system document picker (SAF).
 - All data stays in app-private storage. Dates are stored as local calendar dates (`epochDay`), not UTC timestamps, so time-zone and DST changes do not shift logged days.
 - v1 does not add separate database encryption; it relies on Android OS storage encryption. Do not log health data.
-- No permissions requested at first launch. Notification permission is requested only when the user enables reminders. No exact-alarm permission.
+- No Android permissions requested at first launch. Notification permission is requested only when the user enables reminders on the Notifications screen. No exact-alarm permission. The update-check consent is an app dialog, not an Android permission.
 
 ## 3. Data model
 
@@ -54,8 +54,9 @@ Room database, schema v1 (no destructive migration; export schema with the build
 1. **First-run intro (one page):** "Your data stays on this device," with Get started. No permissions requested.
 2. **Calendar (home):** month grid with previous/next/today navigation and horizontal swipe between months. Marks logged period days, today, the estimated next start, and broad estimated cycle phase bands separately; tapping a day opens a bottom sheet with that day's details and a (+) button. Adding the day to the cycle is tap day → tap (+) → Save, with default flow medium. The bottom sheet shows whether the day belongs to a period or is estimated, its flow level, symptoms with names/icons, and the full note; buttons allow editing the day log and removing the day from a period with confirmation. Summary card shows the current cycle summary, phase estimate, next-start estimate, and late-cycle day count when overdue, with required labels/disclaimer, or the empty-state prompt to log a period. Future days cannot be logged as symptoms except today (period days for an ongoing run may be added through today).
 3. **Day details (calendar bottom sheet):** for the selected date, show whether it belongs to a period or is estimated, flow level, symptoms with names/icons, and the full note. Buttons allow editing the day log and removing the day from a period. Destructive actions confirm first.
-4. **Settings:** reminders (daily check-in and custom upcoming-period reminders relative to the estimated start), Help, language (English/French, defaulting to the system language), Export data, Delete all data, and an About/privacy section restating offline behavior. Reminder offsets and times are chosen in Settings; times use the system time picker.
-5. **Help:** offline FAQ explaining period logging, estimates, cycle phases, late-cycle counts, reminders, export/import/delete, privacy, and language selection. Every estimate-related explanation must repeat that the app is not medical or contraceptive advice.
+4. **Settings:** Help, language (English/French, defaulting to the system language), Export data, Delete all data, and an About/privacy section. The privacy text states that cycle data stays on the device and that the internet is used only for update checks when allowed. Settings > Updates shows the app version, an "Check for updates automatically" toggle, and a manual check button (enabled only when the toggle is on).
+5. **Notifications:** opened from a bell icon next to Help on Home. Shows a status card that says whether notifications are allowed or blocked. When blocked, it offers to request the notification permission (Android 13+) and a button to open the system notification settings. It holds all reminder settings: daily check-in, custom upcoming-period reminders relative to the estimated start, lock-screen details, and Pause tracking. Toggling a reminder on requests notification authorization first. Reminder offsets and times use the system time picker.
+6. **Help:** offline FAQ explaining period logging, estimates, cycle phases, late-cycle counts, reminders, export/import/delete, privacy, update checks, and language selection. Every estimate-related explanation must repeat that the app is not medical or contraceptive advice.
 
 **Launcher shortcuts:** "Log period day" shortcuts open the validated period-day logging flow. Shortcuts never bypass period-day rules or confirmations.
 
@@ -64,7 +65,9 @@ Room database, schema v1 (no destructive migration; export schema with the build
 - Optional daily check-in at a user-selected time and one or more custom upcoming-period reminders at user-selected day offsets relative to the estimated start (before, on, or after it), each at a user-selected time; shown only when an estimate exists.
 - Scheduled locally with WorkManager (inexact; OS may delay). Rescheduled when periods, estimates, or reminders change, app updates, and after reboot; canceled when disabled or after delete-all. Target times already in the past are skipped, not fired late.
 - Notification text is generic ("Open Thaleia to check in") with no dates, symptoms, or notes. Tapping opens the app. No reminder notifications when there is no estimate.
-- If notification permission is denied, reminders stay off and Settings explains why.
+- If notification permission is denied, reminders stay off and the Notifications screen explains why, with a prompt to allow notifications or open the system notification settings.
+- The daily reminder chain keeps scheduling the next daily check even when a notification cannot be shown, so reminders resume when permission returns.
+- Update check: on first launch the user chooses whether to allow GitHub update checks. If allowed, the app checks at most once a day on startup and on manual request in Settings. Delete-all clears the consent and last-check day.
 
 ## 6. Build milestones (in order)
 

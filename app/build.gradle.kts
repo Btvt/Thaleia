@@ -9,6 +9,34 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+val appVersionName = providers.gradleProperty("appVersionName")
+    .orNull
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: "1.0.0"
+
+fun versionCodeFor(versionName: String): Int {
+    val parts = versionName.substringBefore('-').substringBefore('+').split('.')
+    val major = parts.getOrNull(0)?.toIntOrNull() ?: 0
+    val minor = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    val patch = parts.getOrNull(2)?.toIntOrNull() ?: 0
+    return major * 10_000 + minor * 100 + patch
+}
+
+val resolvedVersionCode = providers.gradleProperty("appVersionCode")
+    .orNull
+    ?.toIntOrNull()
+    ?: versionCodeFor(appVersionName)
+
+val releaseKeystorePath = System.getenv("THALEIA_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("THALEIA_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("THALEIA_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("THALEIA_KEY_PASSWORD")
+val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+    !releaseKeystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
 android {
     namespace = "com.paper.thaleia"
     compileSdk {
@@ -19,14 +47,28 @@ android {
         applicationId = "com.paper.thaleia"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = resolvedVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword!!
+                keyAlias = releaseKeyAlias!!
+                keyPassword = releaseKeyPassword!!
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -58,7 +100,6 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.work.runtime.ktx)
-    implementation("androidx.datastore:datastore-preferences:1.0.0")
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

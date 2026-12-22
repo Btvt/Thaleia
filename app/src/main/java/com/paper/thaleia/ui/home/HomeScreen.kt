@@ -72,6 +72,7 @@ fun HomeRoute(
     onShowOnCalendar: (CalendarDateRange) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onOpenCyclePhases: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -82,6 +83,7 @@ fun HomeRoute(
         onShowOnCalendar = onShowOnCalendar,
         onOpenSettings = onOpenSettings,
         onOpenHelp = onOpenHelp,
+        onOpenNotifications = onOpenNotifications,
         onOpenCyclePhases = onOpenCyclePhases,
         onRetry = viewModel::refresh,
     )
@@ -95,6 +97,7 @@ fun HomeScreen(
     onShowOnCalendar: (CalendarDateRange) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onOpenCyclePhases: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -108,6 +111,12 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.home_title)) },
                 actions = {
+                    IconButton(onClick = onOpenNotifications) {
+                        Icon(
+                            painter = painterResource(LocalSkin.current.icons.notifications),
+                            contentDescription = stringResource(R.string.home_open_notifications),
+                        )
+                    }
                     IconButton(onClick = onOpenHelp) {
                         Icon(
                             painter = painterResource(LocalSkin.current.icons.help),

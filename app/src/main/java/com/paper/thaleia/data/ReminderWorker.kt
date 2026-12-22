@@ -20,11 +20,12 @@ class ReminderWorker(
         val kind = ReminderKind.entries.firstOrNull { it.name == kindName }
             ?: return Result.success()
         val settings = SettingsStore(applicationContext).loadReminderSettings()
+        if (settings.pauseTracking) return Result.success()
 
         when (kind) {
             ReminderKind.DAILY -> {
-                if (!settings.daily.enabled || settings.pauseTracking) return Result.success()
-                val shown = ReminderNotifier.notify(
+                if (!settings.daily.enabled) return Result.success()
+                ReminderNotifier.notify(
                     context = applicationContext,
                     notificationId = ReminderNotifier.DAILY_NOTIFICATION_ID,
                     content = reminderNotificationContent(
@@ -34,16 +35,13 @@ class ReminderWorker(
                         showDetails = false,
                     ),
                 )
-                if (shown) {
-                    WorkManagerReminderScheduler(applicationContext)
-                        .scheduleNextDaily(settings.daily)
-                }
+                // Keep the daily chain alive even when notifications are blocked.
+                // The notification page shows the missing permission, and work resumes when allowed.
+                WorkManagerReminderScheduler(applicationContext)
+                    .scheduleNextDaily(settings.daily)
             }
 
             ReminderKind.UPCOMING -> {
-                // For upcoming reminders, we should not show notification if pauseTracking is enabled
-                // but we can't access settings here without a repository. Instead, we just proceed 
-                // and let the notification system handle it appropriately.
                 val reminderId = inputData.getLong(KEY_REMINDER_ID, -1L)
                 val reminder = settings.upcoming.firstOrNull { it.id == reminderId && it.enabled }
                     ?: return Result.success()

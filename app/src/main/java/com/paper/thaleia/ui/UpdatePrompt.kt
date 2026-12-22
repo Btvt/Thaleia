@@ -18,27 +18,59 @@ import androidx.compose.ui.res.stringResource
 import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
 import com.paper.thaleia.data.GitHubUpdateChecker
-import com.paper.thaleia.data.UpdatePreferences
+import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.domain.ReleaseInfo
 import com.paper.thaleia.domain.isNewerVersion
 import com.paper.thaleia.domain.updateDownloadUrl
 import java.time.LocalDate
 
 @Composable
-fun StartupUpdateCheck() {
+fun UpdatePrompts(settingsStore: SettingsStore) {
     val context = LocalContext.current.applicationContext
     val updateChecker = remember { GitHubUpdateChecker() }
-    val updatePreferences = remember { UpdatePreferences(context) }
+    var consentAsked by remember { mutableStateOf(settingsStore.hasUpdateCheckConsent()) }
+    var updateChecksEnabled by remember { mutableStateOf(settingsStore.loadUpdateChecksEnabled()) }
     var availableUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(updateChecksEnabled) {
+        if (!updateChecksEnabled) return@LaunchedEffect
         val today = LocalDate.now().toEpochDay()
-        if (updatePreferences.lastCheckedDay() == today) return@LaunchedEffect
+        if (settingsStore.lastUpdateCheckDay() == today) return@LaunchedEffect
         val release = updateChecker.fetchLatestRelease()
-        updatePreferences.setLastCheckedDay(today)
+        settingsStore.setLastUpdateCheckDay(today)
         if (release != null && isNewerVersion(release.tagName, BuildConfig.VERSION_NAME)) {
             availableUpdate = release
         }
+    }
+
+    if (!consentAsked) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.update_consent_title)) },
+            text = { Text(stringResource(R.string.update_consent_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        settingsStore.saveUpdateChecksEnabled(true)
+                        consentAsked = true
+                        updateChecksEnabled = true
+                    },
+                ) {
+                    Text(stringResource(R.string.update_consent_allow))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        settingsStore.saveUpdateChecksEnabled(false)
+                        consentAsked = true
+                        updateChecksEnabled = false
+                    },
+                ) {
+                    Text(stringResource(R.string.update_consent_decline))
+                }
+            },
+        )
     }
 
     availableUpdate?.let { release ->

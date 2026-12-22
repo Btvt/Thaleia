@@ -20,6 +20,7 @@ import com.paper.thaleia.domain.CyclePhase
 data class SkinIcons(
     @param:DrawableRes val calendar: Int,
     @param:DrawableRes val fertile: Int,
+    @param:DrawableRes val notifications: Int,
     @param:DrawableRes val help: Int,
     @param:DrawableRes val settings: Int,
     @param:DrawableRes val info: Int,
@@ -80,6 +81,7 @@ private fun Typography.withStyle(
 private val DefaultIcons = SkinIcons(
     calendar = R.drawable.ic_calendar,
     fertile = R.drawable.ic_fertile,
+    notifications = R.drawable.ic_notifications,
     help = R.drawable.ic_help,
     settings = R.drawable.ic_settings,
     info = R.drawable.ic_info,
@@ -95,6 +97,7 @@ private val DefaultIcons = SkinIcons(
 private val WarmIcons = SkinIcons(
     calendar = R.drawable.ic_calendar_warm,
     fertile = R.drawable.ic_fertile_warm,
+    notifications = R.drawable.ic_notifications_warm,
     help = R.drawable.ic_help_warm,
     settings = R.drawable.ic_settings_warm,
     info = R.drawable.ic_info_warm,
@@ -110,6 +113,7 @@ private val WarmIcons = SkinIcons(
 private val ContrastIcons = SkinIcons(
     calendar = R.drawable.ic_calendar_contrast,
     fertile = R.drawable.ic_fertile_contrast,
+    notifications = R.drawable.ic_notifications_contrast,
     help = R.drawable.ic_help_contrast,
     settings = R.drawable.ic_settings_contrast,
     info = R.drawable.ic_info_contrast,

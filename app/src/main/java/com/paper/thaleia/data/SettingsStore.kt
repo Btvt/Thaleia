@@ -46,6 +46,24 @@ class SettingsStore(context: Context) {
     private fun readSkin(): AppSkin =
         AppSkin.fromKey(preferences.getString(KEY_SKIN, null))
 
+    fun hasUpdateCheckConsent(): Boolean = preferences.contains(KEY_UPDATE_CHECKS_ENABLED)
+
+    fun loadUpdateChecksEnabled(): Boolean =
+        preferences.getBoolean(KEY_UPDATE_CHECKS_ENABLED, false)
+
+    fun saveUpdateChecksEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_UPDATE_CHECKS_ENABLED, enabled).apply()
+    }
+
+    fun lastUpdateCheckDay(): Long? {
+        val day = preferences.getLong(KEY_LAST_UPDATE_CHECK_DAY, NOT_CHECKED)
+        return day.takeIf { it != NOT_CHECKED }
+    }
+
+    fun setLastUpdateCheckDay(day: Long) {
+        preferences.edit().putLong(KEY_LAST_UPDATE_CHECK_DAY, day).apply()
+    }
+
     fun loadReminderSettings(): ReminderSettings {
         val version = preferences.getInt(KEY_REMINDER_VERSION, 0)
         if (version < REMINDER_VERSION) {
@@ -168,6 +186,9 @@ class SettingsStore(context: Context) {
     private companion object {
         const val PREFERENCES_NAME = "thaleia_settings"
         const val KEY_SKIN = "app_skin"
+        const val KEY_UPDATE_CHECKS_ENABLED = "update_checks_enabled"
+        const val KEY_LAST_UPDATE_CHECK_DAY = "last_update_check_day"
+        const val NOT_CHECKED = -1L
         const val REMINDER_VERSION = 2
         const val KEY_REMINDER_VERSION = "reminder_settings_version"
         const val KEY_DAILY_ENABLED = "reminder_daily_enabled_v2"

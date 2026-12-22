@@ -1,6 +1,5 @@
 package com.paper.thaleia.data
 
-import android.content.Context
 import com.paper.thaleia.domain.ReleaseInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -63,27 +62,5 @@ class GitHubUpdateChecker(
             }
             return ReleaseInfo(tagName = tag, releaseUrl = releaseUrl, apkUrl = apkUrl)
         }
-    }
-}
-
-class UpdatePreferences(context: Context) {
-    private val preferences = context.applicationContext.getSharedPreferences(
-        PREFERENCES_NAME,
-        Context.MODE_PRIVATE,
-    )
-
-    fun lastCheckedDay(): Long? {
-        val day = preferences.getLong(KEY_LAST_CHECKED_DAY, NOT_CHECKED)
-        return day.takeIf { it != NOT_CHECKED }
-    }
-
-    fun setLastCheckedDay(day: Long) {
-        preferences.edit().putLong(KEY_LAST_CHECKED_DAY, day).apply()
-    }
-
-    private companion object {
-        const val PREFERENCES_NAME = "thaleia_update_check"
-        const val KEY_LAST_CHECKED_DAY = "last_checked_day"
-        const val NOT_CHECKED = -1L
     }
 }

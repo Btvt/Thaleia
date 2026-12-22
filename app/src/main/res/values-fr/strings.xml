@@ -11,6 +11,7 @@
     <string name="home_open_calendar_description">Ouvrir le calendrier</string>
     <string name="home_open_help">Aide</string>
     <string name="home_open_settings">Paramètres</string>
+    <string name="home_open_notifications">Notifications</string>
     <string name="home_log_period">Enregistrer une règle</string>
     <string name="home_cycle_day">Jour du cycle : %1$d</string>
     <string name="home_estimate_title">Prochaine règle estimée</string>
@@ -259,7 +260,7 @@
     <string name="calendar_remove_whole_period">Retirer toute la règle</string>
 
     <string name="settings_title">Paramètres</string>
-    <string name="settings_privacy_note">Tout reste sur cet appareil. L\'exportation et l\'importation utilisent uniquement les fichiers que vous choisissez. L\'application contacte GitHub uniquement pour vérifier les mises à jour.</string>
+    <string name="settings_privacy_note">Vos données de cycle restent sur cet appareil. L\'exportation et l\'importation utilisent uniquement les fichiers que vous choisissez. L\'application n\'utilise Internet que pour vérifier les mises à jour, si vous l\'autorisez dans les Paramètres.</string>
     <string name="settings_language_title">Langue</string>
     <string name="settings_language_system">Langue par défaut du système</string>
     <string name="settings_language_english">Anglais</string>
@@ -291,7 +292,6 @@
     <string name="settings_reminders_label_help">N\'apparaît que dans les notifications lorsque l\'affichage des détails est activé.</string>
     <string name="settings_reminders_enabled">Activé</string>
     <string name="settings_reminders_save">Enregistrer le rappel</string>
-    <string name="settings_reminders_permission_needed">Les notifications sont bloquées. Autorisez les notifications pour Thaleia afin d\'utiliser les rappels ; les rappels restent désactivés jusqu\'à ce que vous le fassiez.</string>
     <string name="settings_reminders_show_details_title">Afficher les libellés des rappels sur l\'écran de verrouillage</string>
     <string name="settings_reminders_show_details_help">Lorsque cette option est désactivée, les notifications utilisent toujours le message générique.</string>
     <string name="settings_reminder_summary">%1$s · %2$s</string>
@@ -353,11 +353,26 @@
     <string name="update_action_later">Plus tard</string>
     <string name="settings_updates_title">Mises à jour</string>
     <string name="settings_version">Version %1$s</string>
+    <string name="settings_update_checks_title">Vérifier les mises à jour automatiquement</string>
+    <string name="settings_update_checks_help">Thaleia contacte GitHub une fois par jour pour chercher une nouvelle version. Aucune donnée de cycle n\'est envoyée. Désactivez cette option pour arrêter toute utilisation du réseau.</string>
     <string name="settings_check_updates_action">Vérifier les mises à jour</string>
     <string name="settings_checking_updates">Vérification des mises à jour…</string>
     <string name="settings_up_to_date">Vous avez la dernière version.</string>
     <string name="settings_update_check_failed_title">Échec de la vérification</string>
     <string name="settings_update_check_failed_message">Impossible de vérifier les mises à jour. Vérifiez votre connexion Internet et réessayez.</string>
+
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_status_allowed_title">Les notifications sont autorisées</string>
+    <string name="notifications_status_allowed_body">Thaleia peut afficher des rappels sur cet appareil.</string>
+    <string name="notifications_status_blocked_title">Les notifications sont bloquées</string>
+    <string name="notifications_status_blocked_body">Thaleia ne peut pas afficher de rappels tant que les notifications ne sont pas autorisées. Autorisez la permission ici ou ouvrez les paramètres système.</string>
+    <string name="notifications_allow_action">Autoriser les notifications</string>
+    <string name="notifications_open_settings_action">Ouvrir les paramètres de notification</string>
+
+    <string name="update_consent_title">Autoriser la vérification des mises à jour ?</string>
+    <string name="update_consent_message">Thaleia peut vérifier sur GitHub une fois par jour si une nouvelle version existe. C\'est le seul moment où l\'application utilise Internet. Aucune donnée de cycle n\'est envoyée. Vous pouvez modifier ce choix dans les Paramètres.</string>
+    <string name="update_consent_allow">Autoriser</string>
+    <string name="update_consent_decline">Non merci</string>
 
     <string name="help_title">Aide</string>
     <string name="help_log_title">Enregistrer une règle</string>
@@ -367,11 +382,11 @@
     <string name="help_fix_title">Corriger une erreur</string>
     <string name="help_fix_body">Ouvrez le calendrier et appuyez sur un jour pour voir ses détails, ou touchez et maintenez puis faites glisser sur plusieurs jours pour marquer une règle. Appuyez sur + sur un jour pour le modifier : désactivez le jour de règle ou supprimez tous les détails de ce jour. Le retrait et les suppressions demandent une confirmation, et vous pouvez annuler. Vous pouvez aussi utiliser les raccourcis de l\'application pour marquer ou retirer aujourd\'hui comme jour de règle.</string>
     <string name="help_privacy_title">Vos données et votre confidentialité</string>
-    <string name="help_privacy_body">Les règles, détails du jour et paramètres que vous entrez restent dans le stockage privé de cette application sur ce téléphone. Il n\'y a pas de compte, pas de synchronisation cloud. L\'application n\'utilise le réseau que pour vérifier les mises à jour sur GitHub ; vos données de règles ne sont jamais envoyées.</string>
+    <string name="help_privacy_body">Les règles, détails du jour et paramètres que vous entrez restent dans le stockage privé de cette application sur ce téléphone. Il n\'y a pas de compte ni de synchronisation cloud. Thaleia n\'utilise Internet que pour vérifier les mises à jour sur GitHub ; vous l\'autorisez au premier lancement et pouvez le désactiver dans les Paramètres. Vos données de cycle ne sont jamais envoyées.</string>
     <string name="help_export_title">Exporter et supprimer des données</string>
     <string name="help_export_body">Dans Paramètres, Exporter mes données enregistre une sauvegarde JSON dans un fichier que vous choisissez. Le fichier n\'est pas chiffré. Importer des données restaure une sauvegarde. Supprimer toutes mes données supprime définitivement les règles, journaux et paramètres de ce téléphone ; les fichiers déjà exportés ne sont pas affectés.</string>
     <string name="help_reminders_title">Rappels</string>
-    <string name="help_reminders_body">Dans Paramètres, activez la vérification quotidienne ou ajoutez des rappels avant, pendant ou après la règle estimée suivante. Les rappels sont programmés localement et peuvent être retardés par le système ; les rappels de règle à venir nécessitent une estimation. Les notifications ne contiennent aucune date, symptôme ou note, et les libellés sont masqués sauf si vous activez les détails sur l\'écran de verrouillage. L\'autorisation de notification est demandée uniquement lorsque vous activez un rappel. Les estimations ne sont pas des conseils médicaux ni une méthode de contraception.</string>
+    <string name="help_reminders_body">Ouvrez Notifications depuis l\'écran d\'accueil pour activer la vérification quotidienne ou ajouter des rappels avant, pendant ou après la règle estimée suivante. L\'écran Notifications indique si Thaleia peut afficher des notifications et donne accès aux paramètres de notification du système. Les rappels sont programmés localement et peuvent être retardés par le système ; les rappels de règle à venir nécessitent une estimation. Les notifications ne contiennent aucune date, symptôme ou note, et les libellés sont masqués sauf si vous activez les détails sur l\'écran de verrouillage. L\'autorisation de notification est demandée uniquement lorsque vous activez un rappel. Les estimations ne sont pas des conseils médicaux ni une méthode de contraception.</string>
     <string name="help_language_title">Langue</string>
     <string name="help_language_body">Changez la langue dans Paramètres : Langue par défaut du système, Anglais ou Français. Le changement s\'applique immédiatement.</string>
     <string name="help_disclaimer_title">Avertissement</string>

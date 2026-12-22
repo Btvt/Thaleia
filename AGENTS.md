@@ -1,6 +1,7 @@
 # AGENTS.md: Thaleia
 
-Thaleia is a fully offline Android app to track menstrual cycles.
+Thaleia is a local-first Android app to track menstrual cycles. It is offline
+by default; the only network use is the opt-in GitHub update check.
 Read SPEC.md before starting any task. SPEC.md describes what to build; this
 file describes how to work.
 
@@ -9,7 +10,11 @@ file describes how to work.
 - Android only. No backend, no server code.
 
 ## Privacy rules (never break these)
-- Never add the INTERNET permission or any network library.
+- The only allowed network use is the GitHub release check in
+  GitHubUpdateChecker.kt. It must stay off until the user allows it (first-run
+  prompt) and must respect the Settings > Updates toggle. Any other network
+  call or permission needs an explicit user request.
+- Do not add any other network library or endpoint.
 - No analytics, ads, crash reporting, or third-party SDKs that send data.
 - Keep `android:allowBackup="false"` so health data is not backed up to the cloud.
 - Never log health data (dates, symptoms, notes), not even in debug builds.
@@ -59,15 +64,16 @@ tree to find files: use the map.
   - shortcuts: PeriodShortcutLogic.kt; reminders: Reminders.kt, LegacyReminders.kt
   - export and import: DataExport.kt, DataImport.kt
 - data/: CycleRepository.kt is the single entry point for the UI
-  - PauseRepository.kt, SettingsStore.kt (DataStore), LanguagePreference.kt, AppSkin.kt (skin preset enum)
+  - SettingsStore.kt (SharedPreferences: reminders, skin, update-check consent and last check day), LanguagePreference.kt, AppSkin.kt (skin preset enum), GitHubUpdateChecker.kt (only network call), NotificationPermission.kt
   - reminders: ReminderRescheduler.kt, ReminderWorkScheduler.kt, ReminderWorker.kt, ReminderNotifier.kt
   - data/local/: Room (ThaleiaDatabase.kt, DayEntry.kt, DayEntryDao.kt, Converters.kt)
     - one row per day in day_entries; schema version 4 drops legacy cycles and day_logs
     - schemas exported to app/schemas/ and committed
 - ui/: Compose screens, one folder per screen with its ViewModel
-  - calendar/ (CalendarScreen.kt, CalendarViewModel.kt, CalendarUiState.kt), dayedit/, home/, settings/, help/
-  - shared: ThaleiaApp.kt (navigation), SectionHeader.kt (section title and divider), CyclePhaseUi.kt, CyclePhaseMessages.kt, CyclePhasesScreen.kt, DayEntryUi.kt, DateFormatting.kt, theme/ (colors, typography, skin presets and icon sets)
+  - calendar/ (CalendarScreen.kt, CalendarViewModel.kt, CalendarUiState.kt), dayedit/, home/, settings/, help/, notifications/ (NotificationsScreen.kt, NotificationsViewModel.kt: reminder settings and notification permission status)
+  - shared: ThaleiaApp.kt (navigation), UpdatePrompt.kt (update consent and update dialog), SectionHeader.kt (section title and divider), CyclePhaseUi.kt, CyclePhaseMessages.kt, CyclePhasesScreen.kt, DayEntryUi.kt, DateFormatting.kt, theme/ (colors, typography, skin presets and icon sets)
   - strings: app/src/main/res/values/strings.xml and values-fr/strings.xml (always update both)
 - Entry points: MainActivity.kt, PeriodShortcutActivity.kt (launcher shortcuts, no UI)
+- CI and release: .github/workflows/android.yml (branch push/PR build and test; manual branch + version release). Versioning and signing steps are in README.md.
 - Tests: app/src/test (unit) and app/src/androidTest (Room, migrations, repositories)
 - Rules: logic in domain/, no logic in composables, every schema change needs a version bump, a Migration and a migration test.
