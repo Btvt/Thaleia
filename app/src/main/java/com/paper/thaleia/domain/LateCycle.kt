@@ -10,11 +10,15 @@ sealed interface LateCycleStatus {
     data object TooLongSinceLastStart : LateCycleStatus
 }
 
-fun lateCycleStatus(cycles: List<Cycle>, today: LocalDate): LateCycleStatus? {
+fun lateCycleStatus(
+    cycles: List<Cycle>,
+    today: LocalDate,
+    settings: CycleDurationSettings = CycleDurationSettings(),
+): LateCycleStatus? {
     val latestStart = cycles.map { it.startDate }.maxOrNull() ?: return null
     if (latestStart.isAfter(today)) return null
 
-    val estimatedStart = estimateNextStart(cycles) ?: return null
+    val estimatedStart = estimateNextStart(cycles, settings) ?: return null
     if (!today.isAfter(estimatedStart)) return null
 
     val daysSinceLastStart = ChronoUnit.DAYS.between(latestStart, today).toInt()

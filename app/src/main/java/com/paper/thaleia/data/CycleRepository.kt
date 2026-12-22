@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.domain.Cycle
+import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CycleRecord
 import com.paper.thaleia.domain.DayEntryValues
 import com.paper.thaleia.domain.FlowLevel
@@ -11,8 +12,8 @@ import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.Period
 import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.domain.ThaleiaExport
-import com.paper.thaleia.domain.averageCycleLength
-import com.paper.thaleia.domain.averagePeriodDuration
+import com.paper.thaleia.domain.effectiveCycleLength
+import com.paper.thaleia.domain.effectivePeriodDuration
 import com.paper.thaleia.domain.estimateNextStart
 import com.paper.thaleia.domain.groupPeriodDays
 import com.paper.thaleia.domain.markPeriodDayValues
@@ -41,14 +42,26 @@ class CycleRepository(
             derivedPeriods().map { period -> Cycle(startDate = period.start, endDate = period.end) }
         }
 
-    suspend fun getAverageCycleLength(): Int? =
-        averageCycleLength(getCycles())
+    suspend fun getCycleDurationSettings(): CycleDurationSettings =
+        settingsStore.loadCycleDurationSettings()
 
-    suspend fun getEstimatedNextStart(): LocalDate? =
-        estimateNextStart(getCycles())
+    suspend fun isShowCycleDayNumbers(): Boolean =
+        settingsStore.loadShowCycleDayNumbers()
 
-    suspend fun getAveragePeriodDuration(): Int? =
-        averagePeriodDuration(getCycles())
+    suspend fun getAverageCycleLength(): Int? {
+        val cycles = getCycles()
+        return effectiveCycleLength(cycles, settingsStore.loadCycleDurationSettings())
+    }
+
+    suspend fun getEstimatedNextStart(): LocalDate? {
+        val cycles = getCycles()
+        return estimateNextStart(cycles, settingsStore.loadCycleDurationSettings())
+    }
+
+    suspend fun getAveragePeriodDuration(): Int? {
+        val cycles = getCycles()
+        return effectivePeriodDuration(cycles, settingsStore.loadCycleDurationSettings())
+    }
 
     suspend fun isPauseTracking(): Boolean = settingsStore.loadReminderSettings().pauseTracking
 

@@ -9,16 +9,19 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.BuildConfig
+import com.paper.thaleia.data.AndroidNotificationPermissionChecker
 import com.paper.thaleia.data.AppCompatLanguagePreference
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.GitHubUpdateChecker
 import com.paper.thaleia.data.LanguagePreference
+import com.paper.thaleia.data.NotificationPermissionChecker
 import com.paper.thaleia.data.ReminderScheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.UpdateChecker
 import com.paper.thaleia.data.WorkManagerReminderScheduler
+import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.ExportDecodeResult
 import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.ReleaseInfo
@@ -62,7 +65,10 @@ enum class SettingsMessage {
 data class SettingsUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
     val skin: AppSkin = AppSkin.WARM,
+    val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
+    val showCycleDayNumbers: Boolean = false,
     val updateChecksEnabled: Boolean = false,
+    val notificationsAllowed: Boolean = true,
     val isBusy: Boolean = false,
     val pendingImport: PendingImport? = null,
     val showDeleteFirstDialog: Boolean = false,
@@ -81,13 +87,17 @@ class SettingsViewModel(
     private val reminderScheduler: ReminderScheduler,
     private val languagePreference: LanguagePreference,
     private val updateChecker: UpdateChecker,
+    private val notificationPermission: NotificationPermissionChecker,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         SettingsUiState(
             language = languagePreference.current(),
             skin = settingsStore.loadSkin(),
+            cycleDurationSettings = settingsStore.loadCycleDurationSettings(),
+            showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
             updateChecksEnabled = settingsStore.loadUpdateChecksEnabled(),
+            notificationsAllowed = notificationPermission.isAllowed(),
         ),
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -97,12 +107,27 @@ class SettingsViewModel(
     fun refresh() {
         refreshLanguage()
         val skin = settingsStore.loadSkin()
+        val cycleDurationSettings = settingsStore.loadCycleDurationSettings()
+        val showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers()
         val updateChecksEnabled = settingsStore.loadUpdateChecksEnabled()
+        val notificationsAllowed = notificationPermission.isAllowed()
         _uiState.update { state ->
-            if (state.skin == skin && state.updateChecksEnabled == updateChecksEnabled) {
+            if (
+                state.skin == skin &&
+                state.cycleDurationSettings == cycleDurationSettings &&
+                state.showCycleDayNumbers == showCycleDayNumbers &&
+                state.updateChecksEnabled == updateChecksEnabled &&
+                state.notificationsAllowed == notificationsAllowed
+            ) {
                 state
             } else {
-                state.copy(skin = skin, updateChecksEnabled = updateChecksEnabled)
+                state.copy(
+                    skin = skin,
+                    cycleDurationSettings = cycleDurationSettings,
+                    showCycleDayNumbers = showCycleDayNumbers,
+                    updateChecksEnabled = updateChecksEnabled,
+                    notificationsAllowed = notificationsAllowed,
+                )
             }
         }
     }
@@ -124,6 +149,45 @@ class SettingsViewModel(
         if (_uiState.value.skin == skin) return
         _uiState.update { it.copy(skin = skin) }
         settingsStore.saveSkin(skin)
+    }
+
+    fun setCycleLengthDays(days: Int?) =
+        updateCycleDurations { it.copy(cycleLengthDays = days) }
+
+    fun setPeriodDurationDays(days: Int?) =
+        updateCycleDurations { it.copy(periodDurationDays = days) }
+
+    fun setFollicularPhaseDays(days: Int?) =
+        updateCycleDurations { it.copy(follicularPhaseDays = days) }
+
+    fun setOvulatoryPhaseDays(days: Int?) =
+        updateCycleDurations { it.copy(ovulatoryPhaseDays = days) }
+
+    fun setLutealPhaseDays(days: Int?) =
+        updateCycleDurations { it.copy(lutealPhaseDays = days) }
+
+    fun setShowCycleDayNumbers(enabled: Boolean) {
+        if (_uiState.value.showCycleDayNumbers == enabled) return
+        settingsStore.saveShowCycleDayNumbers(enabled)
+        _uiState.update { it.copy(showCycleDayNumbers = enabled) }
+    }
+
+    private fun updateCycleDurations(
+        transform: (CycleDurationSettings) -> CycleDurationSettings,
+    ) {
+        val updated = transform(_uiState.value.cycleDurationSettings).sanitized()
+        if (updated == _uiState.value.cycleDurationSettings) return
+        settingsStore.saveCycleDurationSettings(updated)
+        _uiState.update { it.copy(cycleDurationSettings = updated) }
+        viewModelScope.launch {
+            try {
+                val estimate = repository.getEstimatedNextStart()
+                reminderScheduler.reschedule(settingsStore.loadReminderSettings(), estimate)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun exportTo(uri: Uri) {
@@ -279,7 +343,10 @@ class SettingsViewModel(
                         isBusy = false,
                         language = AppLanguage.SYSTEM,
                         skin = AppSkin.WARM,
+                        cycleDurationSettings = CycleDurationSettings(),
+                        showCycleDayNumbers = false,
                         updateChecksEnabled = false,
+                        notificationsAllowed = notificationPermission.isAllowed(),
                         availableUpdate = null,
                         message = SettingsMessage.DELETED,
                     )
@@ -368,6 +435,7 @@ class SettingsViewModel(
                         reminderScheduler = WorkManagerReminderScheduler(appContext),
                         languagePreference = AppCompatLanguagePreference,
                         updateChecker = GitHubUpdateChecker(),
+                        notificationPermission = AndroidNotificationPermissionChecker(appContext),
                     )
                 }
             }

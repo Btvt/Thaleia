@@ -15,8 +15,12 @@ fun cyclePhaseForDate(
     averageCycleLengthDays: Int?,
     averagePeriodDurationDays: Int?,
     date: LocalDate,
+    settings: CycleDurationSettings = CycleDurationSettings(),
 ): CyclePhase? {
-    if (averageCycleLengthDays == null || averagePeriodDurationDays == null) return null
+    val sanitized = settings.sanitized()
+    val cycleLength = effectiveCycleLength(cycles, sanitized) ?: averageCycleLengthDays
+    val periodLength = effectivePeriodDuration(cycles, sanitized) ?: averagePeriodDurationDays
+    if (cycleLength == null || periodLength == null) return null
     if (cycles.any { it.containsDay(date) }) return CyclePhase.MENSTRUAL
 
     val latestStart = cycles
@@ -27,8 +31,9 @@ fun cyclePhaseForDate(
     val cycleDay = ChronoUnit.DAYS.between(latestStart, date).toInt() + 1
     return cyclePhaseForCycleDay(
         cycleDay = cycleDay,
-        averageCycleLengthDays = averageCycleLengthDays,
-        averagePeriodDurationDays = averagePeriodDurationDays,
+        averageCycleLengthDays = cycleLength,
+        averagePeriodDurationDays = periodLength,
+        settings = sanitized,
     )
 }
 
@@ -36,21 +41,21 @@ fun cyclePhaseForCycleDay(
     cycleDay: Int,
     averageCycleLengthDays: Int?,
     averagePeriodDurationDays: Int?,
+    settings: CycleDurationSettings = CycleDurationSettings(),
 ): CyclePhase? {
     if (cycleDay < 1) return null
-    val cycleLength = averageCycleLengthDays?.takeIf { it > 0 } ?: return null
-    val periodLength = averagePeriodDurationDays?.takeIf { it > 0 } ?: return null
+    val sanitized = settings.sanitized()
+    val cycleLength = sanitized.cycleLengthDays
+        ?: sanitized.customPhaseSum()
+        ?: averageCycleLengthDays
+        ?: return null
+    val periodLength = sanitized.periodDurationDays
+        ?: averagePeriodDurationDays
+        ?: return null
     if (cycleDay > cycleLength) return null
-    if (cycleDay <= periodLength) return CyclePhase.MENSTRUAL
-
-    val ovulatoryDay = (cycleLength + 1) / 2
-    val ovulatoryStart = maxOf(periodLength + 1, ovulatoryDay - 1)
-    val ovulatoryEnd = minOf(cycleLength - 1, ovulatoryDay + 1)
-
-    return when {
-        ovulatoryStart <= ovulatoryEnd && cycleDay in ovulatoryStart..ovulatoryEnd ->
-            CyclePhase.OVULATORY
-        cycleDay < ovulatoryStart -> CyclePhase.FOLLICULAR
-        else -> CyclePhase.LUTEAL
-    }
+    return cyclePhaseRanges(
+        cycleLengthDays = cycleLength,
+        periodDurationDays = periodLength,
+        settings = sanitized,
+    ).phaseFor(cycleDay)
 }

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Thaleia</string>
 
-    <string name="home_title">Cycle summary</string>
+    <string name="home_title">What\'s new ?</string>
     <string name="home_loading">Loading…</string>
     <string name="home_error">Could not load your data. Please try again.</string>
     <string name="home_retry">Retry</string>
@@ -23,12 +23,15 @@
     <string name="home_progression_description_no_phase">Cycle day %1$d of about %2$d</string>
     <string name="home_progression_end_label">%1$s (estimate)</string>
     <string name="home_phase_about">About this phase</string>
-    <string name="home_phase_title">Estimated phase</string>
-    <string name="home_phase_disclaimer">Cycle phases are rough estimates, not medical advice.</string>
+    <string name="home_phase_title">Current phase (estimated)</string>
+    <string name="home_phase_days_single">Cycle day %1$d</string>
+    <string name="home_phase_days_range">Cycle days %1$d–%2$d</string>
     <string name="home_phase_neutral_message">Take care of yourself today.</string>
     <string name="home_phase_new_message">Show another message</string>
     <string name="home_fertile_window_title">Fertile window</string>
     <string name="home_late_too_long">More than %1$d days have passed since your last logged start.</string>
+
+    <string name="home_estimate_basis_custom">Based on your custom cycle length: %1$d days.</string>
 
     <plurals name="home_estimate_basis">
         <item quantity="one">Based on %1$d cycle, average %2$d days.</item>
@@ -229,7 +232,6 @@
     <string name="calendar_legend_predicted">Estimated period (estimate only)</string>
     <string name="calendar_legend_fertile">Estimated fertile window</string>
     <string name="calendar_phases_title">Estimated phases</string>
-    <string name="calendar_phases_disclaimer">Phases are rough estimates, not medical advice.</string>
     <string name="calendar_day_today">Today</string>
     <string name="calendar_day_logged">Logged period</string>
     <string name="calendar_day_predicted">Estimated period, estimate only</string>
@@ -237,6 +239,7 @@
     <string name="calendar_day_highlighted">Highlighted from Home</string>
     <string name="calendar_day_marked">Day marked as a period day.</string>
     <string name="calendar_day_phase">Estimated phase: %1$s</string>
+    <string name="calendar_day_cycle_day">Cycle day %1$d</string>
     <string name="calendar_day_removed">Day removed from the period.</string>
     <string name="calendar_details_deleted">Day details deleted.</string>
     <string name="calendar_undo_done">Change undone.</string>
@@ -272,6 +275,20 @@
     <string name="settings_skin_default">Brutalist</string>
     <string name="settings_skin_warm">Cassonada</string>
     <string name="settings_skin_high_contrast">Blackity Black</string>
+    <string name="settings_cycle_duration_title">Cycle duration</string>
+    <string name="settings_cycle_duration_help">When you do not set a custom duration, Thaleia estimates it from your past logged cycles.</string>
+    <string name="settings_cycle_length_title">Cycle length</string>
+    <string name="settings_period_duration_title">Period duration</string>
+    <string name="settings_follicular_phase_title">Follicular phase</string>
+    <string name="settings_ovulatory_phase_title">Ovulatory phase</string>
+    <string name="settings_luteal_phase_title">Luteal phase</string>
+    <string name="settings_duration_guess">Let me guess !</string>
+    <plurals name="settings_duration_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="settings_show_cycle_day_numbers_title">Show cycle day numbers</string>
+    <string name="settings_show_cycle_day_numbers_help">Shows a small bubble with the cycle day number in the corner of each calendar day.</string>
     <string name="settings_data_title">Your data</string>
     <string name="settings_reminders_title">Reminders</string>
     <string name="settings_reminders_daily_title">Daily check-in</string>
@@ -354,6 +371,10 @@
     <string name="update_available_message">Version %1$s is available. You have version %2$s.</string>
     <string name="update_action_update">Update</string>
     <string name="update_action_later">Later</string>
+    <string name="settings_authorizations_title">Authorizations</string>
+    <string name="settings_notifications_authorization_title">Notifications</string>
+    <string name="settings_notifications_authorization_allowed">Allowed</string>
+    <string name="settings_notifications_authorization_blocked">Blocked</string>
     <string name="settings_updates_title">Updates</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_update_checks_title">Check for updates automatically</string>
@@ -396,7 +417,7 @@
     <string name="help_disclaimer_body">Thaleia is not a medical device or a method of contraception. It does not provide medical advice. Talk to a healthcare professional about your health or contraception.</string>
 
     <string name="help_cycle_phases_title">Cycle phases</string>
-    <string name="help_cycle_phases_body">Learn about the different phases of your menstrual cycle and what to expect during each phase.</string>
+    <string name="help_cycle_phases_body">Learn about the different phases of your menstrual cycle and what to expect during each phase. Cycle phases are rough estimates, not medical advice.</string>
     <string name="help_open_source_title">Open source</string>
     <string name="help_open_source_body">Thaleia is open source. You can find the code here:</string>
 

@@ -9,9 +9,10 @@ import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.CalendarRangeSelection
+import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CycleRecord
-import com.paper.thaleia.domain.averageCycleLength
-import com.paper.thaleia.domain.averagePeriodDuration
+import com.paper.thaleia.domain.effectiveCycleLength
+import com.paper.thaleia.domain.effectivePeriodDuration
 import com.paper.thaleia.domain.estimateNextStart
 import com.paper.thaleia.domain.focusDateInMonth
 import com.paper.thaleia.domain.periodContaining
@@ -39,6 +40,8 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
     private var estimatedNextStart: LocalDate? = null
     private var averageCycleLengthDays: Int? = null
     private var averagePeriodDurationDays: Int? = null
+    private var cycleDurationSettings: CycleDurationSettings = CycleDurationSettings()
+    private var showCycleDayNumbers: Boolean = false
     private var isPaused: Boolean = false
     private var actionInProgress = false
     private var pendingUndo: PendingUndo? = null
@@ -347,9 +350,12 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         this.dayEntries = dayEntries
         this.isPaused = paused
         val cycles = records.map { it.cycle }
-        estimatedNextStart = estimateNextStart(cycles)
-        averageCycleLengthDays = averageCycleLength(cycles)
-        averagePeriodDurationDays = averagePeriodDuration(cycles)
+        val settings = repository.getCycleDurationSettings()
+        cycleDurationSettings = settings
+        showCycleDayNumbers = repository.isShowCycleDayNumbers()
+        estimatedNextStart = estimateNextStart(cycles, settings)
+        averageCycleLengthDays = effectiveCycleLength(cycles, settings)
+        averagePeriodDurationDays = effectivePeriodDuration(cycles, settings)
         updateDataState(today)
     }
 
@@ -361,6 +367,8 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
             averageCycleLengthDays = averageCycleLengthDays,
             averagePeriodDurationDays = averagePeriodDurationDays,
             estimatedNextStart = estimatedNextStart,
+            cycleDurationSettings = cycleDurationSettings,
+            showCycleDayNumbers = showCycleDayNumbers,
             isPaused = isPaused,
             isLoading = false,
             hasError = false,

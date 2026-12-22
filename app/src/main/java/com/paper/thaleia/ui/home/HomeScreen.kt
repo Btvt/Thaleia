@@ -51,6 +51,7 @@ import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleProgression
 import com.paper.thaleia.domain.LateCycleStatus
 import com.paper.thaleia.domain.MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT
+import com.paper.thaleia.ui.PhaseDescriptionText
 import com.paper.thaleia.ui.nextCyclePhaseWarmMessage
 import com.paper.thaleia.ui.randomCyclePhaseWarmMessage
 import com.paper.thaleia.ui.descriptionRes
@@ -224,6 +225,21 @@ fun HomeScreen(
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
+                                        uiState.currentPhaseDays?.let { days ->
+                                            Text(
+                                                text = if (days.first == days.last) {
+                                                    stringResource(R.string.home_phase_days_single, days.first)
+                                                } else {
+                                                    stringResource(
+                                                        R.string.home_phase_days_range,
+                                                        days.first,
+                                                        days.last,
+                                                    )
+                                                },
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
                                     }
                                     IconButton(onClick = { showPhaseInfo = true }) {
                                         Icon(
@@ -268,11 +284,6 @@ fun HomeScreen(
                                         modifier = Modifier.padding(top = 4.dp),
                                     )
                                 }
-                                Text(
-                                    text = stringResource(R.string.home_phase_disclaimer),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
                             }
                         }
                     }
@@ -341,12 +352,19 @@ fun HomeScreen(
                                 val average = uiState.averageCycleLengthDays
                                 if (average != null) {
                                     Text(
-                                        text = pluralStringResource(
-                                            R.plurals.home_estimate_basis,
-                                            uiState.cyclesInAverage,
-                                            uiState.cyclesInAverage,
-                                            average,
-                                        ),
+                                        text = if (uiState.usesCustomCycleLength) {
+                                            stringResource(
+                                                R.string.home_estimate_basis_custom,
+                                                average,
+                                            )
+                                        } else {
+                                            pluralStringResource(
+                                                R.plurals.home_estimate_basis,
+                                                uiState.cyclesInAverage,
+                                                uiState.cyclesInAverage,
+                                                average,
+                                            )
+                                        },
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
                                 }
@@ -446,7 +464,7 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { showPhaseInfo = false },
             title = { Text(stringResource(phase.labelRes())) },
-            text = { Text(stringResource(phase.descriptionRes())) },
+            text = { PhaseDescriptionText(phase.descriptionRes()) },
             confirmButton = {
                 TextButton(
                     onClick = {

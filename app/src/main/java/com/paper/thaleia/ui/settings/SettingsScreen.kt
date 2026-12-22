@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,15 +47,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.data.openNotificationSettings
 import com.paper.thaleia.domain.ImportMode
+import com.paper.thaleia.domain.MAX_CUSTOM_CYCLE_LENGTH_DAYS
+import com.paper.thaleia.domain.MAX_CUSTOM_PERIOD_DURATION_DAYS
+import com.paper.thaleia.domain.MAX_CUSTOM_PHASE_DAYS
+import com.paper.thaleia.domain.MIN_CUSTOM_CYCLE_LENGTH_DAYS
+import com.paper.thaleia.domain.MIN_CUSTOM_PERIOD_DURATION_DAYS
+import com.paper.thaleia.domain.MIN_CUSTOM_PHASE_DAYS
 import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.UpdateAvailableDialog
 import com.paper.thaleia.ui.openUrl
@@ -81,6 +93,18 @@ fun SettingsRoute(
     }
     val exportFileName = remember { "thaleia-backup-${LocalDate.now()}.json" }
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    DisposableEffect(lifecycle, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refresh()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     val messageText = uiState.message?.let { message ->
         stringResource(
             when (message) {
@@ -123,6 +147,13 @@ fun SettingsRoute(
         onUpdateChecksEnabledChanged = viewModel::setUpdateChecksEnabled,
         onCheckForUpdates = viewModel::checkForUpdates,
         onDismissUpdateDialog = viewModel::dismissUpdateDialog,
+        onCycleLengthDaysChanged = viewModel::setCycleLengthDays,
+        onPeriodDurationDaysChanged = viewModel::setPeriodDurationDays,
+        onFollicularPhaseDaysChanged = viewModel::setFollicularPhaseDays,
+        onOvulatoryPhaseDaysChanged = viewModel::setOvulatoryPhaseDays,
+        onLutealPhaseDaysChanged = viewModel::setLutealPhaseDays,
+        onShowCycleDayNumbersChanged = viewModel::setShowCycleDayNumbers,
+        onOpenNotificationSettings = { openNotificationSettings(context) },
     )
 }
 
@@ -148,6 +179,13 @@ fun SettingsScreen(
       onUpdateChecksEnabledChanged: (Boolean) -> Unit,
       onCheckForUpdates: () -> Unit,
       onDismissUpdateDialog: () -> Unit,
+      onCycleLengthDaysChanged: (Int?) -> Unit,
+      onPeriodDurationDaysChanged: (Int?) -> Unit,
+      onFollicularPhaseDaysChanged: (Int?) -> Unit,
+      onOvulatoryPhaseDaysChanged: (Int?) -> Unit,
+      onLutealPhaseDaysChanged: (Int?) -> Unit,
+      onShowCycleDayNumbersChanged: (Boolean) -> Unit,
+      onOpenNotificationSettings: () -> Unit,
 ) {
     var skinMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -262,6 +300,69 @@ fun SettingsScreen(
                 }
             }
 
+            SectionHeader(title = stringResource(R.string.settings_cycle_duration_title))
+            Text(
+                text = stringResource(R.string.settings_cycle_duration_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_cycle_length_title),
+                value = uiState.cycleDurationSettings.cycleLengthDays,
+                range = MIN_CUSTOM_CYCLE_LENGTH_DAYS..MAX_CUSTOM_CYCLE_LENGTH_DAYS,
+                onSelected = onCycleLengthDaysChanged,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_period_duration_title),
+                value = uiState.cycleDurationSettings.periodDurationDays,
+                range = MIN_CUSTOM_PERIOD_DURATION_DAYS..MAX_CUSTOM_PERIOD_DURATION_DAYS,
+                onSelected = onPeriodDurationDaysChanged,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_follicular_phase_title),
+                value = uiState.cycleDurationSettings.follicularPhaseDays,
+                range = MIN_CUSTOM_PHASE_DAYS..MAX_CUSTOM_PHASE_DAYS,
+                onSelected = onFollicularPhaseDaysChanged,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_ovulatory_phase_title),
+                value = uiState.cycleDurationSettings.ovulatoryPhaseDays,
+                range = MIN_CUSTOM_PHASE_DAYS..MAX_CUSTOM_PHASE_DAYS,
+                onSelected = onOvulatoryPhaseDaysChanged,
+            )
+            DurationDropdown(
+                title = stringResource(R.string.settings_luteal_phase_title),
+                value = uiState.cycleDurationSettings.lutealPhaseDays,
+                range = MIN_CUSTOM_PHASE_DAYS..MAX_CUSTOM_PHASE_DAYS,
+                onSelected = onLutealPhaseDaysChanged,
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_show_cycle_day_numbers_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_show_cycle_day_numbers_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = uiState.showCycleDayNumbers,
+                    onCheckedChange = onShowCycleDayNumbersChanged,
+                )
+            }
+
             SectionHeader(title = stringResource(R.string.settings_data_title))
 
             Button(
@@ -306,12 +407,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            SectionHeader(title = stringResource(R.string.settings_updates_title))
-            Text(
-                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SectionHeader(title = stringResource(R.string.settings_authorizations_title))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -338,6 +434,38 @@ fun SettingsScreen(
                     onCheckedChange = onUpdateChecksEnabledChanged,
                 )
             }
+            Text(
+                text = stringResource(R.string.settings_notifications_authorization_title),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(
+                    if (uiState.notificationsAllowed) {
+                        R.string.settings_notifications_authorization_allowed
+                    } else {
+                        R.string.settings_notifications_authorization_blocked
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (uiState.notificationsAllowed) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+            )
+            OutlinedButton(
+                onClick = onOpenNotificationSettings,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.notifications_open_settings_action))
+            }
+
+            SectionHeader(title = stringResource(R.string.settings_updates_title))
+            Text(
+                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             OutlinedButton(
                 onClick = onCheckForUpdates,
                 enabled = !uiState.isCheckingForUpdates && uiState.updateChecksEnabled,
@@ -467,6 +595,62 @@ fun SettingsScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun DurationDropdown(
+    title: String,
+    value: Int?,
+    range: IntRange,
+    onSelected: (Int?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val guessLabel = stringResource(R.string.settings_duration_guess)
+    val valueLabel = value?.let {
+        pluralStringResource(R.plurals.settings_duration_days, it, it)
+    } ?: guessLabel
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Box {
+            OutlinedButton(onClick = { expanded = true }) {
+                Text(valueLabel)
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.heightIn(max = 260.dp),
+            ) {
+                DropdownMenuItem(
+                    text = { Text(guessLabel) },
+                    onClick = {
+                        expanded = false
+                        onSelected(null)
+                    },
+                )
+                range.forEach { days ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(pluralStringResource(R.plurals.settings_duration_days, days, days))
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelected(days)
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 

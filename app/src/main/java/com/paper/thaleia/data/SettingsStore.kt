@@ -2,6 +2,7 @@ package com.paper.thaleia.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.DailyReminder
 import com.paper.thaleia.domain.LEGACY_REMINDER_KEYS
 import com.paper.thaleia.domain.ReminderSettings
@@ -62,6 +63,40 @@ class SettingsStore(context: Context) {
 
     fun setLastUpdateCheckDay(day: Long) {
         preferences.edit().putLong(KEY_LAST_UPDATE_CHECK_DAY, day).apply()
+    }
+
+    fun loadCycleDurationSettings(): CycleDurationSettings = CycleDurationSettings(
+        cycleLengthDays = readOptionalInt(KEY_CYCLE_LENGTH_DAYS),
+        periodDurationDays = readOptionalInt(KEY_PERIOD_DURATION_DAYS),
+        follicularPhaseDays = readOptionalInt(KEY_FOLLICULAR_PHASE_DAYS),
+        ovulatoryPhaseDays = readOptionalInt(KEY_OVULATORY_PHASE_DAYS),
+        lutealPhaseDays = readOptionalInt(KEY_LUTEAL_PHASE_DAYS),
+    ).sanitized()
+
+    fun saveCycleDurationSettings(settings: CycleDurationSettings) {
+        val sanitized = settings.sanitized()
+        preferences.edit().apply {
+            putOptionalInt(KEY_CYCLE_LENGTH_DAYS, sanitized.cycleLengthDays)
+            putOptionalInt(KEY_PERIOD_DURATION_DAYS, sanitized.periodDurationDays)
+            putOptionalInt(KEY_FOLLICULAR_PHASE_DAYS, sanitized.follicularPhaseDays)
+            putOptionalInt(KEY_OVULATORY_PHASE_DAYS, sanitized.ovulatoryPhaseDays)
+            putOptionalInt(KEY_LUTEAL_PHASE_DAYS, sanitized.lutealPhaseDays)
+        }.apply()
+    }
+
+    fun loadShowCycleDayNumbers(): Boolean =
+        preferences.getBoolean(KEY_SHOW_CYCLE_DAY_NUMBERS, false)
+
+    fun saveShowCycleDayNumbers(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_SHOW_CYCLE_DAY_NUMBERS, enabled).apply()
+    }
+
+    private fun readOptionalInt(key: String): Int? =
+        preferences.getInt(key, NOT_SET).takeIf { it != NOT_SET }
+
+    private fun SharedPreferences.Editor.putOptionalInt(key: String, value: Int?): SharedPreferences.Editor {
+        if (value == null) remove(key) else putInt(key, value)
+        return this
     }
 
     fun loadReminderSettings(): ReminderSettings {
@@ -189,6 +224,13 @@ class SettingsStore(context: Context) {
         const val KEY_UPDATE_CHECKS_ENABLED = "update_checks_enabled"
         const val KEY_LAST_UPDATE_CHECK_DAY = "last_update_check_day"
         const val NOT_CHECKED = -1L
+        const val NOT_SET = -1
+        const val KEY_CYCLE_LENGTH_DAYS = "cycle_length_days"
+        const val KEY_PERIOD_DURATION_DAYS = "period_duration_days"
+        const val KEY_FOLLICULAR_PHASE_DAYS = "follicular_phase_days"
+        const val KEY_OVULATORY_PHASE_DAYS = "ovulatory_phase_days"
+        const val KEY_LUTEAL_PHASE_DAYS = "luteal_phase_days"
+        const val KEY_SHOW_CYCLE_DAY_NUMBERS = "show_cycle_day_numbers"
         const val REMINDER_VERSION = 2
         const val KEY_REMINDER_VERSION = "reminder_settings_version"
         const val KEY_DAILY_ENABLED = "reminder_daily_enabled_v2"

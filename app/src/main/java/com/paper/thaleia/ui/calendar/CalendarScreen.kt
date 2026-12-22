@@ -66,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.paper.thaleia.R
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.CALENDAR_EDGE_DELAY_MILLIS
@@ -74,6 +75,7 @@ import com.paper.thaleia.domain.CalendarDayDisplay
 import com.paper.thaleia.domain.CalendarDragEdge
 import com.paper.thaleia.domain.CalendarRangeSelection
 import com.paper.thaleia.domain.Cycle
+import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.Symptom
@@ -82,6 +84,7 @@ import com.paper.thaleia.domain.calendarDragEdge
 import com.paper.thaleia.domain.calendarGridWeeks
 import com.paper.thaleia.domain.dateAtCalendarOffset
 import com.paper.thaleia.domain.monthDayMarks
+import com.paper.thaleia.ui.PhaseDescriptionText
 import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.codeRes
 import com.paper.thaleia.ui.descriptionRes
@@ -440,6 +443,7 @@ private fun CalendarContent(
         uiState.estimatedNextStart,
         uiState.averagePeriodDurationDays,
         uiState.averageCycleLengthDays,
+        uiState.cycleDurationSettings,
         uiState.isPaused,
     ) {
         monthDayMarks(
@@ -449,6 +453,7 @@ private fun CalendarContent(
             month = uiState.month,
             averageCycleLengthDays = uiState.averageCycleLengthDays,
             paused = uiState.isPaused,
+            settings = uiState.cycleDurationSettings,
         )
     }
     val selectedIsPredicted = selectedDate != null && selectedDate in selectedMonthMarks.predictedDays
@@ -602,6 +607,8 @@ private fun CalendarContent(
                     estimatedNextStart = uiState.estimatedNextStart,
                     averagePeriodDurationDays = uiState.averagePeriodDurationDays,
                     averageCycleLengthDays = uiState.averageCycleLengthDays,
+                    cycleDurationSettings = uiState.cycleDurationSettings,
+                    showCycleDayNumbers = uiState.showCycleDayNumbers,
                     dayEntries = uiState.dayEntries,
                     onDaySelected = onDaySelected,
                     selectedDate = uiState.selectedDate,
@@ -645,19 +652,6 @@ private fun CalendarDetailsZone(
 ) {
     Column(modifier = modifier) {
         if (date == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Text(
-                    text = stringResource(R.string.calendar_phases_disclaimer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
             return@Column
         }
 
@@ -696,10 +690,7 @@ private fun CalendarDetailsZone(
                     ),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    text = stringResource(selectedPhase.descriptionRes()),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                PhaseDescriptionText(selectedPhase.descriptionRes())
             }
 
             flow?.let { flowLevel ->
@@ -796,6 +787,8 @@ private fun CalendarMonthGrid(
     estimatedNextStart: LocalDate?,
     averagePeriodDurationDays: Int?,
     averageCycleLengthDays: Int?,
+    cycleDurationSettings: CycleDurationSettings,
+    showCycleDayNumbers: Boolean,
     dayEntries: Map<LocalDate, DayEntry>,
     onDaySelected: (LocalDate) -> Unit,
     selectedDate: LocalDate?,
@@ -810,6 +803,7 @@ private fun CalendarMonthGrid(
         estimatedNextStart,
         averagePeriodDurationDays,
         averageCycleLengthDays,
+        cycleDurationSettings,
         isPaused,
     ) {
         monthDayMarks(
@@ -819,6 +813,7 @@ private fun CalendarMonthGrid(
             month = month,
             averageCycleLengthDays = averageCycleLengthDays,
             paused = isPaused,
+            settings = cycleDurationSettings,
         )
     }
 
@@ -835,6 +830,8 @@ private fun CalendarMonthGrid(
                                 isToday = date == today,
                                 isLogged = date in marks.loggedDays,
                                 isPredicted = date in marks.predictedDays,
+                                cycleDayNumber = marks.cycleDayNumbers[date],
+                                showCycleDayNumber = showCycleDayNumbers,
                                 isHighlighted = highlightRange != null && date in highlightRange,
                                 display = calendarDayDisplay(
                                     dayLog = dayEntries[date]?.toDayLog(),
@@ -865,6 +862,8 @@ private fun DayCell(
     isToday: Boolean,
     isLogged: Boolean,
     isPredicted: Boolean,
+    cycleDayNumber: Int?,
+    showCycleDayNumber: Boolean,
     isHighlighted: Boolean,
     display: CalendarDayDisplay,
     selectedDate: LocalDate?,
@@ -943,6 +942,11 @@ private fun DayCell(
     } else {
         null
     }
+    val cycleDayLabel = if (showCycleDayNumber && cycleDayNumber != null) {
+        stringResource(R.string.calendar_day_cycle_day, cycleDayNumber)
+    } else {
+        null
+    }
     val selectionLabel = when {
         inRange -> if (isRangeStart && isRangeEnd) {
             stringResource(R.string.calendar_day_single_day)
@@ -968,6 +972,7 @@ private fun DayCell(
         addAll(symptomLabels)
         hiddenSymptomsLabel?.let { add(it) }
         noteLabel?.let { add(it) }
+        cycleDayLabel?.let { add(it) }
         selectionLabel?.let { add(it) }
     }.joinToString(", ")
 
@@ -991,7 +996,28 @@ private fun DayCell(
             )
         }
 
-        if (isLogged) {
+        if (showCycleDayNumber && cycleDayNumber != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(2.dp)
+                    .size(15.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = cycleDayNumber.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 9.sp,
+                        lineHeight = 9.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+        } else if (isLogged) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)

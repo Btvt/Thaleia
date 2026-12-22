@@ -1,9 +1,18 @@
 package com.paper.thaleia.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.CyclePhase
 
@@ -61,6 +70,41 @@ fun CyclePhase.tipsRes(): Int = when (this) {
     CyclePhase.FOLLICULAR -> R.string.phase_follicular_tips
     CyclePhase.OVULATORY -> R.string.phase_ovulatory_tips
     CyclePhase.LUTEAL -> R.string.phase_luteal_tips
+}
+
+@Composable
+fun PhaseDescriptionText(
+    @StringRes descriptionRes: Int,
+    modifier: Modifier = Modifier,
+) {
+    val text = stringResource(descriptionRes)
+    val separatorIndex = text.indexOf('·')
+    if (separatorIndex <= 0) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = modifier,
+        )
+        return
+    }
+    val mainSection = text.substring(0, separatorIndex).trim()
+    val rest = text.substring(separatorIndex + 1).trim()
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = mainSection,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = rest,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }
 
 @Composable
