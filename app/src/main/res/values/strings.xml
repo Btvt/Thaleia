@@ -15,7 +15,7 @@
     <string name="home_open_statistics">Statistics</string>
     <string name="home_log_period">Log period</string>
     <string name="home_today_title">Today</string>
-    <string name="home_today_tell_me">✨ Tell me about your day</string>
+    <string name="home_today_tell_me">✨ Tell me about your day ✨</string>
     <string name="home_today_nothing_logged">Nothing logged yet.</string>
     <string name="home_today_not_period">Not a period day</string>
     <string name="home_today_note_summary">Note: %1$s</string>

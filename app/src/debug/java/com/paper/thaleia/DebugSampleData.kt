@@ -37,6 +37,10 @@ object DebugSampleData {
 
         fun inYear(date: LocalDate): Boolean = !date.isBefore(yearStart) && !date.isAfter(yearEnd)
 
+        fun addSymptom(date: LocalDate, symptom: Symptom) {
+            if (inYear(date)) entryFor(date).symptoms += symptom
+        }
+
         // Start a few days before January so the first cycle is already in progress.
         var cycleStart = yearStart.minusDays(random.nextInt(3, 12).toLong())
         while (!cycleStart.isAfter(yearEnd)) {
@@ -61,18 +65,29 @@ object DebugSampleData {
                     3 -> if (heavyBias == 2 && random.nextInt(100) < 40) FlowLevel.MEDIUM else FlowLevel.LIGHT
                     else -> FlowLevel.LIGHT
                 }
-                val crampsChance = when (dayOffset) {
+                val jitter = random.nextInt(-20, 21)
+                val crampsChance = (when (dayOffset) {
                     0 -> 85
                     1 -> 75
                     2 -> 45
                     3 -> 20
                     else -> 10
-                }
+                } + jitter).coerceIn(0, 100)
                 if (random.nextInt(100) < crampsChance) entry.symptoms += Symptom.CRAMPS
-                if (dayOffset <= 2 && random.nextInt(100) < 35) entry.symptoms += Symptom.BACK_PAIN
-                if (dayOffset <= 2 && random.nextInt(100) < 25) entry.symptoms += Symptom.HEADACHE
-                if (dayOffset <= 1 && random.nextInt(100) < 15) entry.symptoms += Symptom.NAUSEA
-                if (dayOffset <= 2 && random.nextInt(100) < 40) entry.symptoms += Symptom.FATIGUE
+                if (dayOffset <= 3 && random.nextInt(100) < 20 + random.nextInt(0, 30)) {
+                    entry.symptoms += Symptom.BACK_PAIN
+                }
+                if (dayOffset <= 3 && random.nextInt(100) < 15 + random.nextInt(0, 25)) {
+                    entry.symptoms += Symptom.HEADACHE
+                }
+                if (dayOffset <= 2 && random.nextInt(100) < 5 + random.nextInt(0, 25)) {
+                    entry.symptoms += Symptom.NAUSEA
+                }
+                if (dayOffset <= 3 && random.nextInt(100) < 20 + random.nextInt(0, 35)) {
+                    entry.symptoms += Symptom.FATIGUE
+                }
+                if (random.nextInt(100) < 10) entry.symptoms += Symptom.BLOATING
+                if (random.nextInt(100) < 12) entry.symptoms += Symptom.MOOD_CHANGES
             }
 
             // Premenstrual phase: bloating and mood changes in the last week.
@@ -105,6 +120,26 @@ object DebugSampleData {
                     if (random.nextInt(100) < 6) entryFor(date).symptoms += Symptom.HEADACHE
                     if (random.nextInt(100) < 5) entryFor(date).symptoms += Symptom.BACK_PAIN
                 }
+            }
+
+            // Scattered symptoms anywhere in the cycle, with a different bias for each cycle.
+            val scatteredSymptoms = listOf(
+                Symptom.HEADACHE,
+                Symptom.FATIGUE,
+                Symptom.BLOATING,
+                Symptom.MOOD_CHANGES,
+                Symptom.BACK_PAIN,
+                Symptom.NAUSEA,
+            )
+            val cycleBias = scatteredSymptoms.associateWith { random.nextInt(0, 10) }
+            for (dayOffset in 0 until cycleLength) {
+                val date = cycleStart.plusDays(dayOffset.toLong())
+                if (!inYear(date)) continue
+                scatteredSymptoms.forEach { symptom ->
+                    val chance = 2 + cycleBias.getValue(symptom) + random.nextInt(0, 8)
+                    if (random.nextInt(100) < chance) addSymptom(date, symptom)
+                }
+                if (random.nextInt(100) < 3) addSymptom(date, Symptom.CRAMPS)
             }
 
             cycleStart = cycleStart.plusDays(cycleLength.toLong())
