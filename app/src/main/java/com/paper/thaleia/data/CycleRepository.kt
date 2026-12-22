@@ -223,6 +223,7 @@ class CycleRepository(
         database.withTransaction {
             dayEntryDao.deleteAll()
         }
+        notifyCyclesChanged()
     }
 
     private suspend fun notifyCyclesChanged() {

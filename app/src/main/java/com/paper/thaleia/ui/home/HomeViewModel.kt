@@ -6,15 +6,18 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleProgression
 import com.paper.thaleia.domain.FertileWindowResult
+import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.HomeHighlightRanges
 import com.paper.thaleia.domain.LateCycleStatus
+import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
+import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.domain.currentCycleDay
-import com.paper.thaleia.domain.cyclePhaseDayRangeForDate
 import com.paper.thaleia.domain.cyclePhaseForDate
 import com.paper.thaleia.domain.cycleProgression
 import com.paper.thaleia.domain.effectiveCycleLength
@@ -41,7 +44,6 @@ data class HomeUiState(
     val usesCustomCycleLength: Boolean = false,
     val cycleDay: Int? = null,
     val currentPhase: CyclePhase? = null,
-    val currentPhaseDays: IntRange? = null,
     val lateCycleStatus: LateCycleStatus? = null,
     val hasError: Boolean = false,
     val fertileWindow: ClosedRange<LocalDate>? = null,
@@ -51,6 +53,18 @@ data class HomeUiState(
     val lastCycleEnd: LocalDate? = null,
     val highlights: HomeHighlightRanges = HomeHighlightRanges(),
     val progression: CycleProgression? = null,
+    val todayDate: LocalDate? = null,
+    val todayIsPeriodDay: Boolean = false,
+    val todayFlow: FlowLevel = FlowLevel.MEDIUM,
+    val todaySymptoms: Set<Symptom> = emptySet(),
+    val todayNote: String = "",
+    val todayDraftIsPeriodDay: Boolean = false,
+    val todayDraftFlow: FlowLevel = FlowLevel.MEDIUM,
+    val todayDraftSymptoms: Set<Symptom> = emptySet(),
+    val todayDraftNote: String = "",
+    val todayExpanded: Boolean = false,
+    val todaySaving: Boolean = false,
+    val todayError: Boolean = false,
 )
 
 fun homeUiState(
@@ -60,12 +74,17 @@ fun homeUiState(
     today: LocalDate,
     paused: Boolean = false,
     settings: CycleDurationSettings = CycleDurationSettings(),
+    todayEntry: DayEntry? = null,
 ): HomeUiState {
     val sanitized = settings.sanitized()
     val cycleLength = effectiveCycleLength(cycles, sanitized) ?: averageCycleLengthDays
     val periodDuration = effectivePeriodDuration(cycles, sanitized)
     val fertileWindowResult = fertileWindow(cycles, today, sanitized)
     val lastCycle = cycles.maxByOrNull { it.startDate }
+    val savedIsPeriodDay = todayEntry?.isPeriodDay == true
+    val savedFlow = todayEntry?.flowLevel?.takeUnless { it == FlowLevel.NONE } ?: FlowLevel.MEDIUM
+    val savedSymptoms = todayEntry?.symptoms.orEmpty()
+    val savedNote = todayEntry?.note.orEmpty()
     return HomeUiState(
         isLoading = false,
         hasCycles = cycles.isNotEmpty(),
@@ -76,13 +95,6 @@ fun homeUiState(
         usesCustomCycleLength = sanitized.hasCustomCycleLength,
         cycleDay = currentCycleDay(cycles, today),
         currentPhase = cyclePhaseForDate(
-            cycles = cycles,
-            averageCycleLengthDays = cycleLength,
-            averagePeriodDurationDays = periodDuration,
-            date = today,
-            settings = sanitized,
-        ),
-        currentPhaseDays = cyclePhaseDayRangeForDate(
             cycles = cycles,
             averageCycleLengthDays = cycleLength,
             averagePeriodDurationDays = periodDuration,
@@ -111,6 +123,15 @@ fun homeUiState(
             paused = paused,
             settings = sanitized,
         ),
+        todayDate = today,
+        todayIsPeriodDay = savedIsPeriodDay,
+        todayFlow = savedFlow,
+        todaySymptoms = savedSymptoms,
+        todayNote = savedNote,
+        todayDraftIsPeriodDay = savedIsPeriodDay,
+        todayDraftFlow = savedFlow,
+        todayDraftSymptoms = savedSymptoms,
+        todayDraftNote = savedNote,
     )
 }
 
@@ -122,25 +143,109 @@ class HomeViewModel(private val repository: CycleRepository) : ViewModel() {
         _uiState.update { it.copy(hasError = false) }
         viewModelScope.launch {
             try {
-                val cycles = repository.getCycles()
-                val settings = repository.getCycleDurationSettings()
-                val estimate = repository.getEstimatedNextStart()
-                val average = repository.getAverageCycleLength()
-                val paused = repository.isPauseTracking()
-                _uiState.value = homeUiState(
-                    cycles = cycles,
-                    estimateDate = estimate,
-                    averageCycleLengthDays = average,
-                    today = LocalDate.now(),
-                    paused = paused,
-                    settings = settings,
-                )
+                _uiState.value = loadHomeState(LocalDate.now())
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _uiState.value = HomeUiState(isLoading = false, hasError = true)
             }
         }
+    }
+
+    fun expandToday() {
+        val state = _uiState.value
+        if (state.todayDate == null) return
+        _uiState.update {
+            it.copy(
+                todayExpanded = true,
+                todayDraftIsPeriodDay = it.todayIsPeriodDay,
+                todayDraftFlow = it.todayFlow,
+                todayDraftSymptoms = it.todaySymptoms,
+                todayDraftNote = it.todayNote,
+                todayError = false,
+            )
+        }
+    }
+
+    fun onTodayPeriodDayChanged(isPeriodDay: Boolean) {
+        val state = _uiState.value
+        if (state.todaySaving || state.todayDate == null) return
+        _uiState.update { it.copy(todayDraftIsPeriodDay = isPeriodDay, todayError = false) }
+    }
+
+    fun onTodayFlowSelected(flow: FlowLevel) {
+        val state = _uiState.value
+        if (state.todaySaving || state.todayDate == null) return
+        if (flow == FlowLevel.NONE || !state.todayDraftIsPeriodDay) return
+        _uiState.update { it.copy(todayDraftFlow = flow, todayError = false) }
+    }
+
+    fun onTodaySymptomToggled(symptom: Symptom) {
+        val state = _uiState.value
+        if (state.todaySaving || state.todayDate == null) return
+        val symptoms = if (symptom in state.todayDraftSymptoms) {
+            state.todayDraftSymptoms - symptom
+        } else {
+            state.todayDraftSymptoms + symptom
+        }
+        _uiState.update { it.copy(todayDraftSymptoms = symptoms, todayError = false) }
+    }
+
+    fun onTodayNoteChanged(note: String) {
+        val state = _uiState.value
+        if (state.todaySaving || state.todayDate == null) return
+        _uiState.update {
+            it.copy(todayDraftNote = note.take(MAX_DAY_LOG_NOTE_LENGTH), todayError = false)
+        }
+    }
+
+    fun saveToday() {
+        val state = _uiState.value
+        if (state.todaySaving || state.todayDate == null || !state.todayExpanded) return
+        val isPeriodDay = state.todayDraftIsPeriodDay
+        val flow = state.todayDraftFlow
+        val symptoms = state.todayDraftSymptoms
+        val note = state.todayDraftNote
+        val today = state.todayDate
+        _uiState.update { it.copy(todaySaving = true, todayError = false) }
+        viewModelScope.launch {
+            try {
+                if (!isPeriodDay && symptoms.isEmpty() && note.isBlank()) {
+                    repository.deleteDayDetails(today)
+                } else {
+                    repository.saveDayDetails(
+                        date = today,
+                        isPeriodDay = isPeriodDay,
+                        flow = if (isPeriodDay) flow else null,
+                        symptoms = symptoms,
+                        note = note,
+                    )
+                }
+                _uiState.value = loadHomeState(today)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(todaySaving = false, todayError = true) }
+            }
+        }
+    }
+
+    private suspend fun loadHomeState(today: LocalDate): HomeUiState {
+        val cycles = repository.getCycles()
+        val settings = repository.getCycleDurationSettings()
+        val estimate = repository.getEstimatedNextStart()
+        val average = repository.getAverageCycleLength()
+        val paused = repository.isPauseTracking()
+        val entry = repository.getDayEntry(today)
+        return homeUiState(
+            cycles = cycles,
+            estimateDate = estimate,
+            averageCycleLengthDays = average,
+            today = today,
+            paused = paused,
+            settings = settings,
+            todayEntry = entry,
+        )
     }
 
     companion object {

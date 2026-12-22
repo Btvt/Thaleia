@@ -13,6 +13,11 @@
     <string name="home_open_settings">Settings</string>
     <string name="home_open_notifications">Notifications</string>
     <string name="home_log_period">Log period</string>
+    <string name="home_today_title">Today</string>
+    <string name="home_today_tell_me">✨ Tell me about your day</string>
+    <string name="home_today_nothing_logged">Nothing logged yet.</string>
+    <string name="home_today_not_period">Not a period day</string>
+    <string name="home_today_note_summary">Note: %1$s</string>
     <string name="home_cycle_day">Cycle day: %1$d</string>
     <string name="home_estimate_title">Next period estimate</string>
     <string name="home_estimate_unavailable">Log at least two periods to see an estimate.</string>
@@ -25,7 +30,6 @@
     <string name="home_phase_about">About this phase</string>
     <string name="home_phase_title">Current phase (estimated)</string>
     <string name="home_phase_days_single">Cycle day %1$d</string>
-    <string name="home_phase_days_range">Cycle days %1$d–%2$d</string>
     <string name="home_phase_neutral_message">Take care of yourself today.</string>
     <string name="home_phase_new_message">Show another message</string>
     <string name="home_fertile_window_title">Fertile window</string>
@@ -394,7 +398,7 @@
     <string name="notifications_open_settings_action">Open notification settings</string>
 
     <string name="update_consent_title">Allow update checks?</string>
-    <string name="update_consent_message">Thaleia can check GitHub once a day for a new release. This is the only time the app uses the internet. No cycle data is sent. You can change this later in Settings.</string>
+    <string name="update_consent_message">Thaleia can check GitHub once a day for a new release. This is the only time the app uses the internet. No personal data is sent. You can change this later in Settings.</string>
     <string name="update_consent_allow">Allow</string>
     <string name="update_consent_decline">No thanks</string>
 
@@ -423,6 +427,15 @@
 
     <string name="settings_reminders_pause_tracking_title">Pause tracking</string>
     <string name="settings_reminders_pause_tracking_help">When enabled, all reminders are disabled and no new periods will be tracked.</string>
+
+    <string name="widget_title">Today</string>
+    <string name="widget_description">Log today\'s period, flow, symptoms, and note.</string>
+    <string name="widget_period_on">✓ Period day</string>
+    <string name="widget_period_off">Period day</string>
+    <string name="widget_period_status_on">Period day: on</string>
+    <string name="widget_period_status_off">Period day: off</string>
+    <string name="widget_small_content_description">%1$s. %2$s</string>
+    <string name="widget_edit_details">More details</string>
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>

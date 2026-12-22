@@ -13,6 +13,11 @@
     <string name="home_open_settings">Paramètres</string>
     <string name="home_open_notifications">Notifications</string>
     <string name="home_log_period">Enregistrer une règle</string>
+    <string name="home_today_title">Aujourd\'hui</string>
+    <string name="home_today_tell_me">✨ Parlez-moi de votre journée</string>
+    <string name="home_today_nothing_logged">Rien n\'est encore enregistré.</string>
+    <string name="home_today_not_period">Pas un jour de règle</string>
+    <string name="home_today_note_summary">Note : %1$s</string>
     <string name="home_cycle_day">Jour du cycle : %1$d</string>
     <string name="home_estimate_title">Prochaine règle estimée</string>
     <string name="home_estimate_unavailable">Enregistrez au moins deux règles pour voir une estimation.</string>
@@ -25,7 +30,6 @@
     <string name="home_phase_about">À propos de cette phase</string>
     <string name="home_phase_title">Phase actuelle (estimée)</string>
     <string name="home_phase_days_single">Jour %1$d du cycle</string>
-    <string name="home_phase_days_range">Jours %1$d à %2$d du cycle</string>
     <string name="home_fertile_window_title">Fenêtre fertile</string>
     <string name="home_late_too_long">Plus de %1$d jours se sont écoulés depuis le dernier début enregistré.</string>
 
@@ -391,7 +395,7 @@
     <string name="notifications_open_settings_action">Ouvrir les paramètres de notification</string>
 
     <string name="update_consent_title">Autoriser la vérification des mises à jour ?</string>
-    <string name="update_consent_message">Thaleia peut vérifier sur GitHub une fois par jour si une nouvelle version existe. C\'est le seul moment où l\'application utilise Internet. Aucune donnée de cycle n\'est envoyée. Vous pouvez modifier ce choix dans les Paramètres.</string>
+    <string name="update_consent_message">Thaleia peut vérifier sur GitHub une fois par jour si une nouvelle version existe. C\'est le seul moment où l\'application utilise Internet. Aucune donnée personnelle n\'est envoyée. Vous pouvez modifier ce choix dans les Paramètres.</string>
     <string name="update_consent_allow">Autoriser</string>
     <string name="update_consent_decline">Non merci</string>
 
@@ -420,6 +424,15 @@
 
     <string name="settings_reminders_pause_tracking_title">Mettre le suivi en pause</string>
     <string name="settings_reminders_pause_tracking_help">Lorsque cette option est activée, tous les rappels sont désactivés et aucune nouvelle règle ne sera suivie.</string>
+
+    <string name="widget_title">Aujourd\'hui</string>
+    <string name="widget_description">Enregistrer la règle, le flux, les symptômes et la note d\'aujourd\'hui.</string>
+    <string name="widget_period_on">✓ Jour de règle</string>
+    <string name="widget_period_off">Jour de règle</string>
+    <string name="widget_period_status_on">Jour de règle : oui</string>
+    <string name="widget_period_status_off">Jour de règle : non</string>
+    <string name="widget_small_content_description">%1$s. %2$s</string>
+    <string name="widget_edit_details">Plus de détails</string>
 
     <string name="action_back">Retour</string>
     <string name="action_cancel">Annuler</string>

@@ -2,6 +2,7 @@ package com.paper.thaleia.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -64,7 +65,12 @@ private object Routes {
 private const val DAY_EDIT_OUTCOME_KEY = "day_edit_outcome"
 
 @Composable
-fun ThaleiaApp(repository: CycleRepository, settingsStore: SettingsStore) {
+fun ThaleiaApp(
+    repository: CycleRepository,
+    settingsStore: SettingsStore,
+    openTodayDetails: Boolean = false,
+    onTodayDetailsOpened: () -> Unit = {},
+) {
     val navController = rememberNavController()
 
     UpdatePrompts(settingsStore)
@@ -213,6 +219,13 @@ fun ThaleiaApp(repository: CycleRepository, settingsStore: SettingsStore) {
                     navController.popBackStack()
                 },
             )
+        }
+    }
+
+    LaunchedEffect(openTodayDetails, navController) {
+        if (openTodayDetails) {
+            navController.navigate(Routes.dayEdit(LocalDate.now()))
+            onTodayDetailsOpened()
         }
     }
 }

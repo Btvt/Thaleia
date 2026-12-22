@@ -1,7 +1,6 @@
 package com.paper.thaleia.domain
 
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 const val MIN_CUSTOM_CYCLE_LENGTH_DAYS = 15
 const val MAX_CUSTOM_CYCLE_LENGTH_DAYS = 60
@@ -175,26 +174,4 @@ fun cyclePhaseRanges(
         ovulatory = ovulatory,
         luteal = luteal,
     )
-}
-
-fun cyclePhaseDayRangeForDate(
-    cycles: List<Cycle>,
-    averageCycleLengthDays: Int?,
-    averagePeriodDurationDays: Int?,
-    date: LocalDate,
-    settings: CycleDurationSettings = CycleDurationSettings(),
-): IntRange? {
-    val sanitized = settings.sanitized()
-    val cycleLength = effectiveCycleLength(cycles, sanitized) ?: averageCycleLengthDays ?: return null
-    val periodLength = effectivePeriodDuration(cycles, sanitized) ?: averagePeriodDurationDays ?: return null
-    val latestStart = cycles
-        .map { it.startDate }
-        .filter { !it.isAfter(date) }
-        .maxOrNull()
-        ?: return null
-    val cycleDay = (ChronoUnit.DAYS.between(latestStart, date) + 1).toInt()
-    val phase = cyclePhaseForCycleDay(cycleDay, cycleLength, periodLength, sanitized) ?: return null
-    return cyclePhaseRanges(cycleLength, periodLength, sanitized)
-        .rangeFor(phase)
-        .takeIf { !it.isEmpty() }
 }

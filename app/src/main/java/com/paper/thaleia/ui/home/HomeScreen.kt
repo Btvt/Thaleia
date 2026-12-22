@@ -49,8 +49,10 @@ import com.paper.thaleia.R
 import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleProgression
+import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LateCycleStatus
 import com.paper.thaleia.domain.MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT
+import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.ui.PhaseDescriptionText
 import com.paper.thaleia.ui.nextCyclePhaseWarmMessage
 import com.paper.thaleia.ui.randomCyclePhaseWarmMessage
@@ -86,6 +88,12 @@ fun HomeRoute(
         onOpenHelp = onOpenHelp,
         onOpenNotifications = onOpenNotifications,
         onOpenCyclePhases = onOpenCyclePhases,
+        onExpandToday = viewModel::expandToday,
+        onTodayPeriodDayChanged = viewModel::onTodayPeriodDayChanged,
+        onTodayFlowSelected = viewModel::onTodayFlowSelected,
+        onTodaySymptomToggled = viewModel::onTodaySymptomToggled,
+        onTodayNoteChanged = viewModel::onTodayNoteChanged,
+        onSaveToday = viewModel::saveToday,
         onRetry = viewModel::refresh,
     )
 }
@@ -100,6 +108,12 @@ fun HomeScreen(
     onOpenHelp: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenCyclePhases: () -> Unit,
+    onExpandToday: () -> Unit,
+    onTodayPeriodDayChanged: (Boolean) -> Unit,
+    onTodayFlowSelected: (FlowLevel) -> Unit,
+    onTodaySymptomToggled: (Symptom) -> Unit,
+    onTodayNoteChanged: (String) -> Unit,
+    onSaveToday: () -> Unit,
     onRetry: () -> Unit,
 ) {
     var showPhaseInfo by rememberSaveable { mutableStateOf(false) }
@@ -142,6 +156,18 @@ fun HomeScreen(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (!uiState.isLoading && !uiState.hasError) {
+                TodayQuickUpdateCard(
+                    uiState = uiState,
+                    onExpand = onExpandToday,
+                    onPeriodDayChanged = onTodayPeriodDayChanged,
+                    onFlowSelected = onTodayFlowSelected,
+                    onSymptomToggled = onTodaySymptomToggled,
+                    onNoteChanged = onTodayNoteChanged,
+                    onSave = onSaveToday,
+                )
+            }
+
             when {
                 uiState.isLoading -> {
                     Column(
@@ -225,17 +251,9 @@ fun HomeScreen(
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
-                                        uiState.currentPhaseDays?.let { days ->
+                                        uiState.cycleDay?.let { cycleDay ->
                                             Text(
-                                                text = if (days.first == days.last) {
-                                                    stringResource(R.string.home_phase_days_single, days.first)
-                                                } else {
-                                                    stringResource(
-                                                        R.string.home_phase_days_range,
-                                                        days.first,
-                                                        days.last,
-                                                    )
-                                                },
+                                                text = stringResource(R.string.home_phase_days_single, cycleDay),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
