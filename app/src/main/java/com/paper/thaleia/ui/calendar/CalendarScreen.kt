@@ -7,6 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -100,6 +106,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.Month
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -430,6 +437,7 @@ private fun CalendarContent(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val monthLabel = uiState.month.formatMonthYear(locale)
+    val selectMonthLabel = stringResource(R.string.calendar_select_month)
     val weekdays = DayOfWeek.MONDAY.value.let { first ->
         (0..6).map { offset ->
             DayOfWeek.of(((first - 1 + offset) % 7) + 1).getDisplayName(TextStyle.SHORT, locale)
@@ -464,11 +472,20 @@ private fun CalendarContent(
         pageCount = { Int.MAX_VALUE },
     )
     var showLegend by rememberSaveable { mutableStateOf(false) }
+    var showMonthPicker by rememberSaveable { mutableStateOf(false) }
+    var pickerInteraction by remember { mutableStateOf(0) }
     var dragEdge by remember { mutableStateOf(CalendarDragEdge.NONE) }
     var dragPaged by remember { mutableStateOf(false) }
     val latestWeeks by rememberUpdatedState(
         remember(uiState.month) { calendarGridWeeks(uiState.month) },
     )
+
+    LaunchedEffect(showMonthPicker, pickerInteraction) {
+        if (showMonthPicker) {
+            delay(MONTH_PICKER_HIDE_MILLIS)
+            showMonthPicker = false
+        }
+    }
 
     LaunchedEffect(dragEdge) {
         val edge = dragEdge
@@ -515,6 +532,13 @@ private fun CalendarContent(
                     text = monthLabel,
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClickLabel = selectMonthLabel) {
+                            showMonthPicker = !showMonthPicker
+                            pickerInteraction++
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
                 IconButton(onClick = { showLegend = true }) {
                     Icon(
@@ -525,6 +549,76 @@ private fun CalendarContent(
             }
             TextButton(onClick = onNextMonth) {
                 Text(stringResource(R.string.calendar_next_month))
+            }
+        }
+
+        if (showMonthPicker) {
+            val years = remember { (PICKER_YEAR_RANGE.first..PICKER_YEAR_RANGE.last).toList() }
+            val currentMonthIndex = uiState.month.monthValue - 1
+            val currentYearIndex = (uiState.month.year - PICKER_YEAR_RANGE.first)
+                .coerceIn(0, years.lastIndex)
+            val monthListState = rememberLazyListState(
+                initialFirstVisibleItemIndex = (currentMonthIndex - 1).coerceAtLeast(0),
+            )
+            val yearListState = rememberLazyListState(
+                initialFirstVisibleItemIndex = (currentYearIndex - 1).coerceAtLeast(0),
+            )
+            LaunchedEffect(monthListState) {
+                snapshotFlow { monthListState.isScrollInProgress }.collect { scrolling ->
+                    if (scrolling) pickerInteraction++
+                }
+            }
+            LaunchedEffect(yearListState) {
+                snapshotFlow { yearListState.isScrollInProgress }.collect { scrolling ->
+                    if (scrolling) pickerInteraction++
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .height(168.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LazyColumn(
+                    state = monthListState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                ) {
+                    itemsIndexed(Month.entries) { _, month ->
+                        PickerItem(
+                            label = month.getDisplayName(TextStyle.FULL, locale),
+                            selected = month.value == uiState.month.monthValue,
+                            onClick = {
+                                pickerInteraction++
+                                showMonthPicker = false
+                                onMonthSelected(YearMonth.of(uiState.month.year, month.value))
+                            },
+                        )
+                    }
+                }
+                LazyColumn(
+                    state = yearListState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                ) {
+                    items(years) { year ->
+                        PickerItem(
+                            label = year.toString(),
+                            selected = year == uiState.month.year,
+                            onClick = {
+                                pickerInteraction++
+                                onMonthSelected(YearMonth.of(year, uiState.month.monthValue))
+                            },
+                        )
+                    }
+                }
             }
         }
 
@@ -1330,7 +1424,39 @@ private fun PhaseLegendRow(phase: CyclePhase) {
     }
 }
 
+@Composable
+private fun PickerItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val background = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        Color.Transparent
+    }
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        color = contentColor,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    )
+}
+
 private const val PAGER_CENTER_PAGE = Int.MAX_VALUE / 2
+private const val MONTH_PICKER_HIDE_MILLIS = 4_000L
+private val PICKER_YEAR_RANGE = 1900..2100
 private val PAGER_ANCHOR_MONTH: YearMonth = YearMonth.of(2000, 1)
 
 /**

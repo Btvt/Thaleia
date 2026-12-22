@@ -113,6 +113,7 @@ fun SettingsRoute(
                 SettingsMessage.DELETED -> R.string.settings_deleted
                 SettingsMessage.UPDATE_UP_TO_DATE -> R.string.settings_up_to_date
                 SettingsMessage.SAMPLE_LOADED -> R.string.settings_sample_loaded
+                SettingsMessage.ORIGINAL_RESTORED -> R.string.settings_original_restored
             },
         )
     }
@@ -156,6 +157,7 @@ fun SettingsRoute(
         onShowCycleDayNumbersChanged = viewModel::setShowCycleDayNumbers,
         onOpenNotificationSettings = { openNotificationSettings(context) },
         onLoadSampleData = viewModel::loadSampleData,
+        onRestoreOriginalData = viewModel::restoreOriginalData,
     )
 }
 
@@ -189,6 +191,7 @@ fun SettingsScreen(
       onShowCycleDayNumbersChanged: (Boolean) -> Unit,
       onOpenNotificationSettings: () -> Unit,
       onLoadSampleData: () -> Unit,
+      onRestoreOriginalData: () -> Unit,
 ) {
     var skinMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -413,15 +416,30 @@ fun SettingsScreen(
 
             if (BuildConfig.DEBUG) {
                 SectionHeader(title = stringResource(R.string.settings_debug_title))
+                val sampleActive = uiState.debugSampleActive
                 OutlinedButton(
-                    onClick = onLoadSampleData,
+                    onClick = if (sampleActive) onRestoreOriginalData else onLoadSampleData,
                     enabled = !uiState.isBusy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.settings_debug_sample_action))
+                    Text(
+                        stringResource(
+                            if (sampleActive) {
+                                R.string.settings_debug_restore_action
+                            } else {
+                                R.string.settings_debug_sample_action
+                            },
+                        ),
+                    )
                 }
                 Text(
-                    text = stringResource(R.string.settings_debug_sample_help),
+                    text = stringResource(
+                        if (sampleActive) {
+                            R.string.settings_debug_restore_help
+                        } else {
+                            R.string.settings_debug_sample_help
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -698,6 +716,7 @@ private fun SettingsError.titleRes(): Int = when (this) {
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_title
     SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_title
     SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_title
+    SettingsError.SAMPLE_RESTORE_FAILED -> R.string.settings_sample_restore_failed_title
 }
 
 @StringRes
@@ -710,4 +729,5 @@ private fun SettingsError.messageRes(): Int = when (this) {
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_message
     SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_message
     SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_message
+    SettingsError.SAMPLE_RESTORE_FAILED -> R.string.settings_sample_restore_failed_message
 }

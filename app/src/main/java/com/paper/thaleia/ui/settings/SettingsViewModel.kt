@@ -30,6 +30,7 @@ import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.decodeDataExport
 import com.paper.thaleia.domain.encodeDataExport
 import com.paper.thaleia.domain.isNewerVersion
+import com.paper.thaleia.domain.resolvedDayEntries
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.time.Instant
 
@@ -55,6 +57,7 @@ enum class SettingsError {
     DELETE_FAILED,
     UPDATE_CHECK_FAILED,
     SAMPLE_LOAD_FAILED,
+    SAMPLE_RESTORE_FAILED,
 }
 
 enum class SettingsMessage {
@@ -63,6 +66,7 @@ enum class SettingsMessage {
     DELETED,
     UPDATE_UP_TO_DATE,
     SAMPLE_LOADED,
+    ORIGINAL_RESTORED,
 }
 
 data class SettingsUiState(
@@ -81,6 +85,7 @@ data class SettingsUiState(
     val message: SettingsMessage? = null,
     val isCheckingForUpdates: Boolean = false,
     val availableUpdate: ReleaseInfo? = null,
+    val debugSampleActive: Boolean = false,
 )
 
 class SettingsViewModel(
@@ -91,6 +96,7 @@ class SettingsViewModel(
     private val languagePreference: LanguagePreference,
     private val updateChecker: UpdateChecker,
     private val notificationPermission: NotificationPermissionChecker,
+    private val debugBackupFile: File,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
@@ -101,6 +107,7 @@ class SettingsViewModel(
             showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
             updateChecksEnabled = settingsStore.loadUpdateChecksEnabled(),
             notificationsAllowed = notificationPermission.isAllowed(),
+            debugSampleActive = readDebugSampleActive(),
         ),
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -114,13 +121,15 @@ class SettingsViewModel(
         val showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers()
         val updateChecksEnabled = settingsStore.loadUpdateChecksEnabled()
         val notificationsAllowed = notificationPermission.isAllowed()
+        val debugSampleActive = readDebugSampleActive()
         _uiState.update { state ->
             if (
                 state.skin == skin &&
                 state.cycleDurationSettings == cycleDurationSettings &&
                 state.showCycleDayNumbers == showCycleDayNumbers &&
                 state.updateChecksEnabled == updateChecksEnabled &&
-                state.notificationsAllowed == notificationsAllowed
+                state.notificationsAllowed == notificationsAllowed &&
+                state.debugSampleActive == debugSampleActive
             ) {
                 state
             } else {
@@ -130,6 +139,7 @@ class SettingsViewModel(
                     showCycleDayNumbers = showCycleDayNumbers,
                     updateChecksEnabled = updateChecksEnabled,
                     notificationsAllowed = notificationsAllowed,
+                    debugSampleActive = debugSampleActive,
                 )
             }
         }
@@ -423,21 +433,82 @@ class SettingsViewModel(
         _uiState.update { it.copy(availableUpdate = null) }
     }
 
+    private fun readDebugSampleActive(): Boolean =
+        BuildConfig.DEBUG && debugBackupFile.exists()
+
     fun loadSampleData() {
         if (!BuildConfig.DEBUG || _uiState.value.isBusy) return
+        if (_uiState.value.debugSampleActive) return
+        _uiState.update { it.copy(isBusy = true, error = null, message = null) }
+        viewModelScope.launch {
+            var backupWritten = false
+            try {
+                val entries = debugSampleEntries() ?: error("Sample data is unavailable")
+                val originalEntries = repository.getDayEntries()
+                withContext(Dispatchers.IO) {
+                    val backup = encodeDataExport(
+                        ThaleiaExport(exportDate = now().toString(), dayEntries = originalEntries),
+                    )
+                    val tempFile = File(debugBackupFile.parentFile, "${debugBackupFile.name}.tmp")
+                    tempFile.writeText(backup, Charsets.UTF_8)
+                    if (!tempFile.renameTo(debugBackupFile)) {
+                        tempFile.delete()
+                        throw IOException("Could not save the original data backup")
+                    }
+                }
+                backupWritten = true
+                repository.replaceAllDayEntries(entries)
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        debugSampleActive = true,
+                        message = SettingsMessage.SAMPLE_LOADED,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (backupWritten) {
+                    withContext(Dispatchers.IO) { debugBackupFile.delete() }
+                }
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        debugSampleActive = readDebugSampleActive(),
+                        error = SettingsError.SAMPLE_LOAD_FAILED,
+                    )
+                }
+            }
+        }
+    }
+
+    fun restoreOriginalData() {
+        if (!BuildConfig.DEBUG || _uiState.value.isBusy) return
+        if (!_uiState.value.debugSampleActive) return
         _uiState.update { it.copy(isBusy = true, error = null, message = null) }
         viewModelScope.launch {
             try {
-                val entries = debugSampleEntries() ?: error("Sample data is unavailable")
+                val entries = withContext(Dispatchers.IO) {
+                    if (!debugBackupFile.exists()) throw IOException("No original data backup")
+                    val decoded = decodeDataExport(debugBackupFile.readText(Charsets.UTF_8))
+                    val export = (decoded as? ExportDecodeResult.Success)?.export
+                        ?: throw IOException("Invalid original data backup")
+                    export.resolvedDayEntries()
+                }
                 repository.replaceAllDayEntries(entries)
+                withContext(Dispatchers.IO) { debugBackupFile.delete() }
                 _uiState.update {
-                    it.copy(isBusy = false, message = SettingsMessage.SAMPLE_LOADED)
+                    it.copy(
+                        isBusy = false,
+                        debugSampleActive = false,
+                        message = SettingsMessage.ORIGINAL_RESTORED,
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 _uiState.update {
-                    it.copy(isBusy = false, error = SettingsError.SAMPLE_LOAD_FAILED)
+                    it.copy(isBusy = false, error = SettingsError.SAMPLE_RESTORE_FAILED)
                 }
             }
         }
@@ -473,6 +544,7 @@ class SettingsViewModel(
                         languagePreference = AppCompatLanguagePreference,
                         updateChecker = GitHubUpdateChecker(),
                         notificationPermission = AndroidNotificationPermissionChecker(appContext),
+                        debugBackupFile = File(appContext.filesDir, "debug_original_data.json"),
                     )
                 }
             }

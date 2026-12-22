@@ -213,6 +213,7 @@
 
     <string name="calendar_title">Calendar</string>
     <string name="calendar_legend_open">Show calendar legend</string>
+    <string name="calendar_select_month">Select a month and year</string>
     <string name="calendar_legend_title">Calendar legend</string>
     <string name="calendar_legend_days_title">Days</string>
     <string name="calendar_legend_flow_title">Flow</string>
@@ -374,11 +375,16 @@
     <string name="settings_imported">Backup imported.</string>
     <string name="settings_deleted">All data deleted.</string>
     <string name="settings_debug_title">Debug</string>
-    <string name="settings_debug_sample_action">Replace data with sample data (2026)</string>
-    <string name="settings_debug_sample_help">Debug builds only. Replaces all your periods, day logs, and notes with one year of sample data for 2026.</string>
-    <string name="settings_sample_loaded">Sample data loaded.</string>
+    <string name="settings_debug_sample_action">Use sample data (2026)</string>
+    <string name="settings_debug_sample_help">Debug builds only. Saves your current debug data, then replaces it with one year of sample data for 2026.</string>
+    <string name="settings_debug_restore_action">Restore original debug data</string>
+    <string name="settings_debug_restore_help">Sample data is active. Your original debug app data is saved. Restore it to discard the sample data and get your own data back.</string>
+    <string name="settings_sample_loaded">Sample data loaded. Your original data is saved.</string>
     <string name="settings_sample_load_failed_title">Could not load sample data</string>
-    <string name="settings_sample_load_failed_message">Could not load the sample data. Please try again.</string>
+    <string name="settings_sample_load_failed_message">Could not load the sample data. Your data was not changed. Please try again.</string>
+    <string name="settings_original_restored">Original debug data restored.</string>
+    <string name="settings_sample_restore_failed_title">Could not restore original data</string>
+    <string name="settings_sample_restore_failed_message">Could not restore your original debug data. The saved backup is still kept. Please try again.</string>
     <string name="update_available_title">Update available</string>
     <string name="update_available_message">Version %1$s is available. You have version %2$s.</string>
     <string name="update_action_update">Update</string>

@@ -210,6 +210,7 @@
 
     <string name="calendar_title">Calendrier</string>
     <string name="calendar_legend_open">Afficher la légende du calendrier</string>
+    <string name="calendar_select_month">Choisir un mois et une année</string>
     <string name="calendar_legend_title">Légende du calendrier</string>
     <string name="calendar_legend_days_title">Jours</string>
     <string name="calendar_legend_flow_title">Flux</string>
@@ -371,11 +372,16 @@
     <string name="settings_imported">Sauvegarde importée.</string>
     <string name="settings_deleted">Toutes les données ont été supprimées.</string>
     <string name="settings_debug_title">Débogage</string>
-    <string name="settings_debug_sample_action">Remplacer les données par des données d\'exemple (2026)</string>
-    <string name="settings_debug_sample_help">Versions de débogage uniquement. Remplace toutes vos règles, journaux et notes par un an de données d\'exemple pour 2026.</string>
-    <string name="settings_sample_loaded">Données d\'exemple chargées.</string>
+    <string name="settings_debug_sample_action">Utiliser les données d\'exemple (2026)</string>
+    <string name="settings_debug_sample_help">Versions de débogage uniquement. Enregistre vos données de débogage actuelles, puis les remplace par un an de données d\'exemple pour 2026.</string>
+    <string name="settings_debug_restore_action">Restaurer les données d\'origine de débogage</string>
+    <string name="settings_debug_restore_help">Les données d\'exemple sont actives. Vos données d\'origine de l\'application de débogage sont enregistrées. Restaurez-les pour supprimer les données d\'exemple et retrouver vos propres données.</string>
+    <string name="settings_sample_loaded">Données d\'exemple chargées. Vos données d\'origine sont enregistrées.</string>
     <string name="settings_sample_load_failed_title">Impossible de charger les données d\'exemple</string>
-    <string name="settings_sample_load_failed_message">Impossible de charger les données d\'exemple. Veuillez réessayer.</string>
+    <string name="settings_sample_load_failed_message">Impossible de charger les données d\'exemple. Vos données n\'ont pas été modifiées. Veuillez réessayer.</string>
+    <string name="settings_original_restored">Données d\'origine de débogage restaurées.</string>
+    <string name="settings_sample_restore_failed_title">Impossible de restaurer les données d\'origine</string>
+    <string name="settings_sample_restore_failed_message">Impossible de restaurer vos données d\'origine de débogage. La sauvegarde est conservée. Veuillez réessayer.</string>
     <string name="update_available_title">Mise à jour disponible</string>
     <string name="update_available_message">La version %1$s est disponible. Vous avez la version %2$s.</string>
     <string name="update_action_update">Mettre à jour</string>
