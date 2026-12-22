@@ -22,11 +22,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
-import com.paper.thaleia.ui.ThaleiaApp
+import com.paper.thaleia.ui.SectionHeader
 
 private const val OPEN_SOURCE_URL = "https://github.com/Btvt/Thaleia"
+
+private data class HelpItem(
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val bodyRes: Int,
+)
 
 @Composable
 fun HelpRoute(onBack: () -> Unit) {
@@ -57,18 +63,67 @@ fun HelpScreen(onBack: () -> Unit) {
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            HelpSection(R.string.help_log_title, R.string.help_log_body)
-            HelpSection(R.string.help_estimates_title, R.string.help_estimates_body)
-            HelpSection(R.string.help_fix_title, R.string.help_fix_body)
-            HelpSection(R.string.help_privacy_title, R.string.help_privacy_body)
-            HelpSection(R.string.help_export_title, R.string.help_export_body)
-            HelpSection(R.string.help_reminders_title, R.string.help_reminders_body)
-            HelpSection(R.string.help_language_title, R.string.help_language_body)
-            HelpSection(R.string.help_disclaimer_title, R.string.help_disclaimer_body)
-            HelpSection(R.string.help_cycle_phases_title, R.string.help_cycle_phases_body)
-            HelpSection(R.string.help_open_source_title, R.string.help_open_source_body)
+            HelpSection(
+                titleRes = R.string.help_section_log_title,
+                items = listOf(
+                    HelpItem(R.string.help_quick_update_title, R.string.help_quick_update_body),
+                    HelpItem(R.string.help_log_title, R.string.help_log_body),
+                    HelpItem(R.string.help_widget_title, R.string.help_widget_body),
+                    HelpItem(R.string.help_shortcuts_title, R.string.help_shortcuts_body),
+                ),
+            )
+            HelpSection(
+                titleRes = R.string.help_section_calendar_title,
+                items = listOf(
+                    HelpItem(R.string.help_calendar_title, R.string.help_calendar_body),
+                    HelpItem(R.string.help_estimates_title, R.string.help_estimates_body),
+                    HelpItem(R.string.help_phase_guide_title, R.string.help_phase_guide_body),
+                    HelpItem(R.string.help_durations_title, R.string.help_durations_body),
+                ),
+            )
+            HelpSection(
+                titleRes = R.string.help_section_statistics_title,
+                items = listOf(
+                    HelpItem(R.string.help_statistics_title, R.string.help_statistics_body),
+                ),
+            )
+            HelpSection(
+                titleRes = R.string.help_section_reminders_title,
+                items = listOf(
+                    HelpItem(R.string.help_reminders_title, R.string.help_reminders_body),
+                    HelpItem(
+                        R.string.help_reminders_options_title,
+                        R.string.help_reminders_options_body,
+                    ),
+                ),
+            )
+            HelpSection(
+                titleRes = R.string.help_section_data_title,
+                items = listOf(
+                    HelpItem(R.string.help_export_title, R.string.help_export_body),
+                    HelpItem(R.string.help_delete_title, R.string.help_delete_body),
+                    HelpItem(R.string.help_updates_title, R.string.help_updates_body),
+                ),
+            )
+            HelpSection(
+                titleRes = R.string.help_section_appearance_title,
+                items = listOf(
+                    HelpItem(R.string.help_skin_title, R.string.help_skin_body),
+                    HelpItem(R.string.help_language_title, R.string.help_language_body),
+                    HelpItem(
+                        R.string.help_cycle_day_numbers_title,
+                        R.string.help_cycle_day_numbers_body,
+                    ),
+                ),
+            )
+            HelpSection(
+                titleRes = R.string.help_section_about_title,
+                items = listOf(
+                    HelpItem(R.string.help_open_source_title, R.string.help_open_source_body),
+                ),
+            )
             TextButton(
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OPEN_SOURCE_URL)))
@@ -76,21 +131,35 @@ fun HelpScreen(onBack: () -> Unit) {
             ) {
                 Text(OPEN_SOURCE_URL)
             }
+            Text(
+                text = stringResource(R.string.help_disclaimer_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 @Composable
-private fun HelpSection(@StringRes titleRes: Int, @StringRes bodyRes: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = stringResource(titleRes),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            text = stringResource(bodyRes),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+private fun HelpSection(
+    @StringRes titleRes: Int,
+    items: List<HelpItem>,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(title = stringResource(titleRes))
+        items.forEach { item ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(item.titleRes),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = stringResource(item.bodyRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }

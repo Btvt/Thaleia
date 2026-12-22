@@ -296,8 +296,9 @@ fun StatisticsScreen(
                             val series = selectedSymptoms.map { symptom ->
                                 ChartSeries(
                                     values = months.map { month ->
-                                        val logged = (month.symptomCounts[symptom] ?: 0) > 0
-                                        if (logged) 1f else 0f
+                                        val count = month.symptomCounts[symptom] ?: 0
+                                        val daysInMonth = month.month.lengthOfMonth()
+                                        (count.toFloat() / daysInMonth).coerceIn(0f, 1f)
                                     },
                                     color = symptomColor(symptom, darkTheme),
                                 )
@@ -306,7 +307,11 @@ fun StatisticsScreen(
                                 months = months,
                                 series = series,
                                 maxValue = 1f,
-                                yLabels = emptyList(),
+                                yLabels = listOf(
+                                    AxisLabel(0f, "0%"),
+                                    AxisLabel(0.5f, "50%"),
+                                    AxisLabel(1f, "100%"),
+                                ),
                                 contentDescription = stringResource(
                                     R.string.statistics_symptom_chart_description,
                                 ),

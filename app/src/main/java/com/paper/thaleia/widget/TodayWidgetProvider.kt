@@ -34,7 +34,7 @@ import java.time.LocalDate
  *
  * Small: compact period toggle with today's day number.
  * Medium: date, period toggle, flow choices, and a link to edit details.
- * Large: adds symptom toggles and a note preview.
+ * Tall: adds symptom toggles.
  */
 class TodayWidgetProvider : AppWidgetProvider() {
 
@@ -204,6 +204,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
             return when {
+                minWidth >= 109 && minHeight >= TALL_MIN_HEIGHT_DP -> buildTall(context, today, entry)
                 minWidth >= 109 && minHeight >= 115 -> buildMedium(context, today, entry)
                 else -> buildSmall(context, today, entry)
             }
@@ -250,6 +251,47 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 openTodayDetailsPendingIntent(context, REQUEST_OPEN_EDIT),
             )
             return views
+        }
+
+        private fun buildTall(context: Context, today: LocalDate, entry: DayEntry?): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_today_tall)
+            bindHeader(views, context, today, entry)
+            bindFlow(views, context, entry)
+            bindSymptoms(views, context, entry)
+            views.setOnClickPendingIntent(
+                R.id.widget_date,
+                openTodayDetailsPendingIntent(context, REQUEST_OPEN_DATE),
+            )
+            views.setOnClickPendingIntent(
+                R.id.widget_edit_details,
+                openTodayDetailsPendingIntent(context, REQUEST_OPEN_EDIT),
+            )
+            return views
+        }
+
+        private fun bindSymptoms(views: RemoteViews, context: Context, entry: DayEntry?) {
+            val currentSymptoms = entry?.symptoms.orEmpty()
+            SYMPTOM_VIEWS.forEach { (symptom, viewId) ->
+                val selected = symptom in currentSymptoms
+                val label = context.getString(symptom.labelRes())
+                views.setTextViewText(viewId, if (selected) "✓ $label" else label)
+                views.setTextColor(
+                    viewId,
+                    context.getColor(
+                        if (selected) R.color.widget_accent else R.color.widget_text,
+                    ),
+                )
+                views.setOnClickPendingIntent(
+                    viewId,
+                    broadcastPendingIntent(
+                        context = context,
+                        requestCode = REQUEST_SYMPTOM_BASE + symptom.ordinal,
+                        action = ACTION_TOGGLE_SYMPTOM,
+                        extraKey = EXTRA_SYMPTOM,
+                        extraValue = symptom.key,
+                    ),
+                )
+            }
         }
 
         private fun bindHeader(
@@ -359,5 +401,16 @@ class TodayWidgetProvider : AppWidgetProvider() {
         private const val REQUEST_FLOW_HEAVY = 12
         private const val REQUEST_OPEN_DATE = 100
         private const val REQUEST_OPEN_EDIT = 101
+        private const val REQUEST_SYMPTOM_BASE = 20
+        private const val TALL_MIN_HEIGHT_DP = 240
+        private val SYMPTOM_VIEWS = listOf(
+            Symptom.CRAMPS to R.id.widget_symptom_cramps,
+            Symptom.HEADACHE to R.id.widget_symptom_headache,
+            Symptom.FATIGUE to R.id.widget_symptom_fatigue,
+            Symptom.MOOD_CHANGES to R.id.widget_symptom_mood_changes,
+            Symptom.BLOATING to R.id.widget_symptom_bloating,
+            Symptom.BACK_PAIN to R.id.widget_symptom_back_pain,
+            Symptom.NAUSEA to R.id.widget_symptom_nausea,
+        )
     }
 }

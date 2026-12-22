@@ -16,6 +16,21 @@ Thaleia is a local Android app to log periods, review them on a calendar, and
 see estimates for the next period and cycle phases. Estimates are not medical
 advice and not a method of contraception.
 
+## Features
+
+- **Log your cycle:** use the Home quick-update card ("Tell me about your day"), the calendar day view, the home-screen widget, or the app shortcuts to mark periods, flow, symptoms, and notes.
+- **Calendar:** browse months, jump to any month and year from the title, tap a day for details, drag across days to mark a period, drag to select, edit a day, and undo changes.
+- **Estimates and phases:** see the next period estimate, fertile window, cycle day, and current phase from your logged cycles. Open the phase guide for details.
+- **Custom cycle durations:** set cycle length, period duration, and phase lengths in Settings, or let the app estimate them.
+- **Statistics:** view flow and symptom frequency charts for the last 6 or 12 months, and compare selected symptoms.
+- **Reminders:** daily check-in and reminders around the next estimated period, with an option to show labels on the lock screen and to pause tracking.
+- **Data control:** export a JSON backup, import a backup with replace or merge, and delete all data. All data stays on the phone.
+- **Update checks:** GitHub release check, off by default, with a consent prompt on first launch.
+- **Skins:** three skins (Brutalist, Cassonada, Blackity Black), each with light and dark colors that follow the system theme.
+- **Language:** English and French, or follow the system language.
+- **Calendar options:** show cycle day numbers in calendar cells.
+- **Not medical advice:** estimates are not a medical device or a method of contraception.
+
 ## Privacy and network use
 
 - Your cycle data stays in private app storage on your phone. There is no
