@@ -9,8 +9,8 @@ import com.paper.thaleia.domain.CycleRecord
 import com.paper.thaleia.domain.DayEntryValues
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.ImportMode
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.Period
-import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.effectiveCycleLength
 import com.paper.thaleia.domain.effectivePeriodDuration
@@ -130,8 +130,9 @@ class CycleRepository(
         date: LocalDate,
         isPeriodDay: Boolean,
         flow: FlowLevel? = null,
-        symptoms: Set<Symptom> = emptySet(),
+        labels: Set<LogLabel> = emptySet(),
         note: String? = null,
+        weightKg: Float? = null,
     ): DayEntry? {
         val previousState = database.withTransaction {
             val previous = dayEntryDao.get(date)
@@ -140,8 +141,9 @@ class CycleRepository(
                     date = date,
                     isPeriodDay = isPeriodDay,
                     flow = flow,
-                    symptoms = symptoms,
+                    labels = labels,
                     note = note,
+                    weightKg = weightKg,
                 ).toEntity(),
             )
             previous
@@ -247,15 +249,17 @@ class CycleRepository(
         date = date,
         isPeriodDay = isPeriodDay,
         flowLevel = flowLevel,
-        symptoms = symptoms,
+        labels = labels,
         note = note,
+        weightKg = weightKg,
     )
 
     private fun DayEntryValues.toEntity(): DayEntry = DayEntry(
         date = date,
         isPeriodDay = isPeriodDay,
         flowLevel = flowLevel,
-        symptoms = symptoms,
+        labels = labels,
         note = note,
+        weightKg = weightKg,
     )
 }

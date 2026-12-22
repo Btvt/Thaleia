@@ -33,8 +33,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.ui.DayLogLabelEditor
+import com.paper.thaleia.ui.LogLabelChip
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
@@ -46,7 +48,8 @@ fun TodayQuickUpdateCard(
     onExpand: () -> Unit,
     onPeriodDayChanged: (Boolean) -> Unit,
     onFlowSelected: (FlowLevel) -> Unit,
-    onSymptomToggled: (Symptom) -> Unit,
+    onLabelToggled: (LogLabel) -> Unit,
+    onWeightChanged: (String) -> Unit,
     onNoteChanged: (String) -> Unit,
     onSave: () -> Unit,
 ) {
@@ -79,7 +82,8 @@ fun TodayQuickUpdateCard(
                     uiState = uiState,
                     onPeriodDayChanged = onPeriodDayChanged,
                     onFlowSelected = onFlowSelected,
-                    onSymptomToggled = onSymptomToggled,
+                    onLabelToggled = onLabelToggled,
+                    onWeightChanged = onWeightChanged,
                     onNoteChanged = onNoteChanged,
                     onSave = onSave,
                 )
@@ -101,9 +105,10 @@ fun TodayQuickUpdateCard(
 @Composable
 private fun TodaySummary(uiState: HomeUiState) {
     val hasPeriod = uiState.todayIsPeriodDay
-    val symptoms = uiState.todaySymptoms.sortedBy { it.ordinal }
+    val labels = uiState.todayLabels.sortedBy { it.ordinal }
+    val weight = uiState.todayWeightKg
     val note = uiState.todayNote
-    val hasAnything = hasPeriod || symptoms.isNotEmpty() || note.isNotBlank()
+    val hasAnything = hasPeriod || labels.isNotEmpty() || weight != null || note.isNotBlank()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!hasAnything) {
             Text(
@@ -112,7 +117,7 @@ private fun TodaySummary(uiState: HomeUiState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            if (hasPeriod || symptoms.isNotEmpty()) {
+            if (hasPeriod || labels.isNotEmpty()) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(
@@ -127,10 +132,10 @@ private fun TodaySummary(uiState: HomeUiState) {
                             description = stringResource(uiState.todayFlow.labelRes()),
                         )
                     }
-                    symptoms.forEach { symptom ->
+                    labels.forEach { label ->
                         SummaryPill(
-                            iconRes = symptom.iconRes(),
-                            description = stringResource(symptom.labelRes()),
+                            iconRes = label.iconRes(),
+                            description = stringResource(label.labelRes()),
                         )
                     }
                 }
@@ -140,6 +145,15 @@ private fun TodaySummary(uiState: HomeUiState) {
                     text = stringResource(R.string.home_today_not_period),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (weight != null) {
+                Text(
+                    text = stringResource(
+                        R.string.home_today_weight_summary,
+                        com.paper.thaleia.ui.formatWeightKgInput(weight),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
             if (note.isNotBlank()) {
@@ -176,7 +190,8 @@ private fun TodayEditor(
     uiState: HomeUiState,
     onPeriodDayChanged: (Boolean) -> Unit,
     onFlowSelected: (FlowLevel) -> Unit,
-    onSymptomToggled: (Symptom) -> Unit,
+    onLabelToggled: (LogLabel) -> Unit,
+    onWeightChanged: (String) -> Unit,
     onNoteChanged: (String) -> Unit,
     onSave: () -> Unit,
 ) {
@@ -212,42 +227,30 @@ private fun TodayEditor(
                 onClick = { onFlowSelected(flow) },
                 enabled = uiState.todayDraftIsPeriodDay && !uiState.todaySaving,
                 label = { Text(stringResource(flow.labelRes())) },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(flow.iconRes()),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(flow.iconRes()),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
                     )
-                },
-            )
         }
+        LogLabelChip(
+            label = LogLabel.BLOOD_CLOTS,
+            selected = LogLabel.BLOOD_CLOTS in uiState.todayDraftLabels,
+            enabled = uiState.todayDraftIsPeriodDay && !uiState.todaySaving,
+            onToggle = { onLabelToggled(LogLabel.BLOOD_CLOTS) },
+        )
     }
 
-    Text(
-        text = stringResource(R.string.day_log_symptoms_label),
-        style = MaterialTheme.typography.titleSmall,
+    DayLogLabelEditor(
+        selectedLabels = uiState.todayDraftLabels,
+        onLabelToggled = onLabelToggled,
+        weightText = uiState.todayDraftWeightText,
+        onWeightChanged = onWeightChanged,
+        enabled = !uiState.todaySaving,
     )
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Symptom.entries.forEach { symptom ->
-            FilterChip(
-                selected = symptom in uiState.todayDraftSymptoms,
-                onClick = { onSymptomToggled(symptom) },
-                enabled = !uiState.todaySaving,
-                label = { Text(stringResource(symptom.labelRes())) },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(symptom.iconRes()),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-            )
-        }
-    }
 
     OutlinedTextField(
         value = uiState.todayDraftNote,

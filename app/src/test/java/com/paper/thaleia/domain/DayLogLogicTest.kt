@@ -13,7 +13,7 @@ class DayLogLogicTest {
     fun `non-empty day log without existing log is inserted`() {
         val input = DayLogInput(
             date = date,
-            symptoms = setOf(Symptom.CRAMPS, Symptom.FATIGUE),
+            labels = setOf(LogLabel.CRAMPS, LogLabel.FATIGUE),
             flow = FlowLevel.MEDIUM,
             note = "  fake note  ",
         )
@@ -24,7 +24,7 @@ class DayLogLogicTest {
         assertEquals(
             DayLog(
                 date = date,
-                symptoms = setOf(Symptom.CRAMPS, Symptom.FATIGUE),
+                labels = setOf(LogLabel.CRAMPS, LogLabel.FATIGUE),
                 flow = FlowLevel.MEDIUM,
                 note = "fake note",
             ),
@@ -37,7 +37,7 @@ class DayLogLogicTest {
         val existing = DayLog(date = date, note = "old fake note")
         val input = DayLogInput(
             date = date,
-            symptoms = setOf(Symptom.HEADACHE),
+            labels = setOf(LogLabel.HEADACHE),
             flow = FlowLevel.LIGHT,
             note = "updated fake note",
         )
@@ -48,7 +48,7 @@ class DayLogLogicTest {
         assertEquals(
             DayLog(
                 date = date,
-                symptoms = setOf(Symptom.HEADACHE),
+                labels = setOf(LogLabel.HEADACHE),
                 flow = FlowLevel.LIGHT,
                 note = "updated fake note",
             ),
@@ -68,7 +68,7 @@ class DayLogLogicTest {
     fun `clearing an existing day log deletes it`() {
         val existing = DayLog(
             date = date,
-            symptoms = setOf(Symptom.NAUSEA),
+            labels = setOf(LogLabel.NAUSEA),
             flow = FlowLevel.HEAVY,
             note = "fake note",
         )
@@ -85,7 +85,7 @@ class DayLogLogicTest {
     @Test
     fun `symptoms flow or note alone keep a day log`() {
         val symptomOnly = dayLogWrite(
-            DayLogInput(date = date, symptoms = setOf(Symptom.BLOATING)),
+            DayLogInput(date = date, labels = setOf(LogLabel.BLOATING)),
             existingLog = null,
         )
         val flowOnly = dayLogWrite(
@@ -113,23 +113,52 @@ class DayLogLogicTest {
     }
 
     @Test
-    fun `symptom enum keys map both ways`() {
+    fun `legacy symptom keys stay valid label keys`() {
         val expected = mapOf(
-            Symptom.CRAMPS to "cramps",
-            Symptom.HEADACHE to "headache",
-            Symptom.FATIGUE to "fatigue",
-            Symptom.MOOD_CHANGES to "mood_changes",
-            Symptom.BLOATING to "bloating",
-            Symptom.BACK_PAIN to "back_pain",
-            Symptom.NAUSEA to "nausea",
+            LogLabel.CRAMPS to "cramps",
+            LogLabel.HEADACHE to "headache",
+            LogLabel.FATIGUE to "fatigue",
+            LogLabel.MOOD_CHANGES to "mood_changes",
+            LogLabel.BLOATING to "bloating",
+            LogLabel.BACK_PAIN to "back_pain",
+            LogLabel.NAUSEA to "nausea",
         )
 
-        assertEquals(Symptom.entries.toSet(), expected.keys)
-        expected.forEach { (symptom, key) ->
-            assertEquals(key, symptom.key)
-            assertEquals(symptom, Symptom.fromKey(key))
+        expected.forEach { (label, key) ->
+            assertEquals(key, label.key)
+            assertEquals(label, LogLabel.fromKey(key))
         }
-        assertNull(Symptom.fromKey("unknown"))
+        assertEquals(LogLabel.entries.size, LogLabel.entries.map { it.key }.distinct().size)
+        assertNull(LogLabel.fromKey("unknown"))
+    }
+
+    @Test
+    fun `single select categories keep one label and all good clears symptoms`() {
+        val discharge = toggleLogLabel(setOf(LogLabel.DISCHARGE_CREAMY), LogLabel.DISCHARGE_WATERY)
+        assertEquals(setOf(LogLabel.DISCHARGE_WATERY), discharge)
+
+        val cleared = toggleLogLabel(discharge, LogLabel.DISCHARGE_WATERY)
+        assertEquals(emptySet<LogLabel>(), cleared)
+
+        val allGood = toggleLogLabel(setOf(LogLabel.CRAMPS, LogLabel.HEADACHE), LogLabel.ALL_GOOD)
+        assertEquals(setOf(LogLabel.ALL_GOOD), allGood)
+
+        val backToCramps = toggleLogLabel(allGood, LogLabel.CRAMPS)
+        assertEquals(setOf(LogLabel.CRAMPS), backToCramps)
+
+        val mood = toggleLogLabel(setOf(LogLabel.CALM), LogLabel.HAPPY)
+        assertEquals(setOf(LogLabel.CALM, LogLabel.HAPPY), mood)
+    }
+
+    @Test
+    fun `weight input is parsed with comma or dot and limited to one decimal`() {
+        assertEquals(62.5f, parseWeightKg("62,5"))
+        assertEquals(62.5f, parseWeightKg(" 62.5 "))
+        assertEquals(63.4f, parseWeightKg("63.44"))
+        assertNull(parseWeightKg(""))
+        assertNull(parseWeightKg("abc"))
+        assertNull(parseWeightKg("5"))
+        assertNull(parseWeightKg("900"))
     }
 
     @Test

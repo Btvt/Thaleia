@@ -3,11 +3,16 @@ package com.paper.thaleia.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.paper.thaleia.domain.CycleDurationSettings
+import com.paper.thaleia.domain.DEFAULT_LOG_CATEGORY_ORDER
 import com.paper.thaleia.domain.DailyReminder
+import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LEGACY_REMINDER_KEYS
 import com.paper.thaleia.domain.ReminderSettings
 import com.paper.thaleia.domain.UpcomingReminder
+import com.paper.thaleia.domain.encodeCategoryOrder
 import com.paper.thaleia.domain.migrateLegacyReminderSettings
+import com.paper.thaleia.domain.normalizeCategoryOrder
+import com.paper.thaleia.domain.parseCategoryOrder
 import com.paper.thaleia.domain.normalized
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,10 +31,16 @@ class SettingsStore(context: Context) {
     private val _skin = MutableStateFlow(readSkin())
     val skin: StateFlow<AppSkin> = _skin.asStateFlow()
 
+    private val _categoryOrder = MutableStateFlow(readCategoryOrder())
+    val categoryOrder: StateFlow<List<LogCategory>> = _categoryOrder.asStateFlow()
+
     private val preferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == KEY_SKIN) {
                 _skin.value = readSkin()
+            }
+            if (key == null || key == KEY_CATEGORY_ORDER) {
+                _categoryOrder.value = readCategoryOrder()
             }
         }
 
@@ -46,6 +57,17 @@ class SettingsStore(context: Context) {
 
     private fun readSkin(): AppSkin =
         AppSkin.fromKey(preferences.getString(KEY_SKIN, null))
+
+    fun loadCategoryOrder(): List<LogCategory> = readCategoryOrder()
+
+    fun saveCategoryOrder(order: List<LogCategory>) {
+        val normalized = normalizeCategoryOrder(order)
+        preferences.edit().putString(KEY_CATEGORY_ORDER, encodeCategoryOrder(normalized)).apply()
+        _categoryOrder.value = normalized
+    }
+
+    private fun readCategoryOrder(): List<LogCategory> =
+        parseCategoryOrder(preferences.getString(KEY_CATEGORY_ORDER, null))
 
     fun hasUpdateCheckConsent(): Boolean = preferences.contains(KEY_UPDATE_CHECKS_ENABLED)
 
@@ -138,6 +160,7 @@ class SettingsStore(context: Context) {
             }
         }
         _skin.value = AppSkin.WARM
+        _categoryOrder.value = DEFAULT_LOG_CATEGORY_ORDER
     }
 
     private fun readReminderSettings(): ReminderSettings {
@@ -221,6 +244,7 @@ class SettingsStore(context: Context) {
     private companion object {
         const val PREFERENCES_NAME = "thaleia_settings"
         const val KEY_SKIN = "app_skin"
+        const val KEY_CATEGORY_ORDER = "category_order"
         const val KEY_UPDATE_CHECKS_ENABLED = "update_checks_enabled"
         const val KEY_LAST_UPDATE_CHECK_DAY = "last_update_check_day"
         const val NOT_CHECKED = -1L

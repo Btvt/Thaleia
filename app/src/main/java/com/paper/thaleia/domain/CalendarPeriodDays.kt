@@ -78,10 +78,18 @@ fun monthDayMarks(
     }
 
     val starts = cycles.map { it.startDate }.distinct().sorted()
+    // Stop counting cycle days after the last estimated period finishes.
+    val lastRelevantDay = if (estimatedNextStart != null) {
+        val duration = (effectivePeriodDuration ?: 1).coerceAtLeast(1)
+        estimatedNextStart.plusDays((duration - 1).toLong())
+    } else {
+        null
+    }
     val cycleDayNumbers = buildMap {
         if (starts.isNotEmpty()) {
             for (day in 1..month.lengthOfMonth()) {
                 val date = month.atDay(day)
+                if (lastRelevantDay != null && date.isAfter(lastRelevantDay)) continue
                 val latestStart = starts.lastOrNull { !it.isAfter(date) } ?: continue
                 put(date, (ChronoUnit.DAYS.between(latestStart, date) + 1).toInt())
             }

@@ -65,8 +65,9 @@ fun convertLegacyToDayEntries(
             date = dayLog.date,
             isPeriodDay = existing?.isPeriodDay ?: false,
             flowLevel = logFlow ?: existing?.flowLevel,
-            symptoms = dayLog.symptoms,
+            labels = dayLog.labels,
             note = dayLog.note,
+            weightKg = dayLog.weightKg,
         )
     }
     return entries.values.toList()
@@ -94,8 +95,9 @@ private fun mergeDayEntries(
 
 private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
     val isPeriodDay = existing.isPeriodDay || incoming.isPeriodDay
-    val incomingHasDetails = incoming.symptoms.isNotEmpty() ||
+    val incomingHasDetails = incoming.labels.isNotEmpty() ||
         incoming.note != null ||
+        incoming.weightKg != null ||
         (incoming.flowLevel != null &&
             incoming.flowLevel != FlowLevel.NONE &&
             !(incoming.isPeriodDay && incoming.flowLevel == FlowLevel.MEDIUM))
@@ -105,16 +107,17 @@ private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
             flowLevel = existing.flowLevel ?: incoming.flowLevel,
         )
     }
-    val existingHasDetails = existing.symptoms.isNotEmpty() ||
+    val existingHasDetails = existing.labels.isNotEmpty() ||
         existing.note != null ||
+        existing.weightKg != null ||
         (existing.flowLevel != null &&
             existing.flowLevel != FlowLevel.NONE &&
             !(existing.isPeriodDay && existing.flowLevel == FlowLevel.MEDIUM))
     if (incoming.isPeriodDay && !existingHasDetails) {
         return incoming.copy(isPeriodDay = isPeriodDay)
     }
-    if (incoming.isPeriodDay && incoming.symptoms.isEmpty() &&
-        incoming.note == null &&
+    if (incoming.isPeriodDay && incoming.labels.isEmpty() &&
+        incoming.note == null && incoming.weightKg == null &&
         (incoming.flowLevel == null || incoming.flowLevel == FlowLevel.MEDIUM) &&
         existingHasDetails
     ) {

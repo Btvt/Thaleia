@@ -4,17 +4,72 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 enum class StatisticsRange(val months: Int) {
+    ONE_MONTH(1),
+    THREE_MONTHS(3),
     SIX_MONTHS(6),
     TWELVE_MONTHS(12),
 }
 
-data class MonthlyStatistics(
-    val month: YearMonth,
-    val periodDays: Int,
-    val averageFlow: Float?,
-    val symptomDays: Int,
-    val symptomCounts: Map<Symptom, Int>,
-)
+/** Daily statistics over the selected range, from the first day of the oldest month to today. */
+data class DailyStatistics(
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val dates: List<LocalDate>,
+    val entriesByDate: Map<LocalDate, DayEntryValues>,
+    val flowValues: List<Float?>,
+    val weightValues: List<Float?>,
+    val hasAnyData: Boolean,
+) {
+    fun labelValues(label: LogLabel): List<Float> =
+        dates.map { date -> if (label in entriesByDate[date]?.labels.orEmpty()) 1f else 0f }
+
+    fun periodValues(): List<Float> =
+        dates.map { date -> if (entriesByDate[date]?.isPeriodDay == true) 1f else 0f }
+
+    fun flowLevelValues(level: FlowLevel): List<Float> = dates.map { date ->
+        val entry = entriesByDate[date]
+        val flow = entry?.flowLevel?.takeUnless { it == FlowLevel.NONE }
+            ?: if (entry?.isPeriodDay == true) FlowLevel.MEDIUM else null
+        if (entry?.isPeriodDay == true && flow == level && level != FlowLevel.NONE) 1f else 0f
+    }
+
+    fun labelDayCount(label: LogLabel): Int =
+        labelValues(label).count { it > 0f }
+
+    fun categoryLoggedDays(category: LogCategory): Int = when (category) {
+        LogCategory.WEIGHT -> weightValues.count { it != null }
+        LogCategory.FLOW -> dates.count { date ->
+            val entry = entriesByDate[date]
+            entry?.isPeriodDay == true ||
+                entry?.flowLevel?.let { it != FlowLevel.NONE } == true ||
+                LogLabel.BLOOD_CLOTS in entry?.labels.orEmpty()
+        }
+        else -> dates.count { date ->
+            entriesByDate[date]?.labels.orEmpty().any { it.category == category }
+        }
+    }
+
+    fun matches(filter: StatisticsFilter): List<Boolean> = dates.map { date ->
+        val entry = entriesByDate[date]
+        when (filter) {
+            StatisticsFilter.PERIOD_DAY -> entry?.isPeriodDay == true
+            StatisticsFilter.WEIGHT_LOGGED -> entry?.weightKg != null
+            is StatisticsFilter.FLOW_LEVEL -> {
+                val flow = entry?.flowLevel?.takeUnless { it == FlowLevel.NONE }
+                    ?: if (entry?.isPeriodDay == true) FlowLevel.MEDIUM else null
+                entry?.isPeriodDay == true && flow == filter.level && filter.level != FlowLevel.NONE
+            }
+            is StatisticsFilter.LABEL -> filter.label in entry?.labels.orEmpty()
+        }
+    }
+}
+
+sealed interface StatisticsFilter {
+    data object PERIOD_DAY : StatisticsFilter
+    data object WEIGHT_LOGGED : StatisticsFilter
+    data class FLOW_LEVEL(val level: FlowLevel) : StatisticsFilter
+    data class LABEL(val label: LogLabel) : StatisticsFilter
+}
 
 private fun FlowLevel.weight(): Int = when (this) {
     FlowLevel.NONE -> 0
@@ -23,56 +78,42 @@ private fun FlowLevel.weight(): Int = when (this) {
     FlowLevel.HEAVY -> 3
 }
 
-fun monthlyStatistics(
+fun dailyStatistics(
     entries: List<DayEntryValues>,
     today: LocalDate,
     range: StatisticsRange,
-): List<MonthlyStatistics> {
-    val currentMonth = YearMonth.from(today)
-    val startMonth = currentMonth.minusMonths((range.months - 1).toLong())
-    val startDate = startMonth.atDay(1)
-    val endDate = currentMonth.atEndOfMonth()
-
-    val flowSums = mutableMapOf<YearMonth, Int>()
-    val flowCounts = mutableMapOf<YearMonth, Int>()
-    val periodDays = mutableMapOf<YearMonth, Int>()
-    val symptomDays = mutableMapOf<YearMonth, Int>()
-    val symptomCounts = mutableMapOf<YearMonth, MutableMap<Symptom, Int>>()
-
-    entries.forEach { entry ->
-        if (entry.date.isBefore(startDate) || entry.date.isAfter(endDate)) return@forEach
-        val month = YearMonth.from(entry.date)
-        if (entry.isPeriodDay) {
-            periodDays[month] = (periodDays[month] ?: 0) + 1
-            val flow = entry.flowLevel
-            if (flow != null && flow != FlowLevel.NONE) {
-                flowSums[month] = (flowSums[month] ?: 0) + flow.weight()
-                flowCounts[month] = (flowCounts[month] ?: 0) + 1
-            }
-        }
-        if (entry.symptoms.isNotEmpty()) {
-            symptomDays[month] = (symptomDays[month] ?: 0) + 1
-            val counts = symptomCounts.getOrPut(month) { mutableMapOf() }
-            entry.symptoms.forEach { symptom ->
-                counts[symptom] = (counts[symptom] ?: 0) + 1
-            }
-        }
+): DailyStatistics {
+    val endDate = today
+    val startDate = YearMonth.from(today).minusMonths((range.months - 1).toLong()).atDay(1)
+    val byDate = entries
+        .filter { !it.date.isBefore(startDate) && !it.date.isAfter(endDate) }
+        .associateBy { it.date }
+    val dates = mutableListOf<LocalDate>()
+    var date = startDate
+    while (!date.isAfter(endDate)) {
+        dates.add(date)
+        date = date.plusDays(1)
     }
-
-    return (0 until range.months).map { offset ->
-        val month = startMonth.plusMonths(offset.toLong())
-        val count = flowCounts[month] ?: 0
-        val averageFlow = if (count == 0) {
-            null
+    val flowValues = dates.map { day ->
+        val entry = byDate[day]
+        if (entry?.isPeriodDay == true) {
+            val flow = entry.flowLevel?.takeUnless { it == FlowLevel.NONE } ?: FlowLevel.MEDIUM
+            flow.weight().toFloat()
         } else {
-            (flowSums[month] ?: 0).toFloat() / count
+            null
         }
-        MonthlyStatistics(
-            month = month,
-            periodDays = periodDays[month] ?: 0,
-            averageFlow = averageFlow,
-            symptomDays = symptomDays[month] ?: 0,
-            symptomCounts = symptomCounts[month].orEmpty(),
-        )
     }
+    val weightValues = dates.map { day -> byDate[day]?.weightKg }
+    val hasData = byDate.values.any { entry ->
+        entry.isPeriodDay || entry.labels.isNotEmpty() || entry.weightKg != null
+    }
+    return DailyStatistics(
+        startDate = startDate,
+        endDate = endDate,
+        dates = dates,
+        entriesByDate = byDate,
+        flowValues = flowValues,
+        weightValues = weightValues,
+        hasAnyData = hasData,
+    )
 }

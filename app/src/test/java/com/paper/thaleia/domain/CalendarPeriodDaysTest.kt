@@ -271,6 +271,21 @@ class CalendarPeriodDaysTest {
     }
 
     @Test
+    fun `cycle day numbers stop after the last estimated period`() {
+        val april = YearMonth.of(2025, 4)
+        val marks = monthDayMarks(
+            cycles = listOf(Cycle(LocalDate.of(2025, 3, 10))),
+            estimatedNextStart = LocalDate.of(2025, 4, 7),
+            averagePeriodDurationDays = 5,
+            month = april,
+        )
+
+        assertTrue(marks.cycleDayNumbers.containsKey(LocalDate.of(2025, 4, 11)))
+        assertTrue(!marks.cycleDayNumbers.containsKey(LocalDate.of(2025, 4, 12)))
+        assertTrue(!marks.cycleDayNumbers.containsKey(LocalDate.of(2025, 4, 30)))
+    }
+
+    @Test
     fun `predicted days do not override logged period days`() {
         val cycles = listOf(
             Cycle(

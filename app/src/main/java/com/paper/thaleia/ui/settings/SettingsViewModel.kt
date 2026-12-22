@@ -23,13 +23,16 @@ import com.paper.thaleia.data.UpdateChecker
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.CycleDurationSettings
+import com.paper.thaleia.domain.DEFAULT_LOG_CATEGORY_ORDER
 import com.paper.thaleia.domain.ExportDecodeResult
+import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.ReleaseInfo
 import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.decodeDataExport
 import com.paper.thaleia.domain.encodeDataExport
 import com.paper.thaleia.domain.isNewerVersion
+import com.paper.thaleia.domain.normalizeCategoryOrder
 import com.paper.thaleia.domain.resolvedDayEntries
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +75,7 @@ enum class SettingsMessage {
 data class SettingsUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
     val skin: AppSkin = AppSkin.WARM,
+    val categoryOrder: List<LogCategory> = DEFAULT_LOG_CATEGORY_ORDER,
     val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
     val showCycleDayNumbers: Boolean = false,
     val updateChecksEnabled: Boolean = false,
@@ -103,6 +107,7 @@ class SettingsViewModel(
         SettingsUiState(
             language = languagePreference.current(),
             skin = settingsStore.loadSkin(),
+            categoryOrder = settingsStore.loadCategoryOrder(),
             cycleDurationSettings = settingsStore.loadCycleDurationSettings(),
             showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
             updateChecksEnabled = settingsStore.loadUpdateChecksEnabled(),
@@ -117,6 +122,7 @@ class SettingsViewModel(
     fun refresh() {
         refreshLanguage()
         val skin = settingsStore.loadSkin()
+        val categoryOrder = settingsStore.loadCategoryOrder()
         val cycleDurationSettings = settingsStore.loadCycleDurationSettings()
         val showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers()
         val updateChecksEnabled = settingsStore.loadUpdateChecksEnabled()
@@ -125,6 +131,7 @@ class SettingsViewModel(
         _uiState.update { state ->
             if (
                 state.skin == skin &&
+                state.categoryOrder == categoryOrder &&
                 state.cycleDurationSettings == cycleDurationSettings &&
                 state.showCycleDayNumbers == showCycleDayNumbers &&
                 state.updateChecksEnabled == updateChecksEnabled &&
@@ -135,6 +142,7 @@ class SettingsViewModel(
             } else {
                 state.copy(
                     skin = skin,
+                    categoryOrder = categoryOrder,
                     cycleDurationSettings = cycleDurationSettings,
                     showCycleDayNumbers = showCycleDayNumbers,
                     updateChecksEnabled = updateChecksEnabled,
@@ -162,6 +170,13 @@ class SettingsViewModel(
         if (_uiState.value.skin == skin) return
         _uiState.update { it.copy(skin = skin) }
         settingsStore.saveSkin(skin)
+    }
+
+    fun setCategoryOrder(order: List<LogCategory>) {
+        val normalized = normalizeCategoryOrder(order)
+        if (_uiState.value.categoryOrder == normalized) return
+        settingsStore.saveCategoryOrder(normalized)
+        _uiState.update { it.copy(categoryOrder = normalized) }
     }
 
     fun setCycleLengthDays(days: Int?) =
@@ -356,6 +371,7 @@ class SettingsViewModel(
                         isBusy = false,
                         language = AppLanguage.SYSTEM,
                         skin = AppSkin.WARM,
+                        categoryOrder = DEFAULT_LOG_CATEGORY_ORDER,
                         cycleDurationSettings = CycleDurationSettings(),
                         showCycleDayNumbers = false,
                         updateChecksEnabled = false,

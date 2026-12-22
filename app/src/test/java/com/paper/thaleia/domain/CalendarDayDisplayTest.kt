@@ -15,8 +15,8 @@ class CalendarDayDisplayTest {
         val display = calendarDayDisplay(null)
 
         assertEquals(FlowLevel.NONE, display.flow)
-        assertTrue(display.visibleSymptoms.isEmpty())
-        assertEquals(0, display.hiddenSymptomCount)
+        assertTrue(display.visibleLabels.isEmpty())
+        assertEquals(0, display.hiddenLabelCount)
         assertFalse(display.hasNote)
     }
 
@@ -27,8 +27,8 @@ class CalendarDayDisplayTest {
         )
 
         assertEquals(FlowLevel.HEAVY, display.flow)
-        assertTrue(display.visibleSymptoms.isEmpty())
-        assertEquals(0, display.hiddenSymptomCount)
+        assertTrue(display.visibleLabels.isEmpty())
+        assertEquals(0, display.hiddenLabelCount)
         assertFalse(display.hasNote)
     }
 
@@ -37,18 +37,31 @@ class CalendarDayDisplayTest {
         val display = calendarDayDisplay(
             DayLog(
                 date = date,
-                symptoms = setOf(
-                    Symptom.NAUSEA,
-                    Symptom.CRAMPS,
-                    Symptom.HEADACHE,
-                    Symptom.FATIGUE,
+                labels = setOf(
+                    LogLabel.NAUSEA,
+                    LogLabel.CRAMPS,
+                    LogLabel.HEADACHE,
+                    LogLabel.FATIGUE,
                 ),
             ),
         )
 
-        assertEquals(listOf(Symptom.CRAMPS, Symptom.HEADACHE), display.visibleSymptoms)
-        assertEquals(2, display.hiddenSymptomCount)
+        assertEquals(listOf(LogLabel.CRAMPS, LogLabel.HEADACHE), display.visibleLabels)
+        assertEquals(2, display.hiddenLabelCount)
         assertFalse(display.hasNote)
+    }
+
+    @Test
+    fun `one symptom is shown before other labels`() {
+        val display = calendarDayDisplay(
+            DayLog(
+                date = date,
+                labels = setOf(LogLabel.CALM, LogLabel.HAPPY, LogLabel.CRAMPS),
+            ),
+        )
+
+        assertEquals(listOf(LogLabel.CRAMPS, LogLabel.CALM), display.visibleLabels)
+        assertEquals(1, display.hiddenLabelCount)
     }
 
     @Test
@@ -58,8 +71,8 @@ class CalendarDayDisplayTest {
         )
 
         assertEquals(FlowLevel.NONE, display.flow)
-        assertTrue(display.visibleSymptoms.isEmpty())
-        assertEquals(0, display.hiddenSymptomCount)
+        assertTrue(display.visibleLabels.isEmpty())
+        assertEquals(0, display.hiddenLabelCount)
         assertTrue(display.hasNote)
     }
 
@@ -68,15 +81,15 @@ class CalendarDayDisplayTest {
         val display = calendarDayDisplay(
             DayLog(
                 date = date,
-                symptoms = setOf(Symptom.BLOATING, Symptom.CRAMPS, Symptom.NAUSEA),
+                labels = setOf(LogLabel.BLOATING, LogLabel.CRAMPS, LogLabel.NAUSEA),
                 flow = FlowLevel.MEDIUM,
                 note = "Fake note",
             ),
         )
 
         assertEquals(FlowLevel.MEDIUM, display.flow)
-        assertEquals(listOf(Symptom.CRAMPS, Symptom.BLOATING), display.visibleSymptoms)
-        assertEquals(1, display.hiddenSymptomCount)
+        assertEquals(listOf(LogLabel.CRAMPS, LogLabel.NAUSEA), display.visibleLabels)
+        assertEquals(1, display.hiddenLabelCount)
         assertTrue(display.hasNote)
     }
 

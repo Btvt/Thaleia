@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import com.paper.thaleia.data.ReminderRescheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.ThaleiaDatabase
+import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.ThaleiaApp
 import com.paper.thaleia.ui.theme.ThaleiaTheme
 import com.paper.thaleia.widget.TodayWidgetProvider
@@ -32,6 +34,8 @@ class MainActivity : AppCompatActivity() {
             val context = LocalContext.current.applicationContext
             val settingsStore = remember { SettingsStore(context) }
             val skin by settingsStore.skin.collectAsState()
+            val categoryOrder by settingsStore.categoryOrder.collectAsState()
+            CompositionLocalProvider(LocalCategoryOrder provides categoryOrder) {
             ThaleiaTheme(skin = skin) {
                 val reminderRescheduler = remember {
                     ReminderRescheduler(
@@ -65,6 +69,7 @@ class MainActivity : AppCompatActivity() {
                     openTodayDetails = openTodayDetails.value,
                     onTodayDetailsOpened = { openTodayDetails.value = false },
                 )
+            }
             }
         }
     }

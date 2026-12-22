@@ -3,7 +3,7 @@ package com.paper.thaleia.data
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.ImportMode
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.planDayEntryImport
 import org.junit.Assert.assertEquals
@@ -26,7 +26,7 @@ class CycleRepositoryTest {
             DayEntry(date(2, 1), isPeriodDay = true, flowLevel = FlowLevel.MEDIUM),
             DayEntry(
                 date = date(2, 2),
-                symptoms = setOf(Symptom.CRAMPS),
+                labels = setOf(LogLabel.CRAMPS),
                 note = "fake note",
             ),
         )
@@ -50,7 +50,7 @@ class CycleRepositoryTest {
         val incoming = listOf(
             DayEntry(
                 date = date(1, 2),
-                symptoms = setOf(Symptom.FATIGUE),
+                labels = setOf(LogLabel.FATIGUE),
                 flowLevel = FlowLevel.LIGHT,
             ),
         )
@@ -64,7 +64,7 @@ class CycleRepositoryTest {
                     date = date(1, 2),
                     isPeriodDay = true,
                     flowLevel = FlowLevel.LIGHT,
-                    symptoms = setOf(Symptom.FATIGUE),
+                    labels = setOf(LogLabel.FATIGUE),
                 ),
             ),
             plan.dayEntries,

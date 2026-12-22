@@ -1,5 +1,11 @@
 package com.paper.thaleia.ui.home
 
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -51,8 +58,8 @@ import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleProgression
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LateCycleStatus
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT
-import com.paper.thaleia.domain.Symptom
 import com.paper.thaleia.ui.PhaseDescriptionText
 import com.paper.thaleia.ui.nextCyclePhaseWarmMessage
 import com.paper.thaleia.ui.randomCyclePhaseWarmMessage
@@ -94,10 +101,18 @@ fun HomeRoute(
         onExpandToday = viewModel::expandToday,
         onTodayPeriodDayChanged = viewModel::onTodayPeriodDayChanged,
         onTodayFlowSelected = viewModel::onTodayFlowSelected,
-        onTodaySymptomToggled = viewModel::onTodaySymptomToggled,
+        onTodayLabelToggled = viewModel::onTodayLabelToggled,
+        onTodayWeightChanged = viewModel::onTodayWeightChanged,
         onTodayNoteChanged = viewModel::onTodayNoteChanged,
         onSaveToday = viewModel::saveToday,
         onRetry = viewModel::refresh,
+        onUseFoundBackup = viewModel::useFoundBackup,
+        onDismissFoundBackup = viewModel::dismissFoundBackup,
+        onDismissRestorePrompt = viewModel::dismissRestorePrompt,
+        onImportBackup = viewModel::importBackupFrom,
+        onKeepFoundBackup = viewModel::keepFoundBackup,
+        onDeleteFoundBackup = viewModel::deleteFoundBackup,
+        onDismissBackupError = viewModel::dismissBackupError,
     )
 }
 
@@ -115,12 +130,29 @@ fun HomeScreen(
     onExpandToday: () -> Unit,
     onTodayPeriodDayChanged: (Boolean) -> Unit,
     onTodayFlowSelected: (FlowLevel) -> Unit,
-    onTodaySymptomToggled: (Symptom) -> Unit,
+    onTodayLabelToggled: (LogLabel) -> Unit,
+    onTodayWeightChanged: (String) -> Unit,
     onTodayNoteChanged: (String) -> Unit,
     onSaveToday: () -> Unit,
     onRetry: () -> Unit,
+    onUseFoundBackup: () -> Unit = {},
+    onDismissFoundBackup: () -> Unit = {},
+    onDismissRestorePrompt: () -> Unit = {},
+    onImportBackup: (Uri) -> Unit = {},
+    onKeepFoundBackup: () -> Unit = {},
+    onDeleteFoundBackup: () -> Unit = {},
+    onDismissBackupError: () -> Unit = {},
 ) {
     var showPhaseInfo by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val backupDeleteLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { onDeleteFoundBackup() }
+    val backupPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) onImportBackup(uri)
+    }
     val showOnCalendarLabel = stringResource(R.string.home_cell_show_on_calendar)
     val locale = LocalConfiguration.current.locales[0]
 
@@ -167,13 +199,99 @@ fun HomeScreen(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            uiState.foundBackup?.let { backup ->
+                AlertDialog(
+                    onDismissRequest = onDismissFoundBackup,
+                    title = { Text(stringResource(R.string.backup_found_title)) },
+                    text = { Text(stringResource(R.string.backup_found_message, backup.name)) },
+                    confirmButton = {
+                        TextButton(onClick = onUseFoundBackup) {
+                            Text(stringResource(R.string.backup_found_use))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = onDismissFoundBackup) {
+                            Text(stringResource(R.string.backup_found_later))
+                        }
+                    },
+                )
+            }
+            if (uiState.showRestorePrompt) {
+                AlertDialog(
+                    onDismissRequest = onDismissRestorePrompt,
+                    title = { Text(stringResource(R.string.backup_restore_title)) },
+                    text = { Text(stringResource(R.string.backup_restore_message)) },
+                    confirmButton = {
+                        TextButton(onClick = { backupPickerLauncher.launch(arrayOf("*/*")) }) {
+                            Text(stringResource(R.string.backup_restore_choose))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = onDismissRestorePrompt) {
+                            Text(stringResource(R.string.backup_found_later))
+                        }
+                    },
+                )
+            }
+            uiState.backupKeepPrompt?.let { backup ->
+                AlertDialog(
+                    onDismissRequest = onKeepFoundBackup,
+                    title = { Text(stringResource(R.string.backup_keep_title)) },
+                    text = { Text(stringResource(R.string.backup_keep_message, backup.name)) },
+                    confirmButton = {
+                        TextButton(onClick = onKeepFoundBackup) {
+                            Text(stringResource(R.string.backup_keep))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                                    backup.uri.authority?.startsWith("media") == true
+                                ) {
+                                    try {
+                                        backupDeleteLauncher.launch(
+                                            IntentSenderRequest.Builder(
+                                                MediaStore.createDeleteRequest(
+                                                    context.contentResolver,
+                                                    listOf(backup.uri),
+                                                ).intentSender,
+                                            ).build(),
+                                        )
+                                    } catch (_: Exception) {
+                                        onDeleteFoundBackup()
+                                    }
+                                } else {
+                                    onDeleteFoundBackup()
+                                }
+                            },
+                        ) {
+                            Text(stringResource(R.string.backup_delete))
+                        }
+                    },
+                )
+            }
+            if (uiState.backupError) {
+                AlertDialog(
+                    onDismissRequest = onDismissBackupError,
+                    title = { Text(stringResource(R.string.backup_error_title)) },
+                    text = { Text(stringResource(R.string.backup_error_message)) },
+                    confirmButton = {
+                        TextButton(onClick = onDismissBackupError) {
+                            Text(stringResource(R.string.action_ok))
+                        }
+                    },
+                )
+            }
+
             if (!uiState.isLoading && !uiState.hasError) {
                 TodayQuickUpdateCard(
                     uiState = uiState,
                     onExpand = onExpandToday,
                     onPeriodDayChanged = onTodayPeriodDayChanged,
                     onFlowSelected = onTodayFlowSelected,
-                    onSymptomToggled = onTodaySymptomToggled,
+                    onLabelToggled = onTodayLabelToggled,
+                    onWeightChanged = onTodayWeightChanged,
                     onNoteChanged = onTodayNoteChanged,
                     onSave = onSaveToday,
                 )

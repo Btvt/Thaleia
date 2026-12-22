@@ -2,7 +2,7 @@ package com.paper.thaleia.data.local
 
 import androidx.room.TypeConverter
 import com.paper.thaleia.domain.FlowLevel
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.LogLabel
 import java.time.LocalDate
 
 class Converters {
@@ -13,12 +13,12 @@ class Converters {
     fun toEpochDay(date: LocalDate?): Long? = date?.toEpochDay()
 
     @TypeConverter
-    fun fromSymptomKeys(value: String?): Set<Symptom>? =
-        value?.split(SEPARATOR)?.mapNotNull(Symptom::fromKey)?.toSet()
+    fun fromLogLabelKeys(value: String?): Set<LogLabel>? =
+        value?.split(SEPARATOR)?.mapNotNull(LogLabel::fromKey)?.toSet()
 
     @TypeConverter
-    fun toSymptomKeys(symptoms: Set<Symptom>?): String? =
-        symptoms
+    fun toLogLabelKeys(labels: Set<LogLabel>?): String? =
+        labels
             ?.map { it.key }
             ?.distinct()
             ?.sorted()

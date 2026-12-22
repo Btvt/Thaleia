@@ -119,9 +119,16 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+// Labels and weight are new day details; old symptom keys stay valid label keys.
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `day_entries` ADD COLUMN `weightKg` REAL")
+    }
+}
+
 @Database(
     entities = [DayEntry::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -139,7 +146,7 @@ abstract class ThaleiaDatabase : RoomDatabase() {
                     ThaleiaDatabase::class.java,
                     "thaleia.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

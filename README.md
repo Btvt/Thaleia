@@ -18,13 +18,13 @@ advice and not a method of contraception.
 
 ## Features
 
-- **Log your cycle:** use the Home quick-update card ("Tell me about your day"), the calendar day view, the home-screen widget, or the app shortcuts to mark periods, flow, symptoms, and notes.
+- **Log your cycle:** use the Home quick-update card ("Tell me about your day"), the calendar day view, the home-screen widget, or the app shortcuts to mark periods, flow (with blood clots), mood, symptoms, vaginal discharge, digestion and stools, contraception, weight, and notes.
 - **Calendar:** browse months, jump to any month and year from the title, tap a day for details, drag across days to mark a period, drag to select, edit a day, and undo changes.
 - **Estimates and phases:** see the next period estimate, fertile window, cycle day, and current phase from your logged cycles. Open the phase guide for details.
 - **Custom cycle durations:** set cycle length, period duration, and phase lengths in Settings, or let the app estimate them.
-- **Statistics:** view flow and symptom frequency charts for the last 6 or 12 months, and compare selected symptoms.
+- **Statistics:** view daily charts for flow, mood, symptoms, vaginal discharge, digestion, contraception, and weight over the last 1, 3, 6, or 12 months. Switch to the zoomed-out calendar view to color days for one selected label.
 - **Reminders:** daily check-in and reminders around the next estimated period, with an option to show labels on the lock screen and to pause tracking.
-- **Data control:** export a JSON backup, import a backup with replace or merge, and delete all data. All data stays on the phone.
+- **Data control:** export a JSON backup, import a backup with replace or merge, and delete all data. All data stays on the phone. Uninstalling the app deletes all app data; updates keep it. If you save an export in Downloads, a fresh install finds the newest one and asks if you want to use it, then if you want to keep or delete it.
 - **Update checks:** GitHub release check, off by default, with a consent prompt on first launch.
 - **Skins:** three skins (Brutalist, Cassonada, Blackity Black), each with light and dark colors that follow the system theme.
 - **Language:** English and French, or follow the system language.
@@ -40,7 +40,7 @@ advice and not a method of contraception.
   this in a prompt on first launch. You can turn it off (or back on) in
   Settings > Updates. When it is off, the app makes no network requests.
 - Only the GitHub release check sends a request. It sends no cycle data.
-- Backups are disabled (`android:allowBackup="false"`).
+- Android backups are disabled (`android:allowBackup="false"`), so uninstalling the app removes all app data. Updates keep the data. To keep data across a reinstall, export it first.
 
 ## Install
 

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Thaleia</string>
 
-    <string name="home_title">What\'s new ?</string>
+    <string name="home_title">What\'s new?</string>
     <string name="home_loading">Loading…</string>
     <string name="home_error">Could not load your data. Please try again.</string>
     <string name="home_retry">Retry</string>
@@ -19,14 +19,15 @@
     <string name="home_today_nothing_logged">Nothing logged yet.</string>
     <string name="home_today_not_period">Not a period day</string>
     <string name="home_today_note_summary">Note: %1$s</string>
+    <string name="home_today_weight_summary">Weight: %1$s kg</string>
     <string name="home_cycle_day">Cycle day: %1$d</string>
     <string name="home_estimate_title">Next period estimate</string>
     <string name="home_estimate_unavailable">Log at least two periods to see an estimate.</string>
     <string name="home_last_cycle">Last cycle: %1$s - %2$s</string>
     <string name="home_last_cycle_start_only">Last cycle: %1$s</string>
     <string name="home_cell_show_on_calendar">Show on calendar</string>
-    <string name="home_progression_description">Cycle day %1$d of about %2$d, estimated phase: %3$s</string>
-    <string name="home_progression_description_no_phase">Cycle day %1$d of about %2$d</string>
+    <string name="home_progression_description">Cycle day %1$d of about %2$d days, estimated phase: %3$s</string>
+    <string name="home_progression_description_no_phase">Cycle day %1$d of about %2$d days</string>
     <string name="home_progression_end_label">%1$s (estimate)</string>
     <string name="home_phase_about">About this phase</string>
     <string name="home_phase_title">Current phase (estimated)</string>
@@ -196,20 +197,65 @@
     <string name="day_log_flow_light">Light</string>
     <string name="day_log_flow_medium">Medium</string>
     <string name="day_log_flow_heavy">Heavy</string>
-    <string name="day_log_note_label">Note (optional)</string>
+    <string name="day_log_note_label">Note</string>
     <string name="day_log_note_counter">%1$d / %2$d</string>
     <string name="day_log_saving">Saving…</string>
     <string name="day_log_error_database">Could not access the database. Please try again.</string>
     <string name="day_log_error_save">Could not save the log. Please try again.</string>
     <string name="day_log_error_delete">Could not delete the log. Please try again.</string>
 
-    <string name="symptom_cramps">Cramps</string>
-    <string name="symptom_headache">Headache</string>
-    <string name="symptom_fatigue">Fatigue</string>
-    <string name="symptom_mood_changes">Mood changes</string>
-    <string name="symptom_bloating">Bloating</string>
-    <string name="symptom_back_pain">Back pain</string>
-    <string name="symptom_nausea">Nausea</string>
+    <string name="log_category_flow">Flow</string>
+    <string name="log_category_mood">Mood</string>
+    <string name="log_category_symptoms">Symptoms</string>
+    <string name="log_category_discharge">Vaginal discharge</string>
+    <string name="log_category_digestion">Digestion and stools</string>
+    <string name="log_category_contraception">Contraception</string>
+    <string name="log_category_weight">Weight (kg)</string>
+    <string name="log_weight_unit">kg</string>
+
+    <string name="log_label_blood_clots">Blood clots</string>
+    <string name="log_label_calm">Calm</string>
+    <string name="log_label_happy">Happy</string>
+    <string name="log_label_energetic">Energetic</string>
+    <string name="log_label_cheerful">Cheerful</string>
+    <string name="log_label_mood_changes">Mood swings</string>
+    <string name="log_label_irritable">Irritable</string>
+    <string name="log_label_sad">Sad</string>
+    <string name="log_label_anxious">Anxious</string>
+    <string name="log_label_depressed">Depressed</string>
+    <string name="log_label_guilt">Guilt</string>
+    <string name="log_label_obsessive_thoughts">Obsessive thoughts</string>
+    <string name="log_label_low_energy">Low energy</string>
+    <string name="log_label_lethargic">Lethargic</string>
+    <string name="log_label_lost">Lost</string>
+    <string name="log_label_self_critical">Very self-critical</string>
+    <string name="log_label_all_good">All good</string>
+    <string name="log_label_cramps">Cramps</string>
+    <string name="log_label_breast_tenderness">Tender breasts</string>
+    <string name="log_label_headache">Headache</string>
+    <string name="log_label_acne">Acne</string>
+    <string name="log_label_back_pain">Back pain</string>
+    <string name="log_label_fatigue">Fatigue</string>
+    <string name="log_label_cravings">Cravings</string>
+    <string name="log_label_insomnia">Insomnia</string>
+    <string name="log_label_abdominal_pain">Abdominal pain</string>
+    <string name="log_label_vaginal_itching">Vaginal itching</string>
+    <string name="log_label_vaginal_dryness">Vaginal dryness</string>
+    <string name="log_label_discharge_none">No discharge</string>
+    <string name="log_label_discharge_creamy">Creamy</string>
+    <string name="log_label_discharge_watery">Watery</string>
+    <string name="log_label_discharge_sticky">Sticky</string>
+    <string name="log_label_discharge_egg_white">Egg white</string>
+    <string name="log_label_discharge_spotting">Spotting</string>
+    <string name="log_label_discharge_unusual">Unusual</string>
+    <string name="log_label_discharge_white_clumpy">White clumpy</string>
+    <string name="log_label_discharge_grey">Grey</string>
+    <string name="log_label_nausea">Nausea</string>
+    <string name="log_label_bloating">Bloating</string>
+    <string name="log_label_constipation">Constipation</string>
+    <string name="log_label_diarrhea">Diarrhea</string>
+    <string name="log_label_pill_on_time">On time</string>
+    <string name="log_label_pill_late">Yesterday\'s pill</string>
 
     <string name="calendar_title">Calendar</string>
     <string name="calendar_legend_open">Show calendar legend</string>
@@ -223,7 +269,7 @@
     <string name="calendar_legend_flow_none">No flow icon is shown when flow is none.</string>
     <string name="calendar_day_flow">Flow: %1$s</string>
     <string name="calendar_day_symptom">Symptom: %1$s</string>
-    <string name="calendar_day_more_symptoms_short">+%1$d</string>
+    <string name="calendar_day_more_symptoms_short">+</string>
     <string name="calendar_day_note">Note added</string>
 
     <plurals name="calendar_day_more_symptoms">
@@ -282,6 +328,10 @@
     <string name="settings_skin_default">Brutalist</string>
     <string name="settings_skin_warm">Cassonada</string>
     <string name="settings_skin_high_contrast">Blackity Black</string>
+    <string name="settings_category_order_title">Category order</string>
+    <string name="settings_category_order_help">Use the arrows to change the order of categories in day details, statistics, the calendar, and the widget.</string>
+    <string name="settings_category_move_up">Move up</string>
+    <string name="settings_category_move_down">Move down</string>
     <string name="settings_cycle_duration_title">Cycle duration</string>
     <string name="settings_cycle_duration_help">When you do not set a custom duration, Thaleia estimates it from your past logged cycles.</string>
     <string name="settings_cycle_length_title">Cycle length</string>
@@ -289,7 +339,7 @@
     <string name="settings_follicular_phase_title">Follicular phase</string>
     <string name="settings_ovulatory_phase_title">Ovulatory phase</string>
     <string name="settings_luteal_phase_title">Luteal phase</string>
-    <string name="settings_duration_guess">Let me guess !</string>
+    <string name="settings_duration_guess">Let me guess!</string>
     <plurals name="settings_duration_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
@@ -419,11 +469,11 @@
     <string name="help_title">Help</string>
     <string name="help_section_log_title">Log your cycle</string>
     <string name="help_quick_update_title">Quick update from Home</string>
-    <string name="help_quick_update_body">On Home, tap Tell me about your day. Turn on period day, choose flow if you want, add symptoms and a note, then tap Save.</string>
+    <string name="help_quick_update_body">On Home, tap Tell me about your day. Turn on period day, choose flow if you want, add labels and a note, then tap Save.</string>
     <string name="help_log_title">Log a period from the calendar</string>
-    <string name="help_log_body">Tap Log period on Home to open the calendar, or open the calendar and tap a day. Turn on period day, choose flow, add symptoms and a note, then tap Save.</string>
+    <string name="help_log_body">Tap Log period on Home to open the calendar, or open the calendar and tap a day. Turn on period day, choose flow, add labels and a note, then tap Save.</string>
     <string name="help_widget_title">Use the home-screen widget</string>
-    <string name="help_widget_body">Add the Thaleia widget to your home screen. Tap it to mark or unmark today as a period day, and tap a flow to set it. Resize it taller to show and tap symptoms too.</string>
+    <string name="help_widget_body">Add the Thaleia widget to your home screen. Tap it to mark or unmark today as a period day, and tap a flow to set it. Resize it taller to show and tap more labels.</string>
     <string name="help_shortcuts_title">Use app shortcuts</string>
     <string name="help_shortcuts_body">Touch and hold the Thaleia app icon to mark or unmark today as a period day.</string>
     <string name="help_section_calendar_title">Calendar and estimates</string>
@@ -437,7 +487,7 @@
     <string name="help_durations_body">In Settings, open Cycle duration to set your cycle length, period duration, or phase lengths. Leave a value on Let me guess to let Thaleia estimate it from your data.</string>
     <string name="help_section_statistics_title">Statistics</string>
     <string name="help_statistics_title">View statistics</string>
-    <string name="help_statistics_body">Tap the graph icon on Home. Choose Last 6 months or Last 12 months to see average flow and symptom frequency per month. Tap symptom names to show or hide them on the chart.</string>
+    <string name="help_statistics_body">Tap the graph icon on Home. Choose a duration, then open Graphs, Numbers, or Calendar. Graphs shows dots for selected labels. Numbers shows how many times each label is logged and the share of days. Calendar colors the days for one selected label or flow.</string>
     <string name="help_section_reminders_title">Reminders</string>
     <string name="help_reminders_title">Set reminders</string>
     <string name="help_reminders_body">Open Notifications from Home. Turn on the daily check-in, or add a reminder before, on, or after your estimated next period. Allow notifications when the app asks.</string>
@@ -445,7 +495,7 @@
     <string name="help_reminders_options_body">In Notifications, turn on Show reminder labels on lock screen to show labels. Notifications never contain dates, symptoms, or notes. Turn on Pause tracking to disable all reminders and stop tracking new periods.</string>
     <string name="help_section_data_title">Data and privacy</string>
     <string name="help_export_title">Export and import data</string>
-    <string name="help_export_body">In Settings, tap Export my data to save a JSON backup to a file you choose. The file is not encrypted. Tap Import data to restore a backup.</string>
+    <string name="help_export_body">In Settings, tap Export my data to save a JSON backup to a file you choose. Save it in Downloads. If you delete and reinstall Thaleia, the app looks for the newest backup in Downloads and asks if you want to use it. The file is not encrypted. Tap Import data to restore a backup from any file.</string>
     <string name="help_delete_title">Delete all data</string>
     <string name="help_delete_body">In Settings, tap Delete all my data and type DELETE to confirm. This removes periods, day logs, and settings from this phone. Exported files are not affected.</string>
     <string name="help_updates_title">Control update checks</string>
@@ -466,23 +516,74 @@
     <string name="settings_reminders_pause_tracking_help">When enabled, all reminders are disabled and no new periods will be tracked.</string>
 
     <string name="statistics_title">Statistics</string>
+    <string name="statistics_section_range">Duration</string>
+    <string name="statistics_section_view">View</string>
+    <string name="statistics_range_1_month">Last month</string>
+    <string name="statistics_range_3_months">Last 3 months</string>
     <string name="statistics_range_6_months">Last 6 months</string>
     <string name="statistics_range_12_months">Last 12 months</string>
-    <string name="statistics_flow_title">Flow</string>
-    <string name="statistics_flow_chart_description">Line chart of average flow per month</string>
-    <string name="statistics_symptoms_title">Symptoms</string>
-    <string name="statistics_symptom_chart_description">Chart of symptom frequency per month</string>
+    <string name="statistics_view_graphs">Graphs</string>
+    <string name="statistics_view_numbers">Numbers</string>
+    <string name="statistics_view_calendar">Calendar</string>
+    <plurals name="statistics_numbers_value">
+        <item quantity="one">%1$d day · %2$s%%</item>
+        <item quantity="other">%1$d days · %2$s%%</item>
+    </plurals>
+    <string name="statistics_numbers_weight_logged">Weight logged</string>
+
+    <plurals name="statistics_days_not_logged">
+        <item quantity="one">%1$d day not logged</item>
+        <item quantity="other">%1$d days not logged</item>
+    </plurals>
+    <string name="statistics_flow_chart_description">Line chart of daily flow over the selected period</string>
+    <string name="statistics_label_chart_description">Line chart of daily labels over the selected period</string>
+    <string name="statistics_weight_chart_description">Line chart of daily weight over the selected period</string>
+    <string name="statistics_select_labels">Select labels to show dots.</string>
+    <string name="statistics_select_filter">Select a label to color days.</string>
+    <string name="statistics_filter_period">Period day</string>
+    <string name="statistics_weight_empty">No weight logged in this period.</string>
     <string name="statistics_empty">No data logged in this period yet.</string>
     <string name="statistics_error">Could not load your data. Please try again.</string>
+    <string name="statistics_export_pdf">Export as PDF</string>
+    <string name="statistics_export_failed">Could not export the PDF. Please try again.</string>
+    <string name="statistics_save_pdf">Save PDF</string>
+    <string name="statistics_save_success">PDF saved.</string>
+    <string name="statistics_pdf_title">Thaleia statistics</string>
+    <string name="statistics_pdf_range">%1$s (%2$s – %3$s)</string>
+    <string name="statistics_pdf_view">View: %1$s</string>
+    <string name="statistics_pdf_filter">Selected: %1$s</string>
+    <plurals name="statistics_pdf_matched_days">
+        <item quantity="one">%1$d day matched</item>
+        <item quantity="other">%1$d days matched</item>
+    </plurals>
+    <string name="statistics_pdf_calendar_hint">Colored days match the selected label.</string>
+    <string name="statistics_pdf_footer">Created with Thaleia. Estimates are not medical advice.</string>
+    <string name="statistics_pdf_page">Page %1$d</string>
+
+    <string name="backup_restore_title">Restore exported data?</string>
+    <string name="backup_restore_message">If you exported your data before, choose the backup file to use it.</string>
+    <string name="backup_restore_choose">Choose file</string>
+    <string name="backup_found_title">Exported data found</string>
+    <string name="backup_found_message">We found an exported backup file (%1$s). Do you want to use this data?</string>
+    <string name="backup_found_use">Use data</string>
+    <string name="backup_found_later">Not now</string>
+    <string name="backup_keep_title">Keep the backup file?</string>
+    <string name="backup_keep_message">Your data is restored. Do you want to keep the exported file %1$s?</string>
+    <string name="backup_keep">Keep</string>
+    <string name="backup_delete">Delete</string>
+    <string name="backup_error_title">Could not use the backup</string>
+    <string name="backup_error_message">The backup file could not be read. Nothing was changed.</string>
 
     <string name="widget_title">Today</string>
-    <string name="widget_description">Log today\'s period, flow, symptoms, and note.</string>
+    <string name="widget_description">Log today\'s period, flow, labels, and note.</string>
     <string name="widget_period_on">✓ Period day</string>
     <string name="widget_period_off">Period day</string>
     <string name="widget_period_status_on">Period day: on</string>
     <string name="widget_period_status_off">Period day: off</string>
     <string name="widget_small_content_description">%1$s. %2$s</string>
     <string name="widget_edit_details">More details</string>
+    <string name="widget_category_page">%1$s · %2$d/%3$d ›</string>
+    <string name="widget_category_next_page">Show more labels: %1$s</string>
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>

@@ -52,6 +52,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -61,6 +63,7 @@ import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.data.openNotificationSettings
 import com.paper.thaleia.domain.ImportMode
+import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.MAX_CUSTOM_CYCLE_LENGTH_DAYS
 import com.paper.thaleia.domain.MAX_CUSTOM_PERIOD_DURATION_DAYS
 import com.paper.thaleia.domain.MAX_CUSTOM_PHASE_DAYS
@@ -69,6 +72,7 @@ import com.paper.thaleia.domain.MIN_CUSTOM_PERIOD_DURATION_DAYS
 import com.paper.thaleia.domain.MIN_CUSTOM_PHASE_DAYS
 import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.UpdateAvailableDialog
+import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.openUrl
 import com.paper.thaleia.ui.theme.LocalSkin
 import com.paper.thaleia.domain.updateDownloadUrl
@@ -135,6 +139,7 @@ fun SettingsRoute(
         onBack = onBack,
         onLanguageSelected = viewModel::setLanguage,
         onSkinSelected = viewModel::setSkin,
+        onCategoryOrderChanged = viewModel::setCategoryOrder,
         onOpenHelp = onOpenHelp,
         onExport = { exportLauncher.launch(exportFileName) },
         onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -169,6 +174,7 @@ fun SettingsScreen(
       onBack: () -> Unit,
       onLanguageSelected: (AppLanguage) -> Unit,
       onSkinSelected: (AppSkin) -> Unit,
+      onCategoryOrderChanged: (List<LogCategory>) -> Unit,
       onOpenHelp: () -> Unit,
       onExport: () -> Unit,
       onImport: () -> Unit,
@@ -303,6 +309,51 @@ fun SettingsScreen(
                                 onSkinSelected(skin)
                             },
                         )
+                    }
+                }
+            }
+
+            SectionHeader(title = stringResource(R.string.settings_category_order_title))
+            Text(
+                text = stringResource(R.string.settings_category_order_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val moveUpLabel = stringResource(R.string.settings_category_move_up)
+            val moveDownLabel = stringResource(R.string.settings_category_move_down)
+            uiState.categoryOrder.forEachIndexed { index, category ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(category.labelRes()),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = {
+                            onCategoryOrderChanged(
+                                moveCategory(uiState.categoryOrder, index, index - 1),
+                            )
+                        },
+                        enabled = index > 0,
+                        modifier = Modifier.semantics { contentDescription = moveUpLabel },
+                    ) {
+                        Text("↑", style = MaterialTheme.typography.titleLarge)
+                    }
+                    IconButton(
+                        onClick = {
+                            onCategoryOrderChanged(
+                                moveCategory(uiState.categoryOrder, index, index + 1),
+                            )
+                        },
+                        enabled = index < uiState.categoryOrder.lastIndex,
+                        modifier = Modifier.semantics { contentDescription = moveDownLabel },
+                    ) {
+                        Text("↓", style = MaterialTheme.typography.titleLarge)
                     }
                 }
             }
@@ -634,6 +685,15 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+private fun moveCategory(
+    order: List<LogCategory>,
+    from: Int,
+    to: Int,
+): List<LogCategory> {
+    if (from !in order.indices || to !in order.indices) return order
+    return order.toMutableList().apply { add(to, removeAt(from)) }
 }
 
 @Composable

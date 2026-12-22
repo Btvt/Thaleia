@@ -7,10 +7,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.local.DayEntry
+import com.paper.thaleia.domain.DailyStatistics
 import com.paper.thaleia.domain.DayEntryValues
-import com.paper.thaleia.domain.MonthlyStatistics
 import com.paper.thaleia.domain.StatisticsRange
-import com.paper.thaleia.domain.monthlyStatistics
+import com.paper.thaleia.domain.dailyStatistics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +23,7 @@ data class StatisticsUiState(
     val isLoading: Boolean = true,
     val hasError: Boolean = false,
     val range: StatisticsRange = StatisticsRange.SIX_MONTHS,
-    val months: List<MonthlyStatistics> = emptyList(),
+    val statistics: DailyStatistics? = null,
     val hasData: Boolean = false,
 )
 
@@ -58,20 +58,19 @@ class StatisticsViewModel(private val repository: CycleRepository) : ViewModel()
                 date = entry.date,
                 isPeriodDay = entry.isPeriodDay,
                 flowLevel = entry.flowLevel,
-                symptoms = entry.symptoms,
+                labels = entry.labels,
                 note = entry.note,
+                weightKg = entry.weightKg,
             )
         }
-        val months = monthlyStatistics(values, today, range)
+        val statistics = dailyStatistics(values, today, range)
         _uiState.update {
             it.copy(
                 isLoading = false,
                 hasError = false,
                 range = range,
-                months = months,
-                hasData = months.any { month ->
-                    month.periodDays > 0 || month.symptomDays > 0
-                },
+                statistics = statistics,
+                hasData = statistics.hasAnyData,
             )
         }
     }

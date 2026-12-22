@@ -83,7 +83,9 @@ fun ThaleiaApp(
         startDestination = Routes.HOME,
     ) {
         composable(Routes.HOME) {
-            val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(repository))
+            val viewModel: HomeViewModel = viewModel(
+                factory = HomeViewModel.factory(repository, LocalContext.current.applicationContext),
+            )
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             DisposableEffect(lifecycle, viewModel) {
                 val observer = LifecycleEventObserver { _, event ->
@@ -200,6 +202,8 @@ fun ThaleiaApp(
                 onEditDay = { date -> navController.navigate(Routes.dayEdit(date)) },
                 onOpenHelp = { navController.navigate(Routes.HELP) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
                 initialMonth = initialMonth,
                 initialHighlight = initialHighlight,
                 dayEditOutcome = dayEditOutcome,

@@ -1,11 +1,11 @@
 package com.paper.thaleia.domain
 
-const val MAX_VISIBLE_CALENDAR_SYMPTOMS = 2
+const val MAX_VISIBLE_CALENDAR_LABELS = 2
 
 data class CalendarDayDisplay(
     val flow: FlowLevel = FlowLevel.NONE,
-    val visibleSymptoms: List<Symptom> = emptyList(),
-    val hiddenSymptomCount: Int = 0,
+    val visibleLabels: List<LogLabel> = emptyList(),
+    val hiddenLabelCount: Int = 0,
     val hasNote: Boolean = false,
     val inFertileWindow: Boolean = false,
 )
@@ -18,12 +18,20 @@ fun calendarDayDisplay(
         return CalendarDayDisplay(inFertileWindow = inFertileWindow)
     }
 
-    val orderedSymptoms = Symptom.entries.filter { it in dayLog.symptoms }
-    val visibleSymptoms = orderedSymptoms.take(MAX_VISIBLE_CALENDAR_SYMPTOMS)
+    // Show one symptom first, then the other labels in their natural order.
+    val orderedLabels = LogLabel.entries.filter { it in dayLog.labels }
+    val firstSymptom = orderedLabels.firstOrNull { it.category == LogCategory.SYMPTOMS }
+    val prioritized = buildList {
+        if (firstSymptom != null) add(firstSymptom)
+        orderedLabels.forEach { label ->
+            if (label != firstSymptom) add(label)
+        }
+    }
+    val visibleLabels = prioritized.take(MAX_VISIBLE_CALENDAR_LABELS)
     return CalendarDayDisplay(
         flow = dayLog.flow,
-        visibleSymptoms = visibleSymptoms,
-        hiddenSymptomCount = orderedSymptoms.size - visibleSymptoms.size,
+        visibleLabels = visibleLabels,
+        hiddenLabelCount = prioritized.size - visibleLabels.size,
         hasNote = !dayLog.note.isNullOrBlank(),
         inFertileWindow = inFertileWindow,
     )

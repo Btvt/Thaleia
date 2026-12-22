@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.paper.thaleia.domain.FlowLevel
-import com.paper.thaleia.domain.Symptom
+import com.paper.thaleia.domain.LogLabel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,45 +66,45 @@ class DayEntryMigrationTest {
                 val multiDayFirst = database.dayEntryDao().get(LocalDate.of(2025, 1, 1))!!
                 assertTrue(multiDayFirst.isPeriodDay)
                 assertEquals(FlowLevel.MEDIUM, multiDayFirst.flowLevel)
-                assertEquals(emptySet<Symptom>(), multiDayFirst.symptoms)
+                assertEquals(emptySet<LogLabel>(), multiDayFirst.labels)
                 assertNull(multiDayFirst.note)
 
                 // Day log inside a period keeps its flow, symptoms and note.
                 val logInsidePeriod = database.dayEntryDao().get(LocalDate.of(2025, 1, 2))!!
                 assertTrue(logInsidePeriod.isPeriodDay)
                 assertEquals(FlowLevel.HEAVY, logInsidePeriod.flowLevel)
-                assertEquals(setOf(Symptom.CRAMPS, Symptom.MOOD_CHANGES), logInsidePeriod.symptoms)
+                assertEquals(setOf(LogLabel.CRAMPS, LogLabel.MOOD_CHANGES), logInsidePeriod.labels)
                 assertEquals("inside period", logInsidePeriod.note)
 
                 // A day log without a flow must not erase the period's medium flow.
                 val periodLogWithoutFlow = database.dayEntryDao().get(LocalDate.of(2025, 1, 3))!!
                 assertTrue(periodLogWithoutFlow.isPeriodDay)
                 assertEquals(FlowLevel.MEDIUM, periodLogWithoutFlow.flowLevel)
-                assertEquals(emptySet<Symptom>(), periodLogWithoutFlow.symptoms)
+                assertEquals(emptySet<LogLabel>(), periodLogWithoutFlow.labels)
                 assertEquals("period log without flow", periodLogWithoutFlow.note)
 
                 val singleDayPeriod = database.dayEntryDao().get(LocalDate.of(2025, 1, 10))!!
                 assertTrue(singleDayPeriod.isPeriodDay)
                 assertEquals(FlowLevel.MEDIUM, singleDayPeriod.flowLevel)
-                assertEquals(emptySet<Symptom>(), singleDayPeriod.symptoms)
+                assertEquals(emptySet<LogLabel>(), singleDayPeriod.labels)
                 assertNull(singleDayPeriod.note)
 
                 val openPeriod = database.dayEntryDao().get(LocalDate.of(2025, 1, 20))!!
                 assertTrue(openPeriod.isPeriodDay)
                 assertEquals(FlowLevel.MEDIUM, openPeriod.flowLevel)
-                assertEquals(emptySet<Symptom>(), openPeriod.symptoms)
+                assertEquals(emptySet<LogLabel>(), openPeriod.labels)
                 assertNull(openPeriod.note)
 
                 val logOutsidePeriod = database.dayEntryDao().get(LocalDate.of(2025, 1, 15))!!
                 assertFalse(logOutsidePeriod.isPeriodDay)
                 assertEquals(FlowLevel.LIGHT, logOutsidePeriod.flowLevel)
-                assertEquals(setOf(Symptom.HEADACHE), logOutsidePeriod.symptoms)
+                assertEquals(setOf(LogLabel.HEADACHE), logOutsidePeriod.labels)
                 assertEquals("outside period", logOutsidePeriod.note)
 
                 val noteOnlyLog = database.dayEntryDao().get(LocalDate.of(2025, 1, 16))!!
                 assertFalse(noteOnlyLog.isPeriodDay)
                 assertNull(noteOnlyLog.flowLevel)
-                assertEquals(emptySet<Symptom>(), noteOnlyLog.symptoms)
+                assertEquals(emptySet<LogLabel>(), noteOnlyLog.labels)
                 assertEquals("note only", noteOnlyLog.note)
 
                 // Old tables are dropped after their data is migrated.
@@ -130,14 +130,14 @@ class DayEntryMigrationTest {
             assertEquals(entry, database.dayEntryDao().get(date))
 
             database.dayEntryDao().upsert(
-                entry.copy(flowLevel = FlowLevel.HEAVY, symptoms = setOf(Symptom.CRAMPS), note = "fake"),
+                entry.copy(flowLevel = FlowLevel.HEAVY, labels = setOf(LogLabel.CRAMPS), note = "fake"),
             )
             assertEquals(
                 DayEntry(
                     date = date,
                     isPeriodDay = true,
                     flowLevel = FlowLevel.HEAVY,
-                    symptoms = setOf(Symptom.CRAMPS),
+                    labels = setOf(LogLabel.CRAMPS),
                     note = "fake",
                 ),
                 database.dayEntryDao().get(date),
