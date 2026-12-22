@@ -63,6 +63,8 @@ private const val DAY_EDIT_OUTCOME_KEY = "day_edit_outcome"
 fun ThaleiaApp(repository: CycleRepository) {
     val navController = rememberNavController()
 
+    StartupUpdateCheck()
+
     NavHost(
         navController = navController,
         startDestination = Routes.HOME,

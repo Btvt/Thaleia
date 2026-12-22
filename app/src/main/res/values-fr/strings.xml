@@ -49,10 +49,10 @@
     <string name="phase_code_luteal">Lut</string>
 
     <!-- Phase descriptions -->
-    <string name="phase_menstrual_description">C\'est quand votre règle commence. La paroi utérine se détache et le saignement a lieu.</string>
-    <string name="phase_follicular_description">Cette phase commence avec votre règle et continue jusqu\'à l\'ovulation. Les hormones préparent le corps pour l\'ovulation, et l\'ovule mûrit dans l\'ovaire.</string>
-    <string name="phase_ovulatory_description">C\'est le moment autour de l\'ovulation quand l\'ovule est libéré de l\'ovaire. Certaines personnes peuvent ressentir une légère douleur ou un picotement d\'un côté de l\'abdomen inférieur.</string>
-    <string name="phase_luteal_description">Cette phase commence après l\'ovulation et continue jusqu\'au début de la prochaine règle. Les hormones préparent le corps pour une éventuelle grossesse, et la paroi utérine s\'épaissit.</string>
+    <string name="phase_menstrual_description">🧛‍♀️L\'ÈRE DU SANG🧛‍♀️ · Repos, remise à zéro, et romancer le fait de ne rien faire du tout.</string>
+    <string name="phase_follicular_description">🐦‍🔥L\'ÈRE DE LA RENAISSANCE🐦‍🔥 · Nouvelle énergie, nouvelles idées, niveau de confiance discutable.</string>
+    <string name="phase_ovulatory_description">💃L\'ÈRE DE LA DÉESSE💃 · Confiance, charisme et une quantité déraisonnable de style.</string>
+    <string name="phase_luteal_description">🫷L\'ÈRE "PARLE À MA MAIN"🫸 · Grandes émotions, batterie plus faible, limites plus solides.</string>
 
     <!-- Phase personalities -->
     <string name="phase_personality_menstrual">La menace douillette</string>
@@ -259,7 +259,7 @@
     <string name="calendar_remove_whole_period">Retirer toute la règle</string>
 
     <string name="settings_title">Paramètres</string>
-    <string name="settings_privacy_note">Tout reste sur cet appareil. L\'exportation et l\'importation utilisent uniquement les fichiers que vous choisissez.</string>
+    <string name="settings_privacy_note">Tout reste sur cet appareil. L\'exportation et l\'importation utilisent uniquement les fichiers que vous choisissez. L\'application contacte GitHub uniquement pour vérifier les mises à jour.</string>
     <string name="settings_language_title">Langue</string>
     <string name="settings_language_system">Langue par défaut du système</string>
     <string name="settings_language_english">Anglais</string>
@@ -347,6 +347,16 @@
     <string name="settings_exported">Vos données ont été exportées.</string>
     <string name="settings_imported">Sauvegarde importée.</string>
     <string name="settings_deleted">Toutes les données ont été supprimées.</string>
+    <string name="update_available_title">Mise à jour disponible</string>
+    <string name="update_available_message">La version %1$s est disponible. Vous avez la version %2$s.</string>
+    <string name="update_action_update">Mettre à jour</string>
+    <string name="update_action_later">Plus tard</string>
+    <string name="settings_updates_title">Mises à jour</string>
+    <string name="settings_check_updates_action">Vérifier les mises à jour</string>
+    <string name="settings_checking_updates">Vérification des mises à jour…</string>
+    <string name="settings_up_to_date">Vous avez la dernière version.</string>
+    <string name="settings_update_check_failed_title">Échec de la vérification</string>
+    <string name="settings_update_check_failed_message">Impossible de vérifier les mises à jour. Vérifiez votre connexion Internet et réessayez.</string>
 
     <string name="help_title">Aide</string>
     <string name="help_log_title">Enregistrer une règle</string>
@@ -356,7 +366,7 @@
     <string name="help_fix_title">Corriger une erreur</string>
     <string name="help_fix_body">Ouvrez le calendrier et appuyez sur un jour pour voir ses détails, ou touchez et maintenez puis faites glisser sur plusieurs jours pour marquer une règle. Appuyez sur + sur un jour pour le modifier : désactivez le jour de règle ou supprimez tous les détails de ce jour. Le retrait et les suppressions demandent une confirmation, et vous pouvez annuler. Vous pouvez aussi utiliser les raccourcis de l\'application pour marquer ou retirer aujourd\'hui comme jour de règle.</string>
     <string name="help_privacy_title">Vos données et votre confidentialité</string>
-    <string name="help_privacy_body">Les règles, détails du jour et paramètres que vous entrez restent dans le stockage privé de cette application sur ce téléphone. Il n\'y a pas de compte, pas de synchronisation cloud, et l\'application n\'utilise pas le réseau.</string>
+    <string name="help_privacy_body">Les règles, détails du jour et paramètres que vous entrez restent dans le stockage privé de cette application sur ce téléphone. Il n\'y a pas de compte, pas de synchronisation cloud. L\'application n\'utilise le réseau que pour vérifier les mises à jour sur GitHub ; vos données de règles ne sont jamais envoyées.</string>
     <string name="help_export_title">Exporter et supprimer des données</string>
     <string name="help_export_body">Dans Paramètres, Exporter mes données enregistre une sauvegarde JSON dans un fichier que vous choisissez. Le fichier n\'est pas chiffré. Importer des données restaure une sauvegarde. Supprimer toutes mes données supprime définitivement les règles, journaux et paramètres de ce téléphone ; les fichiers déjà exportés ne sont pas affectés.</string>
     <string name="help_reminders_title">Rappels</string>
@@ -368,6 +378,8 @@
 
     <string name="help_cycle_phases_title">Phases du cycle</string>
     <string name="help_cycle_phases_body">Découvrez les différentes phases de votre cycle menstruel et ce à quoi vous attendre pendant chacune.</string>
+    <string name="help_open_source_title">Code source</string>
+    <string name="help_open_source_body">Thaleia est open source. Vous pouvez trouver le code ici :</string>
 
     <string name="settings_reminders_pause_tracking_title">Mettre le suivi en pause</string>
     <string name="settings_reminders_pause_tracking_help">Lorsque cette option est activée, tous les rappels sont désactivés et aucune nouvelle règle ne sera suivie.</string>

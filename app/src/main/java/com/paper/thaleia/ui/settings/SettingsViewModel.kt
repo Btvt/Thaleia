@@ -8,15 +8,18 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.data.AndroidNotificationPermissionChecker
 import com.paper.thaleia.data.AppCompatLanguagePreference
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.data.GitHubUpdateChecker
 import com.paper.thaleia.data.LanguagePreference
 import com.paper.thaleia.data.NotificationPermissionChecker
 import com.paper.thaleia.data.ReminderScheduler
 import com.paper.thaleia.data.SettingsStore
+import com.paper.thaleia.data.UpdateChecker
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.domain.DEFAULT_REMINDER_HOUR
 import com.paper.thaleia.domain.DEFAULT_REMINDER_MINUTE
@@ -26,11 +29,13 @@ import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.MAX_REMINDER_LABEL_LENGTH
 import com.paper.thaleia.domain.MAX_REMINDER_OFFSET_DAYS
 import com.paper.thaleia.domain.MIN_REMINDER_OFFSET_DAYS
+import com.paper.thaleia.domain.ReleaseInfo
 import com.paper.thaleia.domain.ReminderSettings
 import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.UpcomingReminder
 import com.paper.thaleia.domain.decodeDataExport
 import com.paper.thaleia.domain.encodeDataExport
+import com.paper.thaleia.domain.isNewerVersion
 import com.paper.thaleia.domain.normalized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -68,12 +73,14 @@ enum class SettingsError {
     IMPORT_FAILED,
     DELETE_FAILED,
     REMINDER_SAVE_FAILED,
+    UPDATE_CHECK_FAILED,
 }
 
 enum class SettingsMessage {
     EXPORTED,
     IMPORTED,
     DELETED,
+    UPDATE_UP_TO_DATE,
 }
 
 data class SettingsUiState(
@@ -91,6 +98,8 @@ data class SettingsUiState(
     val deleteTypedText: String = "",
     val error: SettingsError? = null,
     val message: SettingsMessage? = null,
+    val isCheckingForUpdates: Boolean = false,
+    val availableUpdate: ReleaseInfo? = null,
 )
 
 class SettingsViewModel(
@@ -100,6 +109,7 @@ class SettingsViewModel(
     private val reminderScheduler: ReminderScheduler,
     private val languagePreference: LanguagePreference,
     private val notificationPermission: NotificationPermissionChecker,
+    private val updateChecker: UpdateChecker,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
@@ -537,6 +547,44 @@ class SettingsViewModel(
         _uiState.update { it.copy(message = null) }
     }
 
+    fun checkForUpdates() {
+        if (_uiState.value.isCheckingForUpdates) return
+        _uiState.update {
+            it.copy(
+                isCheckingForUpdates = true,
+                error = null,
+                message = null,
+                availableUpdate = null,
+            )
+        }
+        viewModelScope.launch {
+            val release = try {
+                updateChecker.fetchLatestRelease()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (release == null) {
+                _uiState.update {
+                    it.copy(isCheckingForUpdates = false, error = SettingsError.UPDATE_CHECK_FAILED)
+                }
+            } else if (isNewerVersion(release.tagName, BuildConfig.VERSION_NAME)) {
+                _uiState.update {
+                    it.copy(isCheckingForUpdates = false, availableUpdate = release)
+                }
+            } else {
+                _uiState.update {
+                    it.copy(isCheckingForUpdates = false, message = SettingsMessage.UPDATE_UP_TO_DATE)
+                }
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { it.copy(availableUpdate = null) }
+    }
+
     companion object {
         const val DELETE_CONFIRMATION_WORD = "DELETE"
         private const val MAX_DELETE_INPUT_LENGTH = 32
@@ -553,6 +601,7 @@ class SettingsViewModel(
                         reminderScheduler = WorkManagerReminderScheduler(appContext),
                         languagePreference = AppCompatLanguagePreference,
                         notificationPermission = AndroidNotificationPermissionChecker(appContext),
+                        updateChecker = GitHubUpdateChecker(),
                     )
                 }
             }

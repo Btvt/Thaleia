@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,7 +57,10 @@ import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.ui.SectionHeader
+import com.paper.thaleia.ui.UpdateAvailableDialog
+import com.paper.thaleia.ui.openUrl
 import com.paper.thaleia.ui.theme.LocalSkin
+import com.paper.thaleia.domain.updateDownloadUrl
 import java.time.LocalDate
 
 @Composable
@@ -106,6 +110,7 @@ fun SettingsRoute(
                 SettingsMessage.EXPORTED -> R.string.settings_exported
                 SettingsMessage.IMPORTED -> R.string.settings_imported
                 SettingsMessage.DELETED -> R.string.settings_deleted
+                SettingsMessage.UPDATE_UP_TO_DATE -> R.string.settings_up_to_date
             },
         )
     }
@@ -163,6 +168,8 @@ fun SettingsRoute(
         onSetPauseTrackingChanged = { enabled -> 
             viewModel.setPauseTracking(enabled)
         },
+        onCheckForUpdates = viewModel::checkForUpdates,
+        onDismissUpdateDialog = viewModel::dismissUpdateDialog,
     )
 }
 
@@ -201,8 +208,11 @@ fun SettingsScreen(
       onConfirmDeleteTyped: () -> Unit,
       onDismissError: () -> Unit,
       onSetPauseTrackingChanged: (Boolean) -> Unit,
+      onCheckForUpdates: () -> Unit,
+      onDismissUpdateDialog: () -> Unit,
 ) {
     var skinMenuExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -379,6 +389,23 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            SectionHeader(title = stringResource(R.string.settings_updates_title))
+            OutlinedButton(
+                onClick = onCheckForUpdates,
+                enabled = !uiState.isCheckingForUpdates,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(
+                        if (uiState.isCheckingForUpdates) {
+                            R.string.settings_checking_updates
+                        } else {
+                            R.string.settings_check_updates_action
+                        },
+                    ),
+                )
+            }
         }
     }
 
@@ -471,6 +498,17 @@ fun SettingsScreen(
         )
     }
 
+    uiState.availableUpdate?.let { release ->
+        UpdateAvailableDialog(
+            release = release,
+            onDismiss = onDismissUpdateDialog,
+            onUpdate = {
+                openUrl(context, updateDownloadUrl(release))
+                onDismissUpdateDialog()
+            },
+        )
+    }
+
     uiState.error?.let { error ->
         AlertDialog(
             onDismissRequest = onDismissError,
@@ -508,6 +546,7 @@ private fun SettingsError.titleRes(): Int = when (this) {
     SettingsError.IMPORT_FAILED -> R.string.settings_import_failed_title
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_title
     SettingsError.REMINDER_SAVE_FAILED -> R.string.settings_reminder_save_failed_title
+    SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_title
 }
 
 @StringRes
@@ -519,4 +558,5 @@ private fun SettingsError.messageRes(): Int = when (this) {
     SettingsError.IMPORT_FAILED -> R.string.settings_import_failed_message
     SettingsError.DELETE_FAILED -> R.string.settings_delete_failed_message
     SettingsError.REMINDER_SAVE_FAILED -> R.string.settings_reminder_save_failed_message
+    SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_message
 }

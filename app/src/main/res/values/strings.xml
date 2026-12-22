@@ -52,10 +52,10 @@
     <string name="cycle_phases_disclaimer">Every cycle is different and phases are estimates. This information is for educational purposes only and should not be used as a contraceptive method.</string>
 
     <!-- Phase descriptions -->
-    <string name="phase_menstrual_description">THE BLOOD ERA · Rest, reset, and romanticize doing absolutely nothing.</string>
-    <string name="phase_follicular_description">THE REBIRTH ERA · New energy, new ideas, questionable levels of confidence.</string>
-    <string name="phase_ovulatory_description">THE GODDESS ERA · Confidence, charisma, and an unreasonable amount of slay.</string>
-    <string name="phase_luteal_description">THE PROTECT YOUR PEACE ERA · Big feelings, lower battery, stronger boundaries.</string>
+    <string name="phase_menstrual_description">🧛‍♀️THE BLOOD ERA🧛‍♀️ · Rest, reset, and romanticize doing absolutely nothing.</string>
+    <string name="phase_follicular_description">🐦‍🔥THE REBIRTH ERA🐦‍🔥 · New energy, new ideas, questionable levels of confidence.</string>
+    <string name="phase_ovulatory_description">💃THE GODDESS ERA💃 · Confidence, charisma, and an unreasonable amount of slay.</string>
+    <string name="phase_luteal_description">🫷THE "PROTECT YOUR PEACE" ERA🫸 · Big feelings, lower battery, stronger boundaries.</string>
 
     <!-- Phase personalities -->
     <string name="phase_personality_menstrual">The cozy menace</string>
@@ -262,7 +262,7 @@
     <string name="calendar_remove_whole_period">Remove the whole period</string>
 
     <string name="settings_title">Settings</string>
-    <string name="settings_privacy_note">Everything stays on this device. Export and import use only files you choose.</string>
+    <string name="settings_privacy_note">Everything stays on this device. Export and import use only files you choose. The app contacts GitHub only to check for app updates.</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_language_system">System default</string>
     <string name="settings_language_english">English</string>
@@ -350,6 +350,16 @@
     <string name="settings_exported">Your data was exported.</string>
     <string name="settings_imported">Backup imported.</string>
     <string name="settings_deleted">All data deleted.</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">Version %1$s is available. You have version %2$s.</string>
+    <string name="update_action_update">Update</string>
+    <string name="update_action_later">Later</string>
+    <string name="settings_updates_title">Updates</string>
+    <string name="settings_check_updates_action">Check for updates</string>
+    <string name="settings_checking_updates">Checking for updates…</string>
+    <string name="settings_up_to_date">You are on the latest version.</string>
+    <string name="settings_update_check_failed_title">Update check failed</string>
+    <string name="settings_update_check_failed_message">Could not check for updates. Check your internet connection and try again.</string>
 
     <string name="help_title">Help</string>
     <string name="help_log_title">Log a period</string>
@@ -359,7 +369,7 @@
     <string name="help_fix_title">Fix a mistake</string>
     <string name="help_fix_body">Open the calendar and tap a day to see its details, or touch and hold then drag across days to mark a period. Tap + on a day to edit it: turn off period day or delete all details for that day. Unmarking and deletions ask for confirmation, and you can undo. You can also use the app shortcuts to mark or unmark today as a period day.</string>
     <string name="help_privacy_title">Your data and privacy</string>
-    <string name="help_privacy_body">The periods, day details, and settings you enter stay in private app storage on this phone. There is no account, no cloud sync, and the app does not use the network.</string>
+    <string name="help_privacy_body">The periods, day details, and settings you enter stay in private app storage on this phone. There is no account, no cloud sync. The app uses the network only to check GitHub for app updates; your period data is never sent.</string>
     <string name="help_export_title">Export and delete data</string>
     <string name="help_export_body">In Settings, Export my data saves a JSON backup to a file you choose. The file is not encrypted. Import data restores a backup. Delete all my data permanently removes periods, day logs, and settings from this phone; files you already exported are not affected.</string>
     <string name="help_reminders_title">Reminders</string>
@@ -371,6 +381,8 @@
 
     <string name="help_cycle_phases_title">Cycle phases</string>
     <string name="help_cycle_phases_body">Learn about the different phases of your menstrual cycle and what to expect during each phase.</string>
+    <string name="help_open_source_title">Open source</string>
+    <string name="help_open_source_body">Thaleia is open source. You can find the code here:</string>
 
     <string name="settings_reminders_pause_tracking_title">Pause tracking</string>
     <string name="settings_reminders_pause_tracking_help">When enabled, all reminders are disabled and no new periods will be tracked.</string>

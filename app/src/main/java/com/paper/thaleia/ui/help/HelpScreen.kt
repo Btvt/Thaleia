@@ -1,5 +1,7 @@
 package com.paper.thaleia.ui.help
 
+import android.content.Intent
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,12 +18,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.ui.ThaleiaApp
+
+private const val OPEN_SOURCE_URL = "https://github.com/Btvt/Thaleia"
 
 @Composable
 fun HelpRoute(onBack: () -> Unit) {
@@ -31,6 +36,7 @@ fun HelpRoute(onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HelpScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
@@ -61,6 +67,14 @@ fun HelpScreen(onBack: () -> Unit) {
             HelpSection(R.string.help_language_title, R.string.help_language_body)
             HelpSection(R.string.help_disclaimer_title, R.string.help_disclaimer_body)
             HelpSection(R.string.help_cycle_phases_title, R.string.help_cycle_phases_body)
+            HelpSection(R.string.help_open_source_title, R.string.help_open_source_body)
+            TextButton(
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OPEN_SOURCE_URL)))
+                },
+            ) {
+                Text(OPEN_SOURCE_URL)
+            }
         }
     }
 }
