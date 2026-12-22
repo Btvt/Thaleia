@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Thaleia</string>
+
+    <string name="home_title">Cycle summary</string>
+    <string name="home_loading">Loading…</string>
+    <string name="home_error">Could not load your data. Please try again.</string>
+    <string name="home_retry">Retry</string>
+    <string name="home_empty_title">No periods logged yet</string>
+    <string name="home_empty_body">Log your first period to start tracking your cycle.</string>
+    <string name="home_open_calendar_description">Open calendar</string>
+    <string name="home_open_help">Help</string>
+    <string name="home_open_settings">Settings</string>
+    <string name="home_log_period">Log period</string>
+    <string name="home_cycle_day">Cycle day: %1$d</string>
+    <string name="home_estimate_title">Next period estimate</string>
+    <string name="home_estimate_unavailable">Log at least two periods to see an estimate.</string>
+    <string name="home_last_cycle">Last cycle: %1$s - %2$s</string>
+    <string name="home_last_cycle_start_only">Last cycle: %1$s</string>
+    <string name="home_cell_show_on_calendar">Show on calendar</string>
+    <string name="home_progression_description">Cycle day %1$d of about %2$d, estimated phase: %3$s</string>
+    <string name="home_progression_description_no_phase">Cycle day %1$d of about %2$d</string>
+    <string name="home_progression_end_label">%1$s (estimate)</string>
+    <string name="home_phase_about">About this phase</string>
+    <string name="home_phase_title">Estimated phase</string>
+    <string name="home_phase_disclaimer">Cycle phases are rough estimates, not medical advice.</string>
+    <string name="home_phase_neutral_message">Take care of yourself today.</string>
+    <string name="home_fertile_window_title">Fertile window</string>
+    <string name="home_late_too_long">More than %1$d days have passed since your last logged start.</string>
+
+    <plurals name="home_estimate_basis">
+        <item quantity="one">Based on %1$d cycle, average %2$d days.</item>
+        <item quantity="other">Based on %1$d cycles, average %2$d days.</item>
+    </plurals>
+
+    <plurals name="home_late_days">
+        <item quantity="one">Estimated start passed %1$d day ago.</item>
+        <item quantity="other">Estimated start passed %1$d days ago.</item>
+    </plurals>
+
+    <string name="phase_menstrual">Menstrual</string>
+    <string name="phase_follicular">Follicular</string>
+    <string name="phase_mid_cycle">Mid-cycle</string>
+    <string name="phase_luteal">Luteal</string>
+    <string name="phase_code_menstrual">Men</string>
+    <string name="phase_code_follicular">Fol</string>
+    <string name="phase_code_mid_cycle">Mid</string>
+    <string name="phase_code_luteal">Lut</string>
+
+    <string name="cycle_phases_title">Cycle phases</string>
+    <string name="cycle_phases_disclaimer">Every cycle is different and phases are estimates. This information is for educational purposes only and should not be used as a contraceptive method.</string>
+
+    <!-- Phase descriptions -->
+    <string name="phase_menstrual_description">This is when your period starts. The uterine lining sheds, and bleeding occurs.</string>
+    <string name="phase_follicular_description">This phase begins with your period and continues until ovulation. Hormones prepare the body for ovulation, and the egg matures in the ovary.</string>
+    <string name="phase_mid_cycle_description">This is the time around ovulation when the egg is released from the ovary. Some people may feel a slight pain or twinge on one side of the lower abdomen.</string>
+    <string name="phase_luteal_description">This phase begins after ovulation and continues until the start of the next period. Hormones prepare the body for possible pregnancy, and the uterine lining thickens.</string>
+
+    <!-- Phase warm messages -->
+    <string name="phase_menstrual_message_1">You\'re doing great - take time to rest and care for yourself.</string>
+    <string name="phase_menstrual_message_2">Your body is naturally shedding - this is a sign of health.</string>
+    <string name="phase_menstrual_message_3">Gentle movement like walking can help with cramps.</string>
+    <string name="phase_menstrual_message_4">Remember to stay hydrated during this time.</string>
+    <string name="phase_menstrual_message_5">It\'s okay to feel tired - your body needs rest.</string>
+    <string name="phase_menstrual_message_6">The warmth of a bath can help ease discomfort.</string>
+
+    <string name="phase_follicular_message_1">You might feel more energetic and creative today!</string>
+    <string name="phase_follicular_message_2">This is a great time for planning and new projects.</string>
+    <string name="phase_follicular_message_3">Your body is preparing for ovulation - you\'re in a powerful phase.</string>
+    <string name="phase_follicular_message_4">Try taking a few moments to appreciate your body\'s strength.</string>
+    <string name="phase_follicular_message_5">The hormones are working in your favor today.</string>
+    <string name="phase_follicular_message_6">You have the energy to tackle challenges head-on.</string>
+
+    <string name="phase_mid_cycle_message_1">Your body is preparing for ovulation - you\'re in a fertile time!</string>
+    <string name="phase_mid_cycle_message_2">This is when your fertility peaks - celebrate your body\'s rhythm.</string>
+    <string name="phase_mid_cycle_message_3">You might feel more sensitive to others around you.</string>
+    <string name="phase_mid_cycle_message_4">The subtle changes in your body are beautiful and natural.</string>
+    <string name="phase_mid_cycle_message_5">Your body is working perfectly at this moment.</string>
+    <string name="phase_mid_cycle_message_6">This phase can bring increased intuition and awareness.</string>
+
+    <string name="phase_luteal_message_1">You\'re in a time of reflection - that\'s valuable too.</string>
+    <string name="phase_luteal_message_2">The energy for this phase is more internal and thoughtful.</string>
+    <string name="phase_luteal_message_3">Your body is preparing for the next cycle - be gentle with yourself.</string>
+    <string name="phase_luteal_message_4">This phase is perfect for rest, journaling, or self-care.</string>
+    <string name="phase_luteal_message_5">You\'re showing strength through this natural process.</string>
+    <string name="phase_luteal_message_6">The calm before the next period can be a gift of peace.</string>
+
+    <!-- Phase feelings -->
+    <string name="phase_menstrual_feelings">Some people notice cramps, fatigue, or mood changes during this phase.</string>
+    <string name="phase_follicular_feelings">Some people may feel more energetic and have clearer thinking during this phase.</string>
+    <string name="phase_mid_cycle_feelings">Some people may notice a slight increase in body temperature or feel more fertile around this time.</string>
+    <string name="phase_luteal_feelings">Some people notice bloating, mood changes, or breast tenderness during this phase.</string>
+
+    <!-- Phase pregnancy likelihood -->
+    <string name="phase_menstrual_pregnancy">The chance of pregnancy is low during this phase.</string>
+    <string name="phase_follicular_pregnancy">The chance of pregnancy increases as ovulation approaches.</string>
+    <string name="phase_mid_cycle_pregnancy">This is the most fertile time of the cycle, with a higher chance of pregnancy.</string>
+    <string name="phase_luteal_pregnancy">The chance of pregnancy is lower after ovulation but still possible.</string>
+
+    <!-- Phase tips -->
+    <string name="phase_menstrual_tips">Stay hydrated and rest when needed. Gentle exercise can help with cramps.</string>
+    <string name="phase_follicular_tips">This is a good time for physical activity and planning. Some people feel more creative during this phase.</string>
+    <string name="phase_mid_cycle_tips">Track any symptoms you notice, as they may help identify ovulation timing.</string>
+    <string name="phase_luteal_tips">Focus on self-care and relaxation. Some people find it helpful to keep a journal of their symptoms.</string>
+
+    <!-- Disclaimer -->
+    <string name="cycle_prediction_disclaimer">This is an estimate based on your past cycles. It can be wrong, especially if your cycles are irregular. It must not be used as a contraceptive method.</string>
+
+    <string name="day_edit_title">Day details</string>
+    <string name="day_edit_period_day">Period day</string>
+    <string name="day_edit_save">Save</string>
+    <string name="day_edit_delete_all">Delete all details for this day</string>
+    <string name="day_edit_unmark_confirm_title">Unmark this day?</string>
+    <string name="day_edit_unmark_confirm">Turn off period day for %1$s? Your symptoms, flow, and note will be kept.</string>
+    <string name="day_edit_unmark_confirm_action">Unmark</string>
+    <string name="day_edit_delete_confirm_title">Delete all details?</string>
+    <string name="day_edit_delete_confirm">Delete all details for %1$s? This includes period day, flow, symptoms, and note.</string>
+
+    <string name="day_log_loading">Loading…</string>
+    <string name="day_log_load_error">Could not load the log for this day. Please try again.</string>
+    <string name="day_log_retry">Retry</string>
+    <string name="day_log_date_label">Date</string>
+    <string name="day_log_symptoms_label">Symptoms</string>
+    <string name="day_log_flow_label">Flow</string>
+    <string name="day_log_flow_none">None</string>
+    <string name="day_log_flow_light">Light</string>
+    <string name="day_log_flow_medium">Medium</string>
+    <string name="day_log_flow_heavy">Heavy</string>
+    <string name="day_log_note_label">Note (optional)</string>
+    <string name="day_log_note_counter">%1$d / %2$d</string>
+    <string name="day_log_saving">Saving…</string>
+    <string name="day_log_error_database">Could not access the database. Please try again.</string>
+    <string name="day_log_error_save">Could not save the log. Please try again.</string>
+    <string name="day_log_error_delete">Could not delete the log. Please try again.</string>
+
+    <string name="symptom_cramps">Cramps</string>
+    <string name="symptom_headache">Headache</string>
+    <string name="symptom_fatigue">Fatigue</string>
+    <string name="symptom_mood_changes">Mood changes</string>
+    <string name="symptom_bloating">Bloating</string>
+    <string name="symptom_back_pain">Back pain</string>
+    <string name="symptom_nausea">Nausea</string>
+
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_legend_open">Show calendar legend</string>
+    <string name="calendar_legend_title">Calendar legend</string>
+    <string name="calendar_legend_days_title">Days</string>
+    <string name="calendar_legend_flow_title">Flow</string>
+    <string name="calendar_legend_symptoms_title">Symptoms</string>
+    <string name="calendar_legend_note_title">Notes</string>
+    <string name="calendar_legend_note">Note added</string>
+    <string name="calendar_legend_flow_none">No flow icon is shown when flow is none.</string>
+    <string name="calendar_day_flow">Flow: %1$s</string>
+    <string name="calendar_day_symptom">Symptom: %1$s</string>
+    <string name="calendar_day_more_symptoms_short">+%1$d</string>
+    <string name="calendar_day_note">Note added</string>
+
+    <plurals name="calendar_day_more_symptoms">
+        <item quantity="one">%1$d more symptom</item>
+        <item quantity="other">%1$d more symptoms</item>
+    </plurals>
+    <string name="calendar_loading">Loading…</string>
+    <string name="calendar_error">Could not load your data. Please try again.</string>
+    <string name="calendar_retry">Retry</string>
+    <string name="calendar_previous_month">Previous</string>
+    <string name="calendar_next_month">Next</string>
+    <string name="calendar_legend_logged">Logged period</string>
+    <string name="calendar_legend_predicted">Estimated period (estimate only)</string>
+    <string name="calendar_legend_fertile">Estimated fertile window</string>
+    <string name="calendar_phases_title">Estimated phases</string>
+    <string name="calendar_phases_disclaimer">Phases are rough estimates, not medical advice.</string>
+    <string name="calendar_day_today">Today</string>
+    <string name="calendar_day_logged">Logged period</string>
+    <string name="calendar_day_predicted">Estimated period, estimate only</string>
+    <string name="calendar_day_fertile">Estimated fertile window</string>
+    <string name="calendar_day_highlighted">Highlighted from Home</string>
+    <string name="calendar_day_marked">Day marked as a period day.</string>
+    <string name="calendar_day_phase">Estimated phase: %1$s</string>
+    <string name="calendar_day_removed">Day removed from the period.</string>
+    <string name="calendar_details_deleted">Day details deleted.</string>
+    <string name="calendar_undo_done">Change undone.</string>
+    <string name="calendar_undo_failed">Could not undo. Please try again.</string>
+    <string name="calendar_action_failed">Could not update the period. Please try again.</string>
+    <string name="calendar_day_selected">Selected</string>
+    <string name="calendar_day_in_range">In selected range</string>
+    <string name="calendar_day_range_start">Range start</string>
+    <string name="calendar_day_range_end">Range end</string>
+    <string name="calendar_day_single_day">Single-day range</string>
+    <string name="calendar_details_symptoms_label">Symptoms</string>
+    <string name="calendar_details_note_label">Note</string>
+    <string name="calendar_details_estimate">Estimate</string>
+    <string name="day_sheet_add_or_edit">Add or edit details</string>
+    <string name="calendar_range_confirm_title">Log this period?</string>
+    <string name="calendar_range_confirm_single">Log %1$s as a period?</string>
+    <string name="calendar_range_confirm_range">Log the period from %1$s to %2$s?</string>
+    <string name="calendar_range_logged">Period logged.</string>
+    <string name="calendar_period_removed">Period removed.</string>
+    <string name="calendar_remove_dialog_title">Remove period day?</string>
+    <string name="calendar_remove_dialog_message">%1$s is a period day.</string>
+    <string name="calendar_remove_dialog_period">Period: %1$s to %2$s</string>
+    <string name="calendar_remove_this_day">Remove this day</string>
+    <string name="calendar_remove_whole_period">Remove the whole period</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_privacy_note">Everything stays on this device. Export and import use only files you choose.</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_french">French</string>
+    <string name="settings_skin_title">Skin</string>
+    <string name="settings_skin_default">Brutalist</string>
+    <string name="settings_skin_warm">Cassonada</string>
+    <string name="settings_skin_high_contrast">Blackity Black</string>
+    <string name="settings_data_title">Your data</string>
+    <string name="settings_reminders_title">Reminders</string>
+    <string name="settings_reminders_daily_title">Daily check-in</string>
+    <string name="settings_reminders_daily_description">A daily reminder at the time you choose.</string>
+    <string name="settings_reminders_upcoming_title">Upcoming-period reminders</string>
+    <string name="settings_reminders_upcoming_empty">No upcoming-period reminders yet.</string>
+    <string name="settings_reminders_no_estimate">Add at least two periods to schedule upcoming-period reminders.</string>
+    <string name="settings_reminders_add">Add reminder</string>
+    <string name="settings_reminders_edit_action">Edit</string>
+    <string name="settings_reminders_delete">Delete</string>
+    <string name="settings_reminders_delete_confirm_title">Delete this reminder?</string>
+    <string name="settings_reminders_delete_confirm_message">This reminder will be removed from this device. This cannot be undone.</string>
+    <string name="settings_reminders_delete_confirm">Delete reminder</string>
+    <string name="settings_reminders_new">New reminder</string>
+    <string name="settings_reminders_edit_title">Edit reminder</string>
+    <string name="settings_reminders_time">Time</string>
+    <string name="settings_reminders_offset_label">Days from estimated start</string>
+    <string name="settings_reminders_offset_help">Negative for before, 0 for on the estimate, positive for after.</string>
+    <string name="settings_reminders_offset_error">Enter a whole number from %1$d to %2$d.</string>
+    <string name="settings_reminders_label_label">Label (optional)</string>
+    <string name="settings_reminders_label_help">Only shown in notifications when detail display is on.</string>
+    <string name="settings_reminders_enabled">Enabled</string>
+    <string name="settings_reminders_save">Save reminder</string>
+    <string name="settings_reminders_permission_needed">Notifications are blocked. Allow notifications for Thaleia to use reminders; reminders stay off until then.</string>
+    <string name="settings_reminders_show_details_title">Show reminder labels on lock screen</string>
+    <string name="settings_reminders_show_details_help">When off, notifications always use the generic message.</string>
+    <string name="settings_reminder_summary">%1$s · %2$s</string>
+    <string name="settings_reminder_on_estimate">On estimated start</string>
+    <string name="settings_reminder_save_failed_title">Could not save reminder</string>
+    <string name="settings_reminder_save_failed_message">Could not save reminder settings. Please try again.</string>
+
+    <plurals name="settings_reminder_days_before">
+        <item quantity="one">%1$d day before estimated start</item>
+        <item quantity="other">%1$d days before estimated start</item>
+    </plurals>
+
+    <plurals name="settings_reminder_days_after">
+        <item quantity="one">%1$d day after estimated start</item>
+        <item quantity="other">%1$d days after estimated start</item>
+    </plurals>
+
+    <string name="reminder_channel_name">Reminders</string>
+    <string name="reminder_channel_description">Local reminders from Thaleia</string>
+    <string name="reminder_notification_title">Thaleia reminder</string>
+    <string name="reminder_notification_text">Open Thaleia to check in</string>
+    <string name="settings_help_action">Help</string>
+    <string name="settings_working">Working…</string>
+    <string name="settings_export_action">Export my data</string>
+    <string name="settings_export_unencrypted_note">Exported files are not encrypted. Store the file somewhere safe.</string>
+    <string name="settings_import_action">Import data</string>
+    <string name="settings_import_help">Choose a Thaleia backup file. You can decide whether to replace or merge your data after it is checked.</string>
+    <string name="settings_import_dialog_title">Import backup?</string>
+    <string name="settings_import_dialog_message">Periods: %1$d\nDay logs: %2$d\n\nReplace your existing data or merge the backup with it?</string>
+    <string name="settings_import_replace">Replace existing data</string>
+    <string name="settings_import_merge">Merge with existing data</string>
+    <string name="settings_import_invalid_title">Invalid backup file</string>
+    <string name="settings_import_invalid_message">This file is not a valid Thaleia backup. Nothing was changed.</string>
+    <string name="settings_import_unsupported_title">Unsupported backup version</string>
+    <string name="settings_import_unsupported_message">This backup uses a format version that Thaleia does not support. Nothing was changed.</string>
+    <string name="settings_import_read_failed_title">Import failed</string>
+    <string name="settings_import_read_failed_message">Could not read that file. Nothing was changed. Please try again.</string>
+    <string name="settings_import_failed_title">Import failed</string>
+    <string name="settings_import_failed_message">Could not import the backup. Nothing was changed. Please try again.</string>
+    <string name="settings_export_failed_title">Export failed</string>
+    <string name="settings_export_failed_message">Could not save the export file. Please try again.</string>
+    <string name="settings_delete_action">Delete all my data</string>
+    <string name="settings_delete_help">Deletes all periods, day logs, and settings stored on this device.</string>
+    <string name="settings_delete_first_title">Delete all data?</string>
+    <string name="settings_delete_first_message">This permanently deletes all periods, day logs, and settings from this device. Previously exported files are not affected. This cannot be undone.</string>
+    <string name="settings_delete_continue">Continue</string>
+    <string name="settings_delete_typed_title">Confirm deletion</string>
+    <string name="settings_delete_typed_message">Type DELETE to permanently delete all data from this device.</string>
+    <string name="settings_delete_typed_label">Type DELETE</string>
+    <string name="settings_delete_typed_confirm">Delete everything</string>
+    <string name="settings_delete_failed_title">Delete failed</string>
+    <string name="settings_delete_failed_message">Could not delete all data. Please try again.</string>
+    <string name="settings_exported">Your data was exported.</string>
+    <string name="settings_imported">Backup imported.</string>
+    <string name="settings_deleted">All data deleted.</string>
+
+    <string name="help_title">Help</string>
+    <string name="help_log_title">Log a period</string>
+    <string name="help_log_body">From Home, tap Log period, or open the calendar and tap a day. Turn on period day, choose flow if you want, then save. You can also add symptoms and a note.</string>
+    <string name="help_estimates_title">Estimates and phases</string>
+    <string name="help_estimates_body">After at least two periods, Thaleia estimates your next period from recent cycle lengths. Cycle phases (menstrual, follicular, mid-cycle, and luteal) are broad, rough bands based on averages; they are not fertility or ovulation predictions. If the estimated date passes without a new period, Home shows how many days have passed, up to 60 days. Estimates can be wrong.</string>
+    <string name="help_fix_title">Fix a mistake</string>
+    <string name="help_fix_body">Open the calendar and tap a day to see its details, or touch and hold then drag across days to mark a period. Tap + on a day to edit it: turn off period day or delete all details for that day. Unmarking and deletions ask for confirmation, and you can undo. You can also use the app shortcuts to mark or unmark today as a period day.</string>
+    <string name="help_privacy_title">Your data and privacy</string>
+    <string name="help_privacy_body">The periods, day details, and settings you enter stay in private app storage on this phone. There is no account, no cloud sync, and the app does not use the network.</string>
+    <string name="help_export_title">Export and delete data</string>
+    <string name="help_export_body">In Settings, Export my data saves a JSON backup to a file you choose. The file is not encrypted. Import data restores a backup. Delete all my data permanently removes periods, day logs, and settings from this phone; files you already exported are not affected.</string>
+    <string name="help_reminders_title">Reminders</string>
+    <string name="help_reminders_body">In Settings, turn on the daily check-in or add reminders before, on, or after the estimated next period. Reminders are scheduled locally and may be delayed by the system; upcoming-period reminders need an estimate. Notifications contain no dates, symptoms, or notes, and labels are hidden unless you turn on lock-screen details. Notification permission is requested only when you enable a reminder. Estimates are not medical or contraceptive advice.</string>
+    <string name="help_language_title">Language</string>
+    <string name="help_language_body">Change the language in Settings: System default, English, or French. The change applies immediately.</string>
+    <string name="help_disclaimer_title">Disclaimer</string>
+    <string name="help_disclaimer_body">Thaleia is not a medical device or a method of contraception. It does not provide medical advice. Talk to a healthcare professional about your health or contraception.</string>
+
+    <string name="help_cycle_phases_title">Cycle phases</string>
+    <string name="help_cycle_phases_body">Learn about the different phases of your menstrual cycle and what to expect during each phase.</string>
+
+    <string name="settings_reminders_pause_tracking_title">Pause tracking</string>
+    <string name="settings_reminders_pause_tracking_help">When enabled, all reminders are disabled and no new periods will be tracked.</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_undo">Undo</string>
+
+    <string name="shortcut_period_mark_short">Log period day</string>
+    <string name="shortcut_period_mark_long">Log today as a period day</string>
+    <string name="shortcut_period_unmark_short">Remove period day</string>
+    <string name="shortcut_period_unmark_long">Remove today from period days</string>
+    <string name="shortcut_period_marked">Today marked as a period day.</string>
+    <string name="shortcut_period_already_marked">Today is already marked as a period day.</string>
+    <string name="shortcut_period_unmarked">Today unmarked as a period day.</string>
+    <string name="shortcut_period_not_marked">Today is not marked as a period day.</string>
+</resources>

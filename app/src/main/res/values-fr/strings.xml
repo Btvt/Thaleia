@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Thaleia</string>
+
+    <string name="home_title">Résumé du cycle</string>
+    <string name="home_loading">Chargement…</string>
+    <string name="home_error">Impossible de charger vos données. Veuillez réessayer.</string>
+    <string name="home_retry">Réessayer</string>
+    <string name="home_empty_title">Aucune règle enregistrée pour le moment</string>
+    <string name="home_empty_body">Enregistrez votre première règle pour commencer à suivre votre cycle.</string>
+    <string name="home_open_calendar_description">Ouvrir le calendrier</string>
+    <string name="home_open_help">Aide</string>
+    <string name="home_open_settings">Paramètres</string>
+    <string name="home_log_period">Enregistrer une règle</string>
+    <string name="home_cycle_day">Jour du cycle : %1$d</string>
+    <string name="home_estimate_title">Prochaine règle estimée</string>
+    <string name="home_estimate_unavailable">Enregistrez au moins deux règles pour voir une estimation.</string>
+    <string name="home_last_cycle">Dernier cycle : %1$s - %2$s</string>
+    <string name="home_last_cycle_start_only">Dernier cycle : %1$s</string>
+    <string name="home_cell_show_on_calendar">Afficher dans le calendrier</string>
+    <string name="home_progression_description">Jour %1$d du cycle sur environ %2$d, phase estimée : %3$s</string>
+    <string name="home_progression_description_no_phase">Jour %1$d du cycle sur environ %2$d</string>
+    <string name="home_progression_end_label">%1$s (estimation)</string>
+    <string name="home_phase_about">À propos de cette phase</string>
+    <string name="home_phase_title">Phase estimée</string>
+    <string name="home_phase_disclaimer">Les phases du cycle sont des estimations approximatives, pas un avis médical.</string>
+    <string name="home_fertile_window_title">Fenêtre fertile</string>
+    <string name="home_late_too_long">Plus de %1$d jours se sont écoulés depuis le dernier début enregistré.</string>
+
+    <plurals name="home_estimate_basis">
+        <item quantity="one">Basé sur %1$d cycle, moyenne de %2$d jours.</item>
+        <item quantity="other">Basé sur %1$d cycles, moyenne de %2$d jours.</item>
+    </plurals>
+
+    <plurals name="home_late_days">
+        <item quantity="one">Début estimé passé il y a %1$d jour.</item>
+        <item quantity="other">Début estimé passé il y a %1$d jours.</item>
+    </plurals>
+
+    <string name="phase_menstrual">Menstruel</string>
+    <string name="phase_follicular">Folliculaire</string>
+    <string name="phase_mid_cycle">Milieu du cycle</string>
+    <string name="phase_luteal">Lutéal</string>
+    <string name="cycle_phases_title">Phases du cycle</string>
+    <string name="cycle_phases_disclaimer">Chaque cycle est différent et les phases sont des estimations. Ces informations sont uniquement éducatives et ne doivent pas être utilisées comme méthode de contraception.</string>
+    <string name="phase_code_menstrual">Men</string>
+    <string name="phase_code_follicular">Fol</string>
+    <string name="phase_code_mid_cycle">Mil</string>
+    <string name="phase_code_luteal">Lut</string>
+
+    <!-- Phase descriptions -->
+    <string name="phase_menstrual_description">C\'est quand votre règle commence. La paroi utérine se détache et le saignement a lieu.</string>
+    <string name="phase_follicular_description">Cette phase commence avec votre règle et continue jusqu\'à l\'ovulation. Les hormones préparent le corps pour l\'ovulation, et l\'ovule mûrit dans l\'ovaire.</string>
+    <string name="phase_mid_cycle_description">C\'est le moment autour de l\'ovulation quand l\'ovule est libéré de l\'ovaire. Certaines personnes peuvent ressentir une légère douleur ou un picotement d\'un côté de l\'abdomen inférieur.</string>
+    <string name="phase_luteal_description">Cette phase commence après l\'ovulation et continue jusqu\'au début de la prochaine règle. Les hormones préparent le corps pour une éventuelle grossesse, et la paroi utérine s\'épaissit.</string>
+
+    <!-- Phase warm messages -->
+    <string name="phase_menstrual_message_1">Vous faites un excellent travail - prenez du temps pour vous reposer et prendre soin de vous.</string>
+    <string name="phase_menstrual_message_2">Votre corps se débarrasse naturellement - c\'est un signe de santé.</string>
+    <string name="phase_menstrual_message_3">Un mouvement doux comme une promenade peut aider à soulager les crampes.</string>
+    <string name="phase_menstrual_message_4">N\'oubliez pas de rester hydratée pendant cette règle.</string>
+    <string name="phase_menstrual_message_5">Il est normal de se sentir fatiguée - votre corps a besoin de repos.</string>
+    <string name="phase_menstrual_message_6">La chaleur d\'un bain peut aider à soulager le mal-être.</string>
+
+    <string name="phase_follicular_message_1">Vous pouvez vous sentir plus énergique et créative aujourd\'hui !</string>
+    <string name="phase_follicular_message_2">C\'est un excellent moment pour planifier et commencer de nouveaux projets.</string>
+    <string name="phase_follicular_message_3">Votre corps se prépare à l\'ovulation - vous êtes dans une phase puissante.</string>
+    <string name="phase_follicular_message_4">Essayez de prendre un moment pour apprécier la force de votre corps.</string>
+    <string name="phase_follicular_message_5">Les hormones agissent en votre faveur aujourd\'hui.</string>
+    <string name="phase_follicular_message_6">Vous avez l\'énergie nécessaire pour affronter les défis head-on.</string>
+
+    <string name="phase_mid_cycle_message_1">Votre corps se prépare à l\'ovulation - vous êtes dans une période fertile !</string>
+    <string name="phase_mid_cycle_message_2">C\'est le moment où votre fertilité est au maximum - célébrez le rythme de votre corps.</string>
+    <string name="phase_mid_cycle_message_3">Vous pouvez ressentir plus de sensibilité envers les autres autour de vous.</string>
+    <string name="phase_mid_cycle_message_4">Les changements subtils dans votre corps sont beaux et naturels.</string>
+    <string name="phase_mid_cycle_message_5">Votre corps fonctionne parfaitement à cet instant.</string>
+    <string name="phase_mid_cycle_message_6">Cette phase peut apporter une intuition et une conscience accrues.</string>
+
+    <string name="phase_luteal_message_1">Vous êtes dans un temps de réflexion - c\'est précieux aussi.</string>
+    <string name="phase_luteal_message_2">L\'énergie de cette phase est plus interne et réfléchie.</string>
+    <string name="phase_luteal_message_3">Votre corps se prépare pour le prochain cycle - soyez gentille avec vous-même.</string>
+    <string name="phase_luteal_message_4">Cette phase est parfaite pour le repos, la rédaction ou les soins personnels.</string>
+    <string name="phase_luteal_message_5">Vous montrez de la force à travers ce processus naturel.</string>
+    <string name="phase_luteal_message_6">Le calme avant la prochaine règle peut être un cadeau de paix.</string>
+
+    <!-- Phase feelings -->
+    <string name="phase_menstrual_feelings">Certaines personnes ressentent des crampes, de la fatigue ou des changements d\'humeur pendant cette phase.</string>
+    <string name="phase_follicular_feelings">Certaines personnes peuvent se sentir plus énergiques et avoir une pensée plus claire pendant cette phase.</string>
+    <string name="phase_mid_cycle_feelings">Certaines personnes peuvent remarquer une légère augmentation de la température corporelle ou se sentir plus fertiles à ce moment-là.</string>
+    <string name="phase_luteal_feelings">Certaines personnes notent un gonflement, des changements d\'humeur ou une sensibilité des seins pendant cette phase.</string>
+
+    <!-- Phase pregnancy likelihood -->
+    <string name="phase_menstrual_pregnancy">La probabilité de grossesse est faible pendant cette phase.</string>
+    <string name="phase_follicular_pregnancy">La probabilité de grossesse augmente à mesure que l\'ovulation approche.</string>
+    <string name="phase_mid_cycle_pregnancy">C\'est le moment le plus fertile du cycle, avec une probabilité plus élevée de grossesse.</string>
+    <string name="phase_luteal_pregnancy">La probabilité de grossesse est plus faible après l\'ovulation mais reste possible.</string>
+
+    <!-- Phase tips -->
+    <string name="phase_menstrual_tips">Restez hydraté et reposez-vous quand nécessaire. Un exercice léger peut aider à soulager les crampes.</string>
+    <string name="phase_follicular_tips">C\'est un bon moment pour l\'activité physique et la planification. Certaines personnes se sentent plus créatives pendant cette phase.</string>
+    <string name="phase_mid_cycle_tips">Suivez les symptômes que vous remarquez, car ils peuvent aider à identifier le moment de l\'ovulation.</string>
+    <string name="phase_luteal_tips">Concentrez-vous sur le soin de vous-même et la relaxation. Certaines personnes trouvent utile de garder un journal de leurs symptômes.</string>
+
+    <!-- Disclaimer -->
+    <string name="cycle_prediction_disclaimer">Ceci est une estimation basée sur vos cycles passés. Elle peut être incorrecte, surtout si vos cycles sont irréguliers. Elle ne doit pas être utilisée comme méthode contraceptive.</string>
+
+    <string name="day_edit_title">Détails du jour</string>
+    <string name="day_edit_period_day">Jour de règle</string>
+    <string name="day_edit_save">Enregistrer</string>
+    <string name="day_edit_delete_all">Supprimer tous les détails de ce jour</string>
+    <string name="day_edit_unmark_confirm_title">Retirer ce jour de règle ?</string>
+    <string name="day_edit_unmark_confirm">Désactiver le jour de règle pour %1$s ? Vos symptômes, votre flux et votre note seront conservés.</string>
+    <string name="day_edit_unmark_confirm_action">Retirer</string>
+    <string name="day_edit_delete_confirm_title">Supprimer tous les détails ?</string>
+    <string name="day_edit_delete_confirm">Supprimer tous les détails pour %1$s ? Cela inclut le jour de règle, le flux, les symptômes et la note.</string>
+
+    <string name="day_log_loading">Chargement…</string>
+    <string name="day_log_load_error">Impossible de charger le journal pour ce jour. Veuillez réessayer.</string>
+    <string name="day_log_retry">Réessayer</string>
+    <string name="day_log_date_label">Date</string>
+    <string name="day_log_symptoms_label">Symptômes</string>
+    <string name="day_log_flow_label">Flux</string>
+    <string name="day_log_flow_none">Aucun</string>
+    <string name="day_log_flow_light">Léger</string>
+    <string name="day_log_flow_medium">Moyen</string>
+    <string name="day_log_flow_heavy">Abondant</string>
+    <string name="day_log_note_label">Note (optionnelle)</string>
+    <string name="day_log_note_counter">%1$d / %2$d</string>
+    <string name="day_log_saving">Enregistrement…</string>
+    <string name="day_log_error_database">Impossible d\'accéder à la base de données. Veuillez réessayer.</string>
+    <string name="day_log_error_save">Impossible d\'enregistrer le journal. Veuillez réessayer.</string>
+    <string name="day_log_error_delete">Impossible de supprimer le journal. Veuillez réessayer.</string>
+
+    <string name="symptom_cramps">Crampes</string>
+    <string name="symptom_headache">Migraine</string>
+    <string name="symptom_fatigue">Fatigue</string>
+    <string name="symptom_mood_changes">Changements d\'humeur</string>
+    <string name="symptom_bloating">Ballonnement</string>
+    <string name="symptom_back_pain">Douleur lombaire</string>
+    <string name="symptom_nausea">Nausées</string>
+
+    <string name="calendar_title">Calendrier</string>
+    <string name="calendar_legend_open">Afficher la légende du calendrier</string>
+    <string name="calendar_legend_title">Légende du calendrier</string>
+    <string name="calendar_legend_days_title">Jours</string>
+    <string name="calendar_legend_flow_title">Flux</string>
+    <string name="calendar_legend_symptoms_title">Symptômes</string>
+    <string name="calendar_legend_note_title">Notes</string>
+    <string name="calendar_legend_note">Note ajoutée</string>
+    <string name="calendar_legend_flow_none">Aucune icône de flux n\'est affichée lorsque le flux est absent.</string>
+    <string name="calendar_day_flow">Flux : %1$s</string>
+    <string name="calendar_day_symptom">Symptôme : %1$s</string>
+    <string name="calendar_day_more_symptoms_short">+%1$d</string>
+    <string name="calendar_day_note">Note ajoutée</string>
+
+    <plurals name="calendar_day_more_symptoms">
+        <item quantity="one">%1$d symptôme de plus</item>
+        <item quantity="other">%1$d symptômes de plus</item>
+    </plurals>
+    <string name="calendar_loading">Chargement…</string>
+    <string name="calendar_error">Impossible de charger vos données. Veuillez réessayer.</string>
+    <string name="calendar_retry">Réessayer</string>
+    <string name="calendar_previous_month">Précédent</string>
+    <string name="calendar_next_month">Suivant</string>
+    <string name="calendar_legend_logged">règle enregistrée</string>
+    <string name="calendar_legend_predicted">règle estimée (estimation uniquement)</string>
+    <string name="calendar_legend_fertile">Fenêtre fertile estimée</string>
+    <string name="calendar_phases_title">Phases estimées</string>
+    <string name="calendar_phases_disclaimer">Les phases sont des estimations approximatives, pas un avis médical.</string>
+    <string name="calendar_day_today">Aujourd\'hui</string>
+    <string name="calendar_day_logged">règle enregistrée</string>
+    <string name="calendar_day_predicted">règle estimée, estimation uniquement</string>
+    <string name="calendar_day_fertile">Fenêtre fertile estimée</string>
+    <string name="calendar_day_highlighted">Mis en évidence depuis l\'accueil</string>
+    <string name="calendar_day_marked">Jour marqué comme jour de règle.</string>
+    <string name="calendar_day_phase">Phase estimée : %1$s</string>
+    <string name="calendar_day_removed">Jour retiré de règle.</string>
+    <string name="calendar_details_deleted">Détails du jour supprimés.</string>
+    <string name="calendar_undo_done">Modification annulée.</string>
+    <string name="calendar_undo_failed">Impossible d\'annuler. Veuillez réessayer.</string>
+    <string name="calendar_action_failed">Impossible de mettre à jour la règle. Veuillez réessayer.</string>
+    <string name="calendar_day_selected">Sélectionné</string>
+    <string name="calendar_day_in_range">Dans la plage sélectionnée</string>
+    <string name="calendar_day_range_start">Début de la plage</string>
+    <string name="calendar_day_range_end">Fin de la plage</string>
+    <string name="calendar_day_single_day">Plage d\'un seul jour</string>
+    <string name="calendar_details_symptoms_label">Symptômes</string>
+    <string name="calendar_details_note_label">Note</string>
+    <string name="calendar_details_estimate">Estimation</string>
+    <string name="day_sheet_add_or_edit">Ajouter ou modifier des détails</string>
+    <string name="calendar_range_confirm_title">Enregistrer cette règle ?</string>
+    <string name="calendar_range_confirm_single">Enregistrer %1$s comme une règle ?</string>
+    <string name="calendar_range_confirm_range">Enregistrer la règle du %1$s au %2$s ?</string>
+    <string name="calendar_range_logged">règle enregistrée.</string>
+    <string name="calendar_period_removed">règle retirée.</string>
+    <string name="calendar_remove_dialog_title">Retirer le jour de règle ?</string>
+    <string name="calendar_remove_dialog_message">%1$s est un jour de règle.</string>
+    <string name="calendar_remove_dialog_period">Règle : du %1$s au %2$s</string>
+    <string name="calendar_remove_this_day">Retirer ce jour</string>
+    <string name="calendar_remove_whole_period">Retirer toute la règle</string>
+
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_privacy_note">Tout reste sur cet appareil. L\'exportation et l\'importation utilisent uniquement les fichiers que vous choisissez.</string>
+    <string name="settings_language_title">Langue</string>
+    <string name="settings_language_system">Langue par défaut du système</string>
+    <string name="settings_language_english">Anglais</string>
+    <string name="settings_language_french">Français</string>
+    <string name="settings_skin_title">Apparence</string>
+    <string name="settings_skin_default">Brutalist</string>
+    <string name="settings_skin_warm">Cassonada</string>
+    <string name="settings_skin_high_contrast">Blackity Black</string>
+    <string name="settings_data_title">Vos données</string>
+    <string name="settings_reminders_title">Rappels</string>
+    <string name="settings_reminders_daily_title">Vérification quotidienne</string>
+    <string name="settings_reminders_daily_description">Un rappel quotidien à l\'heure que vous choisissez.</string>
+    <string name="settings_reminders_upcoming_title">Rappels de règle à venir</string>
+    <string name="settings_reminders_upcoming_empty">Aucun rappel de règle à venir pour le moment.</string>
+    <string name="settings_reminders_no_estimate">Ajoutez au moins deux règles pour programmer des rappels de règle à venir.</string>
+    <string name="settings_reminders_add">Ajouter un rappel</string>
+    <string name="settings_reminders_edit_action">Modifier</string>
+    <string name="settings_reminders_delete">Supprimer</string>
+    <string name="settings_reminders_delete_confirm_title">Supprimer ce rappel ?</string>
+    <string name="settings_reminders_delete_confirm_message">Ce rappel sera supprimé de cet appareil. Cette action ne peut pas être annulée.</string>
+    <string name="settings_reminders_delete_confirm">Supprimer le rappel</string>
+    <string name="settings_reminders_new">Nouveau rappel</string>
+    <string name="settings_reminders_edit_title">Modifier le rappel</string>
+    <string name="settings_reminders_time">Heure</string>
+    <string name="settings_reminders_offset_label">Jours avant le début estimé</string>
+    <string name="settings_reminders_offset_help">Négatif pour avant, 0 pour l\'estimation, positif pour après.</string>
+    <string name="settings_reminders_offset_error">Entrez un nombre entier de %1$d à %2$d.</string>
+    <string name="settings_reminders_label_label">Libellé (optionnel)</string>
+    <string name="settings_reminders_label_help">N\'apparaît que dans les notifications lorsque l\'affichage des détails est activé.</string>
+    <string name="settings_reminders_enabled">Activé</string>
+    <string name="settings_reminders_save">Enregistrer le rappel</string>
+    <string name="settings_reminders_permission_needed">Les notifications sont bloquées. Autorisez les notifications pour Thaleia afin d\'utiliser les rappels ; les rappels restent désactivés jusqu\'à ce que vous le fassiez.</string>
+    <string name="settings_reminders_show_details_title">Afficher les libellés des rappels sur l\'écran de verrouillage</string>
+    <string name="settings_reminders_show_details_help">Lorsque cette option est désactivée, les notifications utilisent toujours le message générique.</string>
+    <string name="settings_reminder_summary">%1$s · %2$s</string>
+    <string name="settings_reminder_on_estimate">Au début estimé</string>
+    <string name="settings_reminder_save_failed_title">Impossible d\'enregistrer le rappel</string>
+    <string name="settings_reminder_save_failed_message">Impossible d\'enregistrer les paramètres du rappel. Veuillez réessayer.</string>
+
+    <plurals name="settings_reminder_days_before">
+        <item quantity="one">%1$d jour avant le début estimé</item>
+        <item quantity="other">%1$d jours avant le début estimé</item>
+    </plurals>
+
+    <plurals name="settings_reminder_days_after">
+        <item quantity="one">%1$d jour après le début estimé</item>
+        <item quantity="other">%1$d jours après le début estimé</item>
+    </plurals>
+
+    <string name="reminder_channel_name">Rappels</string>
+    <string name="reminder_channel_description">Rappels locaux de Thaleia</string>
+    <string name="reminder_notification_title">Rappel Thaleia</string>
+    <string name="reminder_notification_text">Ouvrez Thaleia pour vérifier</string>
+    <string name="settings_help_action">Aide</string>
+    <string name="settings_working">Traitement…</string>
+    <string name="settings_export_action">Exporter mes données</string>
+    <string name="settings_export_unencrypted_note">Les fichiers exportés ne sont pas chiffrés. Stockez le fichier dans un endroit sûr.</string>
+    <string name="settings_import_action">Importer des données</string>
+    <string name="settings_import_help">Choisissez un fichier de sauvegarde Thaleia. Vous pouvez décider si vous souhaitez remplacer ou fusionner vos données après qu\'elles aient été vérifiées.</string>
+    <string name="settings_import_dialog_title">Importer la sauvegarde ?</string>
+    <string name="settings_import_dialog_message">Règles : %1$d\nJournaux : %2$d\n\nRemplacer les données existantes ou fusionner la sauvegarde avec celles-ci ?</string>
+    <string name="settings_import_replace">Remplacer les données existantes</string>
+    <string name="settings_import_merge">Fusionner avec les données existantes</string>
+    <string name="settings_import_invalid_title">Fichier de sauvegarde invalide</string>
+    <string name="settings_import_invalid_message">Ce fichier n\'est pas une sauvegarde Thaleia valide. Rien n\'a été modifié.</string>
+    <string name="settings_import_unsupported_title">Version de sauvegarde non prise en charge</string>
+    <string name="settings_import_unsupported_message">Cette sauvegarde utilise une version de format que Thaleia ne prend pas en charge. Rien n\'a été modifié.</string>
+    <string name="settings_import_read_failed_title">Échec de l\'importation</string>
+    <string name="settings_import_read_failed_message">Impossible de lire ce fichier. Rien n\'a été modifié. Veuillez réessayer.</string>
+    <string name="settings_import_failed_title">Échec de l\'importation</string>
+    <string name="settings_import_failed_message">Impossible d\'importer la sauvegarde. Rien n\'a été modifié. Veuillez réessayer.</string>
+    <string name="settings_export_failed_title">Échec de l\'exportation</string>
+    <string name="settings_export_failed_message">Impossible d\'enregistrer le fichier d\'exportation. Veuillez réessayer.</string>
+    <string name="settings_delete_action">Supprimer toutes mes données</string>
+    <string name="settings_delete_help">Supprime toutes les règles, journaux et paramètres stockés sur cet appareil.</string>
+    <string name="settings_delete_first_title">Supprimer toutes les données ?</string>
+    <string name="settings_delete_first_message">Cela supprime définitivement toutes les règles, journaux et paramètres de cet appareil. Les fichiers déjà exportés ne sont pas affectés. Cette action ne peut pas être annulée.</string>
+    <string name="settings_delete_continue">Continuer</string>
+    <string name="settings_delete_typed_title">Confirmer la suppression</string>
+    <string name="settings_delete_typed_message">Tapez DELETE pour supprimer définitivement toutes les données de cet appareil.</string>
+    <string name="settings_delete_typed_label">Tapez DELETE</string>
+    <string name="settings_delete_typed_confirm">Supprimer tout</string>
+    <string name="settings_delete_failed_title">Échec de la suppression</string>
+    <string name="settings_delete_failed_message">Impossible de supprimer toutes les données. Veuillez réessayer.</string>
+    <string name="settings_exported">Vos données ont été exportées.</string>
+    <string name="settings_imported">Sauvegarde importée.</string>
+    <string name="settings_deleted">Toutes les données ont été supprimées.</string>
+
+    <string name="help_title">Aide</string>
+    <string name="help_log_title">Enregistrer une règle</string>
+    <string name="help_log_body">Depuis l\'accueil, appuyez sur Enregistrer une règle, ou ouvrez le calendrier et appuyez sur un jour. Activez le jour de règle, choisissez le flux si vous le souhaitez, puis enregistrez. Vous pouvez aussi ajouter des symptômes et une note.</string>
+    <string name="help_estimates_title">Estimations et phases</string>
+    <string name="help_estimates_body">Après au moins deux règles, Thaleia estime votre prochaine règle à partir des durées récentes du cycle. Les phases du cycle (menstruel, folliculaire, milieu du cycle et lutéal) sont des bandes approximatives basées sur les moyennes ; elles ne sont pas des prédictions de fertilité ou d\'ovulation. Si la date estimée passe sans nouvelle règle, l\'accueil montre combien de jours se sont écoulés, jusqu\'à 60 jours. Les estimations peuvent être incorrectes.</string>
+    <string name="help_fix_title">Corriger une erreur</string>
+    <string name="help_fix_body">Ouvrez le calendrier et appuyez sur un jour pour voir ses détails, ou touchez et maintenez puis faites glisser sur plusieurs jours pour marquer une règle. Appuyez sur + sur un jour pour le modifier : désactivez le jour de règle ou supprimez tous les détails de ce jour. Le retrait et les suppressions demandent une confirmation, et vous pouvez annuler. Vous pouvez aussi utiliser les raccourcis de l\'application pour marquer ou retirer aujourd\'hui comme jour de règle.</string>
+    <string name="help_privacy_title">Vos données et votre confidentialité</string>
+    <string name="help_privacy_body">Les règles, détails du jour et paramètres que vous entrez restent dans le stockage privé de cette application sur ce téléphone. Il n\'y a pas de compte, pas de synchronisation cloud, et l\'application n\'utilise pas le réseau.</string>
+    <string name="help_export_title">Exporter et supprimer des données</string>
+    <string name="help_export_body">Dans Paramètres, Exporter mes données enregistre une sauvegarde JSON dans un fichier que vous choisissez. Le fichier n\'est pas chiffré. Importer des données restaure une sauvegarde. Supprimer toutes mes données supprime définitivement les règles, journaux et paramètres de ce téléphone ; les fichiers déjà exportés ne sont pas affectés.</string>
+    <string name="help_reminders_title">Rappels</string>
+    <string name="help_reminders_body">Dans Paramètres, activez la vérification quotidienne ou ajoutez des rappels avant, pendant ou après la règle estimée suivante. Les rappels sont programmés localement et peuvent être retardés par le système ; les rappels de règle à venir nécessitent une estimation. Les notifications ne contiennent aucune date, symptôme ou note, et les libellés sont masqués sauf si vous activez les détails sur l\'écran de verrouillage. L\'autorisation de notification est demandée uniquement lorsque vous activez un rappel. Les estimations ne sont pas des conseils médicaux ni une méthode de contraception.</string>
+    <string name="help_language_title">Langue</string>
+    <string name="help_language_body">Changez la langue dans Paramètres : Langue par défaut du système, Anglais ou Français. Le changement s\'applique immédiatement.</string>
+    <string name="help_disclaimer_title">Avertissement</string>
+    <string name="help_disclaimer_body">Thaleia n\'est pas un appareil médical ni une méthode de contraception. Il ne fournit pas d\'avis médical. Parlez à un professionnel de santé concernant votre santé ou votre contraception.</string>
+
+    <string name="help_cycle_phases_title">Phases du cycle</string>
+    <string name="help_cycle_phases_body">Découvrez les différentes phases de votre cycle menstruel et ce à quoi vous attendre pendant chacune.</string>
+
+    <string name="settings_reminders_pause_tracking_title">Mettre le suivi en pause</string>
+    <string name="settings_reminders_pause_tracking_help">Lorsque cette option est activée, tous les rappels sont désactivés et aucune nouvelle règle ne sera suivie.</string>
+
+    <string name="action_back">Retour</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_ok">OK</string>
+    <string name="action_undo">Annuler</string>
+    <string name="home_phase_neutral_message">Prenez soin de vous aujourd\'hui.</string>
+
+    <string name="shortcut_period_mark_short">Enregistrer jour de règle</string>
+    <string name="shortcut_period_mark_long">Enregistrer aujourd\'hui comme jour de règle</string>
+    <string name="shortcut_period_unmark_short">Retirer jour de règle</string>
+    <string name="shortcut_period_unmark_long">Retirer aujourd\'hui des jours de règle</string>
+    <string name="shortcut_period_marked">Aujourd\'hui marqué comme jour de règle.</string>
+    <string name="shortcut_period_already_marked">Aujourd\'hui est déjà marqué comme jour de règle.</string>
+    <string name="shortcut_period_unmarked">Aujourd\'hui retiré comme jour de règle.</string>
+    <string name="shortcut_period_not_marked">Aujourd\'hui n\'est pas marqué comme jour de règle.</string>
+</resources>

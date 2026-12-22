@@ -1,0 +1,494 @@
+package com.paper.thaleia.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.paper.thaleia.R
+import com.paper.thaleia.domain.CalendarDateRange
+import com.paper.thaleia.domain.CyclePhase
+import com.paper.thaleia.domain.CycleProgression
+import com.paper.thaleia.domain.LateCycleStatus
+import com.paper.thaleia.domain.MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT
+import com.paper.thaleia.ui.cyclePhaseWarmMessage
+import com.paper.thaleia.ui.descriptionRes
+import com.paper.thaleia.ui.formatForDisplay
+import com.paper.thaleia.ui.formatShortForDisplay
+import com.paper.thaleia.ui.labelRes
+import com.paper.thaleia.ui.phaseColor
+import com.paper.thaleia.ui.theme.LocalSkin
+import java.time.LocalDate
+
+@Composable
+fun HomeRoute(
+    viewModel: HomeViewModel,
+    onOpenCalendar: () -> Unit,
+    onShowOnCalendar: (CalendarDateRange) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenCyclePhases: () -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    LaunchedEffect(Unit) { viewModel.refresh() }
+    HomeScreen(
+        uiState = uiState,
+        onOpenCalendar = onOpenCalendar,
+        onShowOnCalendar = onShowOnCalendar,
+        onOpenSettings = onOpenSettings,
+        onOpenHelp = onOpenHelp,
+        onOpenCyclePhases = onOpenCyclePhases,
+        onRetry = viewModel::refresh,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    uiState: HomeUiState,
+    onOpenCalendar: () -> Unit,
+    onShowOnCalendar: (CalendarDateRange) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenCyclePhases: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    var showPhaseInfo by rememberSaveable { mutableStateOf(false) }
+    val showOnCalendarLabel = stringResource(R.string.home_cell_show_on_calendar)
+    val locale = LocalConfiguration.current.locales[0]
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.home_title)) },
+                actions = {
+                    IconButton(onClick = onOpenHelp) {
+                        Icon(
+                            painter = painterResource(LocalSkin.current.icons.help),
+                            contentDescription = stringResource(R.string.home_open_help),
+                        )
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            painter = painterResource(LocalSkin.current.icons.settings),
+                            contentDescription = stringResource(R.string.home_open_settings),
+                        )
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            when {
+                uiState.isLoading -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CircularProgressIndicator()
+                        Text(
+                            text = stringResource(R.string.home_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+
+                uiState.hasError -> {
+                    Text(
+                        text = stringResource(R.string.home_error),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(onClick = onRetry) {
+                        Text(stringResource(R.string.home_retry))
+                    }
+                }
+
+                !uiState.hasCycles -> {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_empty_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = stringResource(R.string.home_empty_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+
+                else -> {
+                    uiState.currentPhase?.let { phase ->
+                        val phaseRange = uiState.highlights.phase
+                        Card(
+                            modifier = if (phaseRange != null) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClickLabel = showOnCalendarLabel) {
+                                        onShowOnCalendar(phaseRange)
+                                    }
+                            } else {
+                                Modifier.fillMaxWidth()
+                            },
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_phase_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = stringResource(phase.labelRes()),
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    IconButton(onClick = { showPhaseInfo = true }) {
+                                        Icon(
+                                            painter = painterResource(LocalSkin.current.icons.info),
+                                            contentDescription = stringResource(R.string.home_phase_about),
+                                        )
+                                    }
+                                }
+                                if (uiState.lateCycleStatus == null && uiState.hasCycles) {
+                                    val currentDate = LocalDate.now()
+                                    val messageId = cyclePhaseWarmMessage(phase, currentDate)
+                                    Text(
+                                        text = stringResource(messageId),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                } else {
+                                    Text(
+                                        text = stringResource(R.string.home_phase_neutral_message),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.home_phase_disclaimer),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+
+                    uiState.fertileWindow?.let { fertileWindow ->
+                        val fertileRange = uiState.highlights.fertileWindow
+                        Card(
+                            modifier = if (fertileRange != null) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClickLabel = showOnCalendarLabel) {
+                                        onShowOnCalendar(fertileRange)
+                                    }
+                            } else {
+                                Modifier.fillMaxWidth()
+                            },
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_fertile_window_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = "${fertileWindow.start.formatForDisplay(locale)} - ${fertileWindow.endInclusive.formatForDisplay(locale)}",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                )
+                                uiState.fertileWindowReason?.let { reason ->
+                                    Text(
+                                        text = reason,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    val estimateDate = uiState.estimateDate
+                    if (estimateDate != null) {
+                        val estimateRange = uiState.highlights.estimatedPeriod
+                        Card(
+                            modifier = if (estimateRange != null) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClickLabel = showOnCalendarLabel) {
+                                        onShowOnCalendar(estimateRange)
+                                    }
+                            } else {
+                                Modifier.fillMaxWidth()
+                            },
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_estimate_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = estimateDate.formatForDisplay(locale),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                )
+                                val average = uiState.averageCycleLengthDays
+                                if (average != null) {
+                                    Text(
+                                        text = pluralStringResource(
+                                            R.plurals.home_estimate_basis,
+                                            uiState.cyclesInAverage,
+                                            uiState.cyclesInAverage,
+                                            average,
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                uiState.lastCycleStart?.let { start ->
+                                    val end = uiState.lastCycleEnd
+                                    val lastCycleText = if (end != null) {
+                                        stringResource(
+                                            R.string.home_last_cycle,
+                                            start.formatShortForDisplay(locale),
+                                            end.formatShortForDisplay(locale),
+                                        )
+                                    } else {
+                                        stringResource(
+                                            R.string.home_last_cycle_start_only,
+                                            start.formatShortForDisplay(locale),
+                                        )
+                                    }
+                                    Text(
+                                        text = lastCycleText,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                when (val late = uiState.lateCycleStatus) {
+                                    null -> Unit
+                                    is LateCycleStatus.Late -> Text(
+                                        text = pluralStringResource(
+                                            R.plurals.home_late_days,
+                                            late.daysLate,
+                                            late.daysLate,
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+
+                                    LateCycleStatus.TooLongSinceLastStart -> Text(
+                                        text = stringResource(
+                                            R.string.home_late_too_long,
+                                            MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT,
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.home_estimate_unavailable),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+
+                    uiState.cycleDay?.let { cycleDay ->
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = stringResource(R.string.home_cycle_day, cycleDay),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                IconButton(onClick = onOpenCalendar) {
+                                    Icon(
+                                        painter = painterResource(LocalSkin.current.icons.calendar),
+                                        contentDescription = stringResource(R.string.home_open_calendar_description),
+                                    )
+                                }
+                            }
+                            uiState.progression?.let { progression ->
+                                CycleProgressionRow(
+                                    progression = progression,
+                                    cycleDay = cycleDay,
+                                    averageCycleLengthDays = uiState.averageCycleLengthDays,
+                                    currentPhase = uiState.currentPhase,
+                                    onClick = onOpenCalendar,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!uiState.isLoading && !uiState.hasError) {
+                Button(
+                    onClick = onOpenCalendar,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        painter = painterResource(LocalSkin.current.icons.calendar),
+                        contentDescription = null,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.home_log_period))
+                }
+            }
+        }
+    }
+
+    val phase = uiState.currentPhase
+    if (showPhaseInfo && phase != null) {
+        AlertDialog(
+            onDismissRequest = { showPhaseInfo = false },
+            title = { Text(stringResource(phase.labelRes())) },
+            text = { Text(stringResource(phase.descriptionRes())) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPhaseInfo = false
+                        onOpenCyclePhases()
+                    },
+                ) {
+                    Text(stringResource(R.string.cycle_phases_title))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPhaseInfo = false }) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun CycleProgressionRow(
+    progression: CycleProgression,
+    cycleDay: Int,
+    averageCycleLengthDays: Int?,
+    currentPhase: CyclePhase?,
+    onClick: () -> Unit,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val startLabel = progression.startDate.formatShortForDisplay(locale)
+    val endLabel = progression.endDate.formatShortForDisplay(locale)
+    val average = averageCycleLengthDays ?: progression.days.size
+    val description = if (currentPhase != null) {
+        stringResource(
+            R.string.home_progression_description,
+            cycleDay,
+            average,
+            stringResource(currentPhase.labelRes()),
+        )
+    } else {
+        stringResource(R.string.home_progression_description_no_phase, cycleDay, average)
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+            },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            progression.days.forEach { day ->
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(
+                                if (day.isToday) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    Color.Transparent
+                                },
+                            ),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(12.dp)
+                            .background(phaseColor(day.phase)),
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = startLabel,
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
+                text = stringResource(R.string.home_progression_end_label, endLabel),
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}

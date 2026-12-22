@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_period_start"
+        android:shortcutId="mark_today_as_period_day"
+        android:shortcutLongLabel="@string/shortcut_period_mark_long"
+        android:shortcutShortLabel="@string/shortcut_period_mark_short">
+        <intent
+            android:action="com.paper.thaleia.action.MARK_PERIOD_TODAY"
+            android:targetClass="com.paper.thaleia.PeriodShortcutActivity"
+            android:targetPackage="com.paper.thaleia" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_period_end"
+        android:shortcutId="unmark_today_as_period_day"
+        android:shortcutLongLabel="@string/shortcut_period_unmark_long"
+        android:shortcutShortLabel="@string/shortcut_period_unmark_short">
+        <intent
+            android:action="com.paper.thaleia.action.UNMARK_PERIOD_TODAY"
+            android:targetClass="com.paper.thaleia.PeriodShortcutActivity"
+            android:targetPackage="com.paper.thaleia" />
+    </shortcut>
+</shortcuts>
