@@ -6,8 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,9 +40,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.PhaseWarmMessage
@@ -89,159 +93,82 @@ fun AetherHomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+                .verticalScroll(rememberScrollState()),
         ) {
             when {
                 uiState.isLoading -> Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 48.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     CircularProgressIndicator()
                     Text(stringResource(R.string.home_loading), style = MaterialTheme.typography.bodyMedium)
                 }
-                uiState.hasError -> {
+                uiState.hasError -> Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Text(stringResource(R.string.home_error), color = MaterialTheme.colorScheme.error)
                     SkinOutlinedButton(onClick = actions.onRetry) { Text(stringResource(R.string.home_retry)) }
                 }
                 else -> {
                     if (uiState.hasCycles) {
-                        AetherSkyHero(uiState, actions)
-                        val phase = uiState.currentPhase
-                        if (phase != null) {
-                            SkinCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                            ) {
-                                PhaseWarmMessage(
-                                    phase = phase,
-                                    hasCycles = uiState.hasCycles,
-                                    lateCycleStatus = uiState.lateCycleStatus,
-                                )
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            val fertile = uiState.fertileWindow
-                            if (fertile != null) {
-                                val range = uiState.highlights.fertileWindow
-                                SkinCard(
-                                    modifier = Modifier.weight(1.15f),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
-                                    onClick = range?.let { { actions.onShowOnCalendar(it) } },
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.home_fertile_window_title),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    FertileWindowDates(fertile.start, fertile.endInclusive)
-                                    uiState.fertileWindowReason?.let { reason ->
-                                        Text(
-                                            text = reason,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                            SkinCard(
-                                modifier = Modifier.weight(0.85f),
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.home_estimate_title),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                val estimate = uiState.estimateDate
-                                if (estimate != null) {
-                                    Text(
-                                        text = estimate.formatForDisplay(locale),
-                                        fontFamily = FontFamily.Serif,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                    periodCountdownLabel(uiState)?.let { countdown ->
-                                        Text(
-                                            text = countdown,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                } else {
-                                    Text(
-                                        text = stringResource(R.string.home_estimate_unavailable),
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        SkinCard(modifier = Modifier.fillMaxWidth()) {
-                            SkinSectionTitle(title = stringResource(R.string.home_empty_title))
-                            Text(
-                                text = stringResource(R.string.home_empty_body),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
+                        AetherSkyBand(uiState, actions)
                     }
-                    if (uiState.todayDate != null) {
-                        SkinCard(modifier = Modifier.fillMaxWidth()) {
-                            SkinSectionTitle(title = stringResource(R.string.home_today_title))
-                            SkinTodaySummary(uiState)
-                            if (uiState.todayExpanded) {
-                                SkinTodayEditor(uiState = uiState, actions = actions)
-                            } else {
-                                SkinOutlinedButton(
-                                    onClick = actions.onExpandToday,
-                                    enabled = !uiState.todaySaving,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(R.string.home_today_tell_me))
-                                }
-                            }
-                        }
-                    }
-                    if (uiState.hasCycles) {
-                        uiState.cycleDay?.let { day ->
-                            SkinCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                            ) {
-                                SkinSectionTitle(title = stringResource(R.string.home_cycle_horizon))
-                                Text(
-                                    text = stringResource(R.string.home_cycle_day, day),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                uiState.progression?.let { progression ->
-                                    SkinCycleProgression(
-                                        progression = progression,
-                                        cycleDay = day,
-                                        averageCycleLengthDays = uiState.averageCycleLengthDays,
-                                        currentPhase = uiState.currentPhase,
-                                        onClick = actions.onOpenCalendar,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    SkinPrimaryButton(
-                        onClick = actions.onOpenCalendar,
-                        modifier = Modifier.fillMaxWidth(),
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 22.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.calendar),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.home_log_period))
+                        if (uiState.hasCycles) {
+                            uiState.currentPhase?.let { phase -> AetherWarmMessage(phase, uiState) }
+                            AetherForecastRow(uiState, actions)
+                        } else {
+                            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                                SkinSectionTitle(title = stringResource(R.string.home_empty_title))
+                                Text(
+                                    text = stringResource(R.string.home_empty_body),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
+                        }
+                        if (uiState.todayDate != null) {
+                            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                                SkinSectionTitle(title = stringResource(R.string.home_today_title))
+                                SkinTodaySummary(uiState)
+                                if (uiState.todayExpanded) {
+                                    SkinTodayEditor(uiState = uiState, actions = actions)
+                                } else {
+                                    SkinOutlinedButton(
+                                        onClick = actions.onExpandToday,
+                                        enabled = !uiState.todaySaving,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(stringResource(R.string.home_today_tell_me))
+                                    }
+                                }
+                            }
+                        }
+                        if (uiState.hasCycles) {
+                            uiState.cycleDay?.let { day -> AetherCycleHorizon(day, uiState, actions) }
+                        }
+                        SkinPrimaryButton(
+                            onClick = actions.onOpenCalendar,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(
+                                painter = painterResource(LocalSkin.current.icons.calendar),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(stringResource(R.string.home_log_period))
+                        }
                     }
                 }
             }
@@ -249,8 +176,9 @@ fun AetherHomeScreen(
     }
 }
 
+/** Full-width sky band with a centered sun dial. No card frame, so it reads as open air. */
 @Composable
-private fun AetherSkyHero(uiState: HomeUiState, actions: HomeActions) {
+private fun AetherSkyBand(uiState: HomeUiState, actions: HomeActions) {
     val phase = uiState.currentPhase
     if (phase == null && uiState.cycleDay == null) return
     val dark = LocalDarkTheme.current
@@ -265,7 +193,7 @@ private fun AetherSkyHero(uiState: HomeUiState, actions: HomeActions) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
+            .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
             .background(Brush.verticalGradient(heroColors))
             .then(
                 if (range != null) {
@@ -276,110 +204,262 @@ private fun AetherSkyHero(uiState: HomeUiState, actions: HomeActions) {
             ),
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            val sun = Offset(size.width * 0.78f, size.height * 0.34f)
+            val sunCenter = Offset(size.width * 0.5f, size.height * 0.38f)
+            val sunRadius = size.width * 0.25f
             drawCircle(
-                color = if (dark) Color(0xFFB8D9F0).copy(alpha = 0.12f) else Color.White.copy(alpha = 0.42f),
-                radius = size.width * 0.15f,
-                center = sun,
+                color = if (dark) Color(0xFFB8D9F0).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.5f),
+                radius = sunRadius,
+                center = sunCenter,
             )
             drawCircle(
-                color = onHero.copy(alpha = 0.07f),
-                radius = size.width * 0.24f,
-                center = sun,
-            )
-            val arcTopLeft = Offset(size.width * 0.16f, size.height * 0.54f)
-            val arcSize = Size(size.width * 1.15f, size.height * 0.95f)
-            drawArc(
-                color = onHero.copy(alpha = 0.12f),
-                startAngle = 185f,
-                sweepAngle = 170f,
-                useCenter = false,
-                topLeft = arcTopLeft,
-                size = arcSize,
+                color = onHero.copy(alpha = 0.10f),
+                radius = sunRadius * 1.22f,
+                center = sunCenter,
                 style = Stroke(width = 1.5.dp.toPx()),
             )
+            val horizonY = size.height * 0.86f
+            drawLine(
+                color = onHero.copy(alpha = 0.20f),
+                start = Offset(0f, horizonY),
+                end = Offset(size.width, horizonY),
+                strokeWidth = 1.dp.toPx(),
+            )
             drawArc(
-                color = onHero.copy(alpha = 0.07f),
-                startAngle = 195f,
-                sweepAngle = 150f,
+                color = onHero.copy(alpha = 0.10f),
+                startAngle = 190f,
+                sweepAngle = 160f,
                 useCenter = false,
-                topLeft = Offset(size.width * 0.03f, size.height * 0.66f),
-                size = Size(size.width * 1.15f, size.height * 0.95f),
-                style = Stroke(width = 1.5.dp.toPx()),
+                topLeft = Offset(size.width * 0.06f, horizonY - size.width * 0.32f),
+                size = Size(size.width * 0.88f, size.width * 0.64f),
+                style = Stroke(width = 1.dp.toPx()),
             )
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(phase?.labelRes() ?: R.string.home_cycle_horizon),
-                    style = MaterialTheme.typography.labelMedium,
-                    letterSpacing = 1.6.sp,
-                    color = onHero.copy(alpha = 0.82f),
+                    text = stringResource(R.string.home_phase_title).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.4.sp,
+                    color = onHero.copy(alpha = 0.80f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(
                     onClick = actions.onShowPhaseInfo,
                     enabled = phase != null,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
                         painter = painterResource(LocalSkin.current.icons.info),
                         contentDescription = stringResource(R.string.home_phase_about),
-                        tint = onHero.copy(alpha = if (phase != null) 1f else 0.4f),
+                        tint = onHero.copy(alpha = if (phase != null) 0.9f else 0.35f),
                         modifier = Modifier.size(20.dp),
                     )
                 }
             }
-            Spacer(Modifier.height(46.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = uiState.cycleDay?.toString() ?: "—",
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.Normal,
+                fontSize = 92.sp,
+                lineHeight = 96.sp,
+                color = onHero,
+            )
+            Text(
+                text = stringResource(R.string.home_cycle_day_label_short).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                letterSpacing = 2.sp,
+                color = onHero.copy(alpha = 0.72f),
+            )
+            if (phase != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(phase.labelRes()),
+                    fontFamily = FontFamily.Serif,
+                    fontStyle = FontStyle.Italic,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = onHero,
+                )
+                Text(
+                    text = stringResource(phase.personalityRes()),
+                    fontFamily = FontFamily.Serif,
+                    fontStyle = FontStyle.Italic,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = onHero.copy(alpha = 0.84f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+            periodCountdownLabel(uiState)?.let { countdown ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = countdown,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = onHero.copy(alpha = 0.86f),
+                )
+            }
+        }
+    }
+}
+
+/** Open quote line with a thin gradient rule instead of a card. */
+@Composable
+private fun AetherWarmMessage(phase: CyclePhase, uiState: HomeUiState) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(2.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(50))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary),
+                    ),
+                ),
+        )
+        PhaseWarmMessage(
+            phase = phase,
+            hasCycles = uiState.hasCycles,
+            lateCycleStatus = uiState.lateCycleStatus,
+            modifier = Modifier.weight(1f),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                fontFamily = FontFamily.Serif,
+                fontStyle = FontStyle.Italic,
+                lineHeight = 26.sp,
+            ),
+        )
+    }
+}
+
+/** Estimate and fertile window share one open row, split by a hairline. */
+@Composable
+private fun AetherForecastRow(uiState: HomeUiState, actions: HomeActions) {
+    val locale = LocalConfiguration.current.locales[0]
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val estimate = uiState.estimateDate
+        val estimateRange = uiState.highlights.estimatedPeriod
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    if (estimateRange != null) {
+                        Modifier.clickable { actions.onShowOnCalendar(estimateRange) }
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.home_estimate_title).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                letterSpacing = 1.4.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (estimate != null) {
+                Text(
+                    text = estimate.formatForDisplay(locale),
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 18.sp,
+                    lineHeight = 22.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                periodCountdownLabel(uiState)?.let { countdown ->
                     Text(
-                        text = uiState.cycleDay?.toString() ?: "—",
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 76.sp,
-                        lineHeight = 78.sp,
-                        color = onHero,
-                    )
-                    Text(
-                        text = stringResource(R.string.home_cycle_day_label_short).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = onHero.copy(alpha = 0.76f),
+                        text = countdown,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    if (phase != null) {
-                        Text(
-                            text = stringResource(phase.personalityRes()),
-                            fontFamily = FontFamily.Serif,
-                            fontStyle = FontStyle.Italic,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = onHero,
-                            textAlign = TextAlign.End,
-                        )
-                    }
-                    periodCountdownLabel(uiState)?.let { countdown ->
-                        Text(
-                            text = countdown,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = onHero.copy(alpha = 0.82f),
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
+            } else {
+                Text(
+                    text = stringResource(R.string.home_estimate_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
+        )
+        val fertile = uiState.fertileWindow
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    uiState.highlights.fertileWindow?.let { range ->
+                        Modifier.clickable { actions.onShowOnCalendar(range) }
+                    } ?: Modifier,
+                ),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.home_fertile_window_title).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                letterSpacing = 1.4.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (fertile != null) {
+                FertileWindowDates(
+                    start = fertile.start,
+                    endInclusive = fertile.endInclusive,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                uiState.fertileWindowReason?.let { reason ->
+                    Text(
+                        text = reason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AetherCycleHorizon(day: Int, uiState: HomeUiState, actions: HomeActions) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SkinSectionTitle(title = stringResource(R.string.home_cycle_horizon))
+        Text(
+            text = stringResource(R.string.home_cycle_day, day),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        uiState.progression?.let { progression ->
+            SkinCycleProgression(
+                progression = progression,
+                cycleDay = day,
+                averageCycleLengthDays = uiState.averageCycleLengthDays,
+                currentPhase = uiState.currentPhase,
+                onClick = actions.onOpenCalendar,
+            )
         }
     }
 }

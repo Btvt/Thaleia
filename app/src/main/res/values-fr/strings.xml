@@ -83,7 +83,7 @@
     <string name="phase_menstrual_message_1">Tu n\'es pas en train de mourir, tu te débarrasses juste de ton papier peint utérin. Iconique.</string>
     <string name="phase_menstrual_message_2">Annule les plans. Deviens le plan.</string>
     <string name="phase_menstrual_message_3">Ton utérus refait la déco. Merci de respecter le chantier.</string>
-    <string name="phase_menstrual_message_4">Énergie de personnage principal, actuellement à 3 % de batterie.</string>
+    <string name="phase_menstrual_message_4">Énergie de personnage principal, actuellement à 3 %% de batterie.</string>
     <string name="phase_menstrual_message_5">Tu es une déesse. Une déesse un peu déshydratée et qui a des crampes, mais une déesse.</string>
     <string name="phase_menstrual_message_6">Le repos est productif. Être à l\'horizontale est un choix de carrière.</string>
     <string name="phase_menstrual_message_7">Tu saignes et tu restes fabuleuse ? C\'est ça, avoir du style.</string>
@@ -151,7 +151,7 @@
     <string name="phase_any_message_4">Arrête d\'être méchante avec quelqu\'un que j\'aime (toi).</string>
     <string name="phase_any_message_5">Ton existence est littéralement une fierté.</string>
     <string name="phase_any_message_6">L\'illusion est temporaire. La confiance qu\'elle te donne ? Révolutionnaire.</string>
-    <string name="phase_any_message_7">Tu as survécu à 100 % de tes jours bizarres jusqu\'ici.</string>
+    <string name="phase_any_message_7">Tu as survécu à 100 %% de tes jours bizarres jusqu\'ici.</string>
     <string name="phase_any_message_8">La PDG qui gère tout, même quand absolument rien n\'est géré.</string>
     <string name="phase_any_message_9">Respire. Détends ta mâchoire. Relâche la rancune imaginaire.</string>
     <string name="phase_any_message_10">Tu as le droit d\'être un chantier et d\'être quand même la personne la plus canon de la pièce.</string>

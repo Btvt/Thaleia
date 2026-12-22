@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -48,6 +47,7 @@ import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
+import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.SkinCard
@@ -98,7 +98,7 @@ fun SolsticeHomeScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             when {
                 uiState.isLoading -> Column(
@@ -115,7 +115,7 @@ fun SolsticeHomeScreen(
                 }
                 else -> {
                     if (uiState.hasCycles) {
-                        SolsticeHero(uiState, actions)
+                        SolsticeSunHero(uiState, actions)
                         uiState.currentPhase?.let { phase ->
                             SkinCard(
                                 modifier = Modifier.fillMaxWidth(),
@@ -128,81 +128,6 @@ fun SolsticeHomeScreen(
                                 )
                             }
                         }
-                        SolsticeQuickCard(uiState, actions)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            SkinCard(
-                                modifier = Modifier.weight(1f),
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                contentPadding = PaddingValues(16.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.home_estimate_title),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                val estimate = uiState.estimateDate
-                                if (estimate != null) {
-                                    Text(
-                                        text = estimate.formatForDisplay(locale),
-                                        fontFamily = FontFamily.Serif,
-                                        fontWeight = FontWeight.SemiBold,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                    )
-                                    periodCountdownLabel(uiState)?.let { countdown ->
-                                        Text(
-                                            text = countdown,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                } else {
-                                    Text(
-                                        text = stringResource(R.string.home_estimate_unavailable),
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                            }
-                            SkinCard(
-                                modifier = Modifier.weight(1f),
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
-                                contentPadding = PaddingValues(16.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.home_fertile_window_title),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                val fertile = uiState.fertileWindow
-                                if (fertile != null) {
-                                    FertileWindowDates(fertile.start, fertile.endInclusive)
-                                    uiState.fertileWindowReason?.let { reason ->
-                                        Text(
-                                            text = reason,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        uiState.cycleDay?.let { day ->
-                            SkinCard(modifier = Modifier.fillMaxWidth()) {
-                                SkinSectionTitle(title = stringResource(R.string.home_cycle_day, day))
-                                uiState.progression?.let { progression ->
-                                    SkinCycleProgression(
-                                        progression = progression,
-                                        cycleDay = day,
-                                        averageCycleLengthDays = uiState.averageCycleLengthDays,
-                                        currentPhase = uiState.currentPhase,
-                                        onClick = actions.onOpenCalendar,
-                                    )
-                                }
-                            }
-                        }
                     } else {
                         SkinCard(modifier = Modifier.fillMaxWidth()) {
                             SkinSectionTitle(title = stringResource(R.string.home_empty_title))
@@ -211,9 +136,14 @@ fun SolsticeHomeScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                         }
-                        if (uiState.todayDate != null) {
-                            SolsticeQuickCard(uiState, actions)
-                        }
+                    }
+                    if (uiState.todayDate != null) {
+                        SolsticeQuickRow(uiState, actions)
+                        SolsticeTodayCard(uiState, actions)
+                    }
+                    if (uiState.hasCycles) {
+                        SolsticeForecastJournal(uiState, actions)
+                        uiState.cycleDay?.let { day -> SolsticeRhythm(day, uiState, actions) }
                     }
                     SkinPrimaryButton(
                         onClick = actions.onOpenCalendar,
@@ -233,163 +163,158 @@ fun SolsticeHomeScreen(
     }
 }
 
+/** A round sun disc holds the cycle day, with no rectangular hero card. */
 @Composable
-private fun SolsticeHero(uiState: HomeUiState, actions: HomeActions) {
+private fun SolsticeSunHero(uiState: HomeUiState, actions: HomeActions) {
     val phase = uiState.currentPhase
     if (phase == null && uiState.cycleDay == null) return
     val dark = LocalDarkTheme.current
     val art = LocalSkin.current.art
-    val heroColors = if (dark) {
+    val sunColors = if (dark) {
         art.darkHero
     } else {
         listOf(art.lightHero.first(), art.lightHero.last(), art.accents[3])
     }
-    val onHero = if (dark) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onPrimary
+    val onSun = if (dark) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onPrimary
     val locale = LocalConfiguration.current.locales[0]
     val range = uiState.highlights.phase
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
-            .background(Brush.verticalGradient(heroColors))
-            .then(
-                if (range != null) {
-                    Modifier.clickable { actions.onShowOnCalendar(range) }
-                } else {
-                    Modifier
-                },
-            ),
+    val ringColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)
+    val ringColorSoft = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val center = Offset(size.width * 0.5f, size.height * 0.74f)
-            drawCircle(
-                color = Color(0xFFFFE2B8).copy(alpha = 0.32f),
-                radius = size.height * 0.34f,
-                center = center,
-            )
-            drawCircle(
-                color = Color(0xFFFFE2B8).copy(alpha = 0.20f),
-                radius = size.height * 0.52f,
-                center = center,
-            )
-            drawCircle(
-                color = Color(0xFFFFF1DC).copy(alpha = 0.26f),
-                radius = size.height * 0.70f,
-                center = center,
-                style = Stroke(width = 1.5.dp.toPx()),
-            )
-            drawLine(
-                color = onHero.copy(alpha = 0.18f),
-                start = Offset(0f, center.y),
-                end = Offset(size.width, center.y),
-                strokeWidth = 1.dp.toPx(),
-            )
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(onHero.copy(alpha = 0.75f)),
-                    )
-                    Text(
-                        text = stringResource(phase?.labelRes() ?: R.string.home_cycle_horizon),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = onHero,
-                    )
-                }
-                IconButton(
-                    onClick = actions.onShowPhaseInfo,
-                    enabled = phase != null,
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(LocalSkin.current.icons.info),
-                        contentDescription = stringResource(R.string.home_phase_about),
-                        tint = onHero.copy(alpha = if (phase != null) 1f else 0.4f),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            if (phase != null) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondary),
+                )
                 Text(
-                    text = stringResource(phase.personalityRes()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = onHero.copy(alpha = 0.86f),
+                    text = stringResource(R.string.home_phase_title).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.2.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(34.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
+            IconButton(
+                onClick = actions.onShowPhaseInfo,
+                enabled = phase != null,
+                modifier = Modifier.size(40.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = uiState.cycleDay?.toString() ?: "—",
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 68.sp,
-                        lineHeight = 70.sp,
-                        color = onHero,
-                    )
-                    Text(
-                        text = stringResource(R.string.home_cycle_day_label_short).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = onHero.copy(alpha = 0.82f),
-                    )
-                    if (phase != null) {
-                        Text(
-                            text = stringResource(phase.labelRes()),
-                            fontFamily = FontFamily.Serif,
-                            fontStyle = FontStyle.Italic,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = onHero,
-                        )
-                    }
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    periodCountdownLabel(uiState)?.let { countdown ->
-                        Text(
-                            text = countdown,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = onHero,
-                            textAlign = TextAlign.End,
-                        )
-                    }
-                    uiState.estimateDate?.let { estimate ->
-                        Text(
-                            text = estimate.formatForDisplay(locale),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = onHero.copy(alpha = 0.84f),
-                            textAlign = TextAlign.End,
-                        )
-                    }
-                }
+                Icon(
+                    painter = painterResource(LocalSkin.current.icons.info),
+                    contentDescription = stringResource(R.string.home_phase_about),
+                    tint = MaterialTheme.colorScheme.onBackground.copy(
+                        alpha = if (phase != null) 1f else 0.35f,
+                    ),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(228.dp)
+                .clip(CircleShape)
+                .then(
+                    if (range != null) {
+                        Modifier.clickable { actions.onShowOnCalendar(range) }
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val outer = size.minDimension / 2f
+                drawCircle(color = ringColor, radius = outer, style = Stroke(width = 1.dp.toPx()))
+                drawCircle(color = ringColorSoft, radius = outer - 9.dp.toPx(), style = Stroke(width = 1.dp.toPx()))
+                drawCircle(
+                    brush = Brush.linearGradient(
+                        colors = sunColors,
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, size.height),
+                    ),
+                    radius = outer - 22.dp.toPx(),
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = uiState.cycleDay?.toString() ?: "—",
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 68.sp,
+                    lineHeight = 72.sp,
+                    color = onSun,
+                )
+                Text(
+                    text = stringResource(R.string.home_cycle_day_label_short).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.2.sp,
+                    color = onSun.copy(alpha = 0.82f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        if (phase != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(phase.labelRes()),
+                fontFamily = FontFamily.Serif,
+                fontStyle = FontStyle.Italic,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = stringResource(phase.personalityRes()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Row(
+            modifier = Modifier.padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            periodCountdownLabel(uiState)?.let { countdown ->
+                Text(
+                    text = countdown,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+            uiState.estimateDate?.let { estimate ->
+                Text(
+                    text = estimate.formatForDisplay(locale),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }
 }
 
+/** Quick check-in sits directly on the page, not inside a card. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SolsticeQuickCard(uiState: HomeUiState, actions: HomeActions) {
-    if (uiState.todayDate == null) return
+private fun SolsticeQuickRow(uiState: HomeUiState, actions: HomeActions) {
     val visibleCategories = LocalCategoryOrder.current
     val quickLabels = listOf(
         LogLabel.CALM,
@@ -398,34 +323,59 @@ private fun SolsticeQuickCard(uiState: HomeUiState, actions: HomeActions) {
         LogLabel.HEADACHE,
         LogLabel.FATIGUE,
     ).filter { it.category in visibleCategories }
-    SkinCard(modifier = Modifier.fillMaxWidth()) {
-        SkinSectionTitle(title = stringResource(R.string.home_quick_checkin_title))
-        if (quickLabels.isNotEmpty()) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                quickLabels.forEach { label ->
-                    SkinChip(
-                        label = stringResource(label.labelRes()),
-                        selected = label in uiState.todayDraftLabels,
-                        onClick = {
-                            actions.onTodayLabelToggled(label)
-                            if (!uiState.todayExpanded) actions.onExpandToday()
-                        },
-                        enabled = !uiState.todaySaving,
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(label.iconRes()),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        },
-                    )
-                }
+    if (quickLabels.isEmpty()) return
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.tertiary),
+            )
+            Text(
+                text = stringResource(R.string.home_quick_checkin_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            quickLabels.forEach { label ->
+                SkinChip(
+                    label = stringResource(label.labelRes()),
+                    selected = label in uiState.todayDraftLabels,
+                    onClick = {
+                        actions.onTodayLabelToggled(label)
+                        if (!uiState.todayExpanded) actions.onExpandToday()
+                    },
+                    enabled = !uiState.todaySaving,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(label.iconRes()),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun SolsticeTodayCard(uiState: HomeUiState, actions: HomeActions) {
+    SkinCard(modifier = Modifier.fillMaxWidth()) {
+        SkinSectionTitle(title = stringResource(R.string.home_today_title))
         SkinTodaySummary(uiState)
         if (uiState.todayExpanded) {
             SkinTodayEditor(uiState = uiState, actions = actions)
@@ -437,6 +387,132 @@ private fun SolsticeQuickCard(uiState: HomeUiState, actions: HomeActions) {
             ) {
                 Text(stringResource(R.string.home_today_tell_me))
             }
+        }
+    }
+}
+
+/** One warm journal card with two rows, split by a hairline. */
+@Composable
+private fun SolsticeForecastJournal(uiState: HomeUiState, actions: HomeActions) {
+    val locale = LocalConfiguration.current.locales[0]
+    SkinCard(modifier = Modifier.fillMaxWidth()) {
+        val estimate = uiState.estimateDate
+        val estimateRange = uiState.highlights.estimatedPeriod
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (estimateRange != null) {
+                        Modifier.clickable { actions.onShowOnCalendar(estimateRange) }
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+                Text(
+                    text = stringResource(R.string.home_estimate_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                periodCountdownLabel(uiState)?.let { countdown ->
+                    Text(
+                        text = countdown,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            if (estimate != null) {
+                Text(
+                    text = estimate.formatForDisplay(locale),
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                HomeEstimateSupporting(uiState)
+            } else {
+                Text(
+                    text = stringResource(R.string.home_estimate_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        val fertile = uiState.fertileWindow
+        if (fertile != null) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            )
+            val range = uiState.highlights.fertileWindow
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (range != null) {
+                            Modifier.clickable { actions.onShowOnCalendar(range) }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.tertiary),
+                    )
+                    Text(
+                        text = stringResource(R.string.home_fertile_window_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                FertileWindowDates(fertile.start, fertile.endInclusive)
+                uiState.fertileWindowReason?.let { reason ->
+                    Text(
+                        text = reason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SolsticeRhythm(day: Int, uiState: HomeUiState, actions: HomeActions) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SkinSectionTitle(title = stringResource(R.string.home_cycle_day, day))
+        uiState.progression?.let { progression ->
+            SkinCycleProgression(
+                progression = progression,
+                cycleDay = day,
+                averageCycleLengthDays = uiState.averageCycleLengthDays,
+                currentPhase = uiState.currentPhase,
+                onClick = actions.onOpenCalendar,
+            )
         }
     }
 }
