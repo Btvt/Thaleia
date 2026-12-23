@@ -358,6 +358,11 @@ fun SkinTodayEditor(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+        Text(
+            text = stringResource(R.string.day_edit_settings_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(2.dp))
         SkinPrimaryButton(
             onClick = actions.onSaveToday,

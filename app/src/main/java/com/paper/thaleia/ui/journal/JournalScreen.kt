@@ -64,6 +64,7 @@ import com.paper.thaleia.ui.PhaseDescriptionText
 import com.paper.thaleia.ui.PregnancyPhaseDescriptionText
 import com.paper.thaleia.ui.codeRes
 import com.paper.thaleia.ui.core.QuickToastHost
+import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinOutlinedButton
 import com.paper.thaleia.ui.core.SkinPageScaffold
@@ -76,6 +77,7 @@ import com.paper.thaleia.ui.formatWeightKgInput
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.pregnancyPhaseTrimesterRes
+import com.paper.thaleia.ui.theme.LocalSkin
 import com.paper.thaleia.ui.toPickerDate
 import com.paper.thaleia.ui.toPickerMillis
 import kotlinx.coroutines.launch
@@ -89,6 +91,7 @@ fun JournalRoute(
     viewModel: JournalViewModel,
     onBack: () -> Unit,
     onEditDay: (LocalDate) -> Unit,
+    onOpenHistory: () -> Unit = {},
     dayEditOutcome: DayEditOutcome? = null,
     onDayEditOutcomeHandled: () -> Unit = {},
 ) {
@@ -109,6 +112,7 @@ fun JournalRoute(
         onBack = onBack,
         onRetry = viewModel::refresh,
         onEditDay = onEditDay,
+        onOpenHistory = onOpenHistory,
         dayEditOutcome = dayEditOutcome,
         onDayEditOutcomeHandled = onDayEditOutcomeHandled,
     )
@@ -120,6 +124,7 @@ fun JournalScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onEditDay: (LocalDate) -> Unit,
+    onOpenHistory: () -> Unit = {},
     dayEditOutcome: DayEditOutcome? = null,
     onDayEditOutcomeHandled: () -> Unit = {},
 ) {
@@ -139,6 +144,13 @@ fun JournalScreen(
         title = stringResource(R.string.journal_title),
         kicker = stringResource(R.string.journal_kicker),
         onBack = onBack,
+        actions = {
+            SkinActionButton(
+                onClick = onOpenHistory,
+                contentDescription = stringResource(R.string.reproductive_history_title),
+                iconRes = LocalSkin.current.icons.history,
+            )
+        },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
         when {

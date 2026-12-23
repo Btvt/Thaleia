@@ -291,6 +291,105 @@ class DataExportTest {
     }
 
     @Test
+    fun `csv export round trips day entries with quoting and optional columns`() {
+        val export = ThaleiaExport(
+            exportDate = "2025-03-15T10:30:00Z",
+            dayEntries = listOf(
+                DayEntry(
+                    date = date(1, 1),
+                    isPeriodDay = true,
+                    flowLevel = FlowLevel.MEDIUM,
+                ),
+                DayEntry(
+                    date = date(1, 2),
+                    isPeriodDay = false,
+                    isPregnancyDay = true,
+                    flowLevel = FlowLevel.LIGHT,
+                    labels = setOf(LogLabel.CRAMPS, LogLabel.MOOD_CHANGES),
+                    customLabels = setOf("energy", "sleep_quality"),
+                    note = "comma, quote \" and\nnew line",
+                    weightKg = 60.5f,
+                ),
+            ),
+        )
+
+        val csv = encodeDataCsv(export)
+
+        assertTrue(csv.startsWith("date,isPeriodDay,isPregnancyDay,flow,labels,customLabels,note,weightKg"))
+        val result = decodeImportedData(csv) as ExportDecodeResult.Success
+        assertEquals(export.dayEntries, result.export.dayEntries)
+    }
+
+    @Test
+    fun `decodeImportedData accepts json and minimal csv`() {
+        val jsonExport = ThaleiaExport(
+            exportDate = "2025-03-15T10:30:00Z",
+            dayEntries = emptyList(),
+        )
+        assertEquals(
+            ExportDecodeResult.Success(jsonExport),
+            decodeImportedData(encodeDataExport(jsonExport)),
+        )
+
+        val minimalCsv = "date,isPeriodDay\n2025-01-02,true\n2025-01-03,false\n"
+        val result = decodeImportedData(minimalCsv) as ExportDecodeResult.Success
+        assertEquals(
+            listOf(
+                DayEntry(date(1, 2), isPeriodDay = true),
+                DayEntry(date(1, 3), isPeriodDay = false),
+            ),
+            result.export.dayEntries,
+        )
+    }
+
+    @Test
+    fun `reproductive events survive json and csv round trips`() {
+        val events = listOf(
+            ReproductiveEvent(
+                id = 0L,
+                type = ReproductiveEventType.PREGNANCY_LOSS,
+                startDate = date(2, 10),
+                endDate = date(2, 12),
+                note = "Note, with comma",
+            ),
+            ReproductiveEvent(
+                id = 0L,
+                type = ReproductiveEventType.PERIMENOPAUSE,
+                startDate = date(3, 1),
+            ),
+        )
+        val export = ThaleiaExport(
+            exportDate = "2025-03-15T10:30:00Z",
+            dayEntries = listOf(DayEntry(date(1, 1), isPeriodDay = true)),
+            reproductiveEvents = events,
+        )
+
+        val expectedEvents = normalizeReproductiveEvents(events)
+        val json = decodeImportedData(encodeDataExport(export)) as ExportDecodeResult.Success
+        assertEquals(expectedEvents, json.export.reproductiveEvents)
+        val csv = decodeImportedData(encodeDataCsv(export)) as ExportDecodeResult.Success
+        assertEquals(expectedEvents, csv.export.reproductiveEvents)
+        assertEquals(export.dayEntries, csv.export.dayEntries)
+    }
+
+    @Test
+    fun `csv with invalid values is rejected`() {
+        assertEquals(
+            ExportDecodeResult.InvalidFile,
+            decodeImportedData("date,isPeriodDay\nnot-a-date,true\n"),
+        )
+        assertEquals(
+            ExportDecodeResult.InvalidFile,
+            decodeImportedData("date,isPeriodDay\n2025-01-02,yes\n"),
+        )
+        assertEquals(
+            ExportDecodeResult.InvalidFile,
+            decodeImportedData("date,isPeriodDay\n2025-01-02,true\n2025-01-02,false\n"),
+        )
+        assertEquals(ExportDecodeResult.InvalidFile, decodeImportedData("foo,bar\n1,2\n"))
+    }
+
+    @Test
     fun `invalid legacy content is rejected`() {
         val prefix = "{\"formatVersion\":2,\"exportDate\":\"2025-03-15T10:30:00Z\""
         assertEquals(

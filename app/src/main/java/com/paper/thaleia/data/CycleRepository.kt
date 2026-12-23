@@ -14,6 +14,8 @@ import com.paper.thaleia.domain.Period
 import com.paper.thaleia.domain.PregnancyAppointment
 import com.paper.thaleia.domain.PregnancyLogEntry
 import com.paper.thaleia.domain.PregnancyState
+import com.paper.thaleia.domain.ReproductiveEvent
+import com.paper.thaleia.domain.StoredDocument
 import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.effectiveCycleLength
 import com.paper.thaleia.domain.effectivePeriodDuration
@@ -24,6 +26,7 @@ import com.paper.thaleia.domain.markPeriodDayValues
 import com.paper.thaleia.domain.markPregnancyDayValues
 import com.paper.thaleia.domain.periodContaining
 import com.paper.thaleia.domain.planDayEntryImport
+import com.paper.thaleia.domain.planReproductiveEventImport
 import com.paper.thaleia.domain.pregnancyDueDateFromLmp
 import com.paper.thaleia.domain.pregnancyStartClearDates
 import com.paper.thaleia.domain.pregnancyStartFillDates
@@ -80,6 +83,12 @@ class CycleRepository(
 
     suspend fun savePregnancyState(state: PregnancyState) {
         settingsStore.savePregnancyState(state)
+        notifyCyclesChanged()
+    }
+
+    /** Lets widgets and reminders refresh after a pregnancy state change. */
+    suspend fun notifyPregnancyStateChanged() {
+        notifyCyclesChanged()
     }
 
     fun getPregnancyLogs(): List<PregnancyLogEntry> = settingsStore.loadPregnancyLogs()
@@ -95,6 +104,21 @@ class CycleRepository(
     fun allocatePregnancyAppointmentId(): Long = settingsStore.allocatePregnancyAppointmentId()
 
     suspend fun isShowFertileWindow(): Boolean = settingsStore.loadShowFertileWindow()
+
+    fun isPredictionsEnabled(): Boolean = settingsStore.loadPredictionsEnabled()
+
+    fun getReproductiveEvents(): List<ReproductiveEvent> = settingsStore.loadReproductiveEvents()
+
+    fun saveReproductiveEvents(events: List<ReproductiveEvent>) =
+        settingsStore.saveReproductiveEvents(events)
+
+    fun allocateReproductiveEventId(): Long = settingsStore.allocateReproductiveEventId()
+
+    fun getDocuments(): List<StoredDocument> = settingsStore.loadDocuments()
+
+    fun saveDocuments(documents: List<StoredDocument>) = settingsStore.saveDocuments(documents)
+
+    fun allocateDocumentId(): Long = settingsStore.allocateDocumentId()
 
     fun getManualCyclePhase(): com.paper.thaleia.domain.CyclePhase? = settingsStore.loadManualCyclePhase()
 
@@ -293,7 +317,7 @@ class CycleRepository(
             .minOfOrNull { it.date }
         val currentStart = state.effectiveStartDate()
         val target = earliestMarked
-            ?: fallbackAfter?.takeIf { it == currentStart }?.plusDays(1)
+            ?: fallbackAfter?.plusDays(1)
             ?: return emptyList()
         val changes = mutableListOf<Pair<LocalDate, DayEntry?>>()
         if (currentStart != null && target != currentStart) {
@@ -392,6 +416,7 @@ class CycleRepository(
                 exportDate = exportDate,
                 dayEntries = dayEntryDao.getAll(),
                 pauseTracking = settings.pauseTracking,
+                reproductiveEvents = settingsStore.loadReproductiveEvents(),
             )
         }
 
@@ -412,6 +437,14 @@ class CycleRepository(
             val updatedSettings = currentSettings.copy(pauseTracking = export.pauseTracking)
             settingsStore.saveReminderSettings(updatedSettings)
         }
+        val eventsToSave = planReproductiveEventImport(
+            existing = settingsStore.loadReproductiveEvents(),
+            incoming = export.reproductiveEvents,
+            mode = mode,
+        ).map { event ->
+            event.copy(id = settingsStore.allocateReproductiveEventId())
+        }
+        settingsStore.saveReproductiveEvents(eventsToSave)
     }
 
     suspend fun deleteAllData() {

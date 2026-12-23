@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -59,6 +63,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -76,6 +81,7 @@ import com.paper.thaleia.domain.MAX_CUSTOM_CYCLE_LENGTH_DAYS
 import com.paper.thaleia.domain.MAX_CUSTOM_NAME_LENGTH
 import com.paper.thaleia.domain.MAX_CUSTOM_PERIOD_DURATION_DAYS
 import com.paper.thaleia.domain.MAX_CUSTOM_PHASE_DAYS
+import com.paper.thaleia.domain.NO_CUSTOM_LABEL_CATEGORIES
 import com.paper.thaleia.domain.MIN_CUSTOM_CYCLE_LENGTH_DAYS
 import com.paper.thaleia.domain.MIN_CUSTOM_PERIOD_DURATION_DAYS
 import com.paper.thaleia.domain.MIN_CUSTOM_PHASE_DAYS
@@ -97,6 +103,53 @@ import com.paper.thaleia.domain.updateDownloadUrl
 import java.time.LocalDate
 
 @Composable
+private fun SettingsTabPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(shape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+                shape = shape,
+            )
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.Tab,
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
+    }
+}
+
+@Composable
 fun SettingsRoute(
     viewModel: SettingsViewModel,
     onOpenHelp: () -> Unit,
@@ -104,13 +157,16 @@ fun SettingsRoute(
     onOpenPatchNotes: () -> Unit,
     onOpenPregnancy: () -> Unit = {},
     onOpenJournal: () -> Unit = {},
+    onOpenPrivacy: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var pendingExportPassphrase by remember { mutableStateOf("") }
+    var pendingExportFormat by remember { mutableStateOf(ExportFormat.JSON) }
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
-        if (uri != null) viewModel.exportTo(uri, pendingExportPassphrase)
+        if (uri != null) viewModel.exportTo(uri, pendingExportPassphrase, pendingExportFormat)
         pendingExportPassphrase = ""
     }
     val importLauncher = rememberLauncherForActivityResult(
@@ -175,9 +231,16 @@ fun SettingsRoute(
         onOpenPatchNotes = onOpenPatchNotes,
         onOpenPregnancy = onOpenPregnancy,
         onOpenJournal = onOpenJournal,
-        onExport = { passphrase ->
+        onOpenPrivacy = onOpenPrivacy,
+        onOpenHistory = onOpenHistory,
+        onExport = { passphrase, format ->
             pendingExportPassphrase = passphrase
-            val extension = if (passphrase.isEmpty()) "json" else "thaleia"
+            pendingExportFormat = format
+            val extension = when {
+                format == ExportFormat.PDF -> "pdf"
+                passphrase.isEmpty() -> format.extension
+                else -> "thaleia"
+            }
             exportLauncher.launch("$exportFileNameBase.$extension")
         },
         onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -201,6 +264,8 @@ fun SettingsRoute(
         onLutealPhaseDaysChanged = viewModel::setLutealPhaseDays,
         onShowCycleDayNumbersChanged = viewModel::setShowCycleDayNumbers,
         onShowFertileWindowChanged = viewModel::setShowFertileWindow,
+        onShowPredictionsChanged = viewModel::setShowPredictions,
+        onPauseTrackingChanged = viewModel::setPauseTracking,
         onOpenNotificationSettings = { openNotificationSettings(context) },
         onLoadSampleData = viewModel::loadSampleData,
         onRestoreOriginalData = viewModel::restoreOriginalData,
@@ -228,7 +293,9 @@ fun SettingsScreen(
       onOpenPatchNotes: () -> Unit = {},
       onOpenPregnancy: () -> Unit = {},
       onOpenJournal: () -> Unit = {},
-      onExport: (String) -> Unit,
+      onOpenPrivacy: () -> Unit = {},
+      onOpenHistory: () -> Unit = {},
+      onExport: (String, ExportFormat) -> Unit,
       onImport: () -> Unit,
       onSubmitImportPassphrase: (String) -> Unit = {},
       onDismissImportPassphrase: () -> Unit = {},
@@ -250,12 +317,16 @@ fun SettingsScreen(
       onLutealPhaseDaysChanged: (Int?) -> Unit,
       onShowCycleDayNumbersChanged: (Boolean) -> Unit,
       onShowFertileWindowChanged: (Boolean) -> Unit = {},
+      onShowPredictionsChanged: (Boolean) -> Unit = {},
+      onPauseTrackingChanged: (Boolean) -> Unit = {},
       onOpenNotificationSettings: () -> Unit,
       onLoadSampleData: () -> Unit,
       onRestoreOriginalData: () -> Unit,
 ) {
     val context = LocalContext.current
     var showExportChoiceDialog by remember { mutableStateOf(false) }
+    var showExportEncryptionDialog by remember { mutableStateOf(false) }
+    var pendingExportFormat by remember { mutableStateOf(ExportFormat.JSON) }
     var showExportPassphraseDialog by remember { mutableStateOf(false) }
     var exportPassphrase by remember { mutableStateOf("") }
     var exportPassphraseConfirm by remember { mutableStateOf("") }
@@ -317,13 +388,13 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SkinChip(
+                SettingsTabPill(
                     label = stringResource(R.string.settings_tab_customisation),
                     selected = selectedSettingsTab == SettingsTab.CUSTOMISATION,
                     onClick = { selectedSettingsTab = SettingsTab.CUSTOMISATION },
                     modifier = Modifier.weight(1f),
                 )
-                SkinChip(
+                SettingsTabPill(
                     label = stringResource(R.string.settings_tab_system),
                     selected = selectedSettingsTab == SettingsTab.SYSTEM,
                     onClick = { selectedSettingsTab = SettingsTab.SYSTEM },
@@ -332,32 +403,34 @@ fun SettingsScreen(
             }
 
             if (selectedSettingsTab == SettingsTab.CUSTOMISATION) {
-            SectionHeader(title = stringResource(R.string.settings_language_title))
-            Column(
-                modifier = Modifier.selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                AppLanguage.entries.forEach { language ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .selectable(
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_language_title))
+                Column(
+                    modifier = Modifier.selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AppLanguage.entries.forEach { language ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(
+                                    selected = uiState.language == language,
+                                    onClick = { onLanguageSelected(language) },
+                                    role = Role.RadioButton,
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
                                 selected = uiState.language == language,
-                                onClick = { onLanguageSelected(language) },
-                                role = Role.RadioButton,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = uiState.language == language,
-                            onClick = null,
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(language.labelRes()),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
+                                onClick = null,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(language.labelRes()),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
                     }
                 }
             }
@@ -393,7 +466,8 @@ fun SettingsScreen(
                 }
             }
 
-            SectionHeader(title = stringResource(R.string.settings_category_order_title))
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+            SkinSectionTitle(title = stringResource(R.string.settings_category_order_title))
             Text(
                 text = stringResource(R.string.settings_category_order_help),
                 style = MaterialTheme.typography.bodySmall,
@@ -403,6 +477,7 @@ fun SettingsScreen(
             val moveDownLabel = stringResource(R.string.settings_category_move_down)
             val catalog = uiState.customCatalog
             val categoryKeys = combinedCategoryOrderKeys(uiState.categoryOrder, catalog)
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             categoryKeys.forEachIndexed { index, categoryKey ->
                 val builtInCategory = LogCategory.fromKey(categoryKey)
                 val customCategory = if (builtInCategory == null) catalog.category(categoryKey) else null
@@ -421,12 +496,12 @@ fun SettingsScreen(
                 val labelsExpanded = expandedCategoryKey == categoryKey
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp),
+                            .heightIn(min = 36.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(
@@ -434,7 +509,7 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 text = categoryName,
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = if (isShown) {
                                     MaterialTheme.colorScheme.onSurface
                                 } else {
@@ -445,7 +520,7 @@ fun SettingsScreen(
                                 text = stringResource(
                                     if (isShown) R.string.settings_category_shown else R.string.settings_category_hidden,
                                 ),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -456,11 +531,13 @@ fun SettingsScreen(
                             )
                             IconButton(
                                 onClick = { categoryToRemoveId = customCategory.id },
-                                modifier = Modifier.semantics { contentDescription = removeLabel },
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .semantics { contentDescription = removeLabel },
                             ) {
                                 Text(
                                     "×",
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.error,
                                 )
                             }
@@ -481,27 +558,36 @@ fun SettingsScreen(
                                 onCategoryKeyOrderChanged(moveId(categoryKeys, index, index - 1))
                             },
                             enabled = index > 0,
-                            modifier = Modifier.semantics { contentDescription = moveUpLabel },
+                            modifier = Modifier
+                                .size(32.dp)
+                                .semantics { contentDescription = moveUpLabel },
                         ) {
-                            Text("↑", style = MaterialTheme.typography.titleLarge)
+                            Text("↑", style = MaterialTheme.typography.bodyLarge)
                         }
                         IconButton(
                             onClick = {
                                 onCategoryKeyOrderChanged(moveId(categoryKeys, index, index + 1))
                             },
                             enabled = index < categoryKeys.lastIndex,
-                            modifier = Modifier.semantics { contentDescription = moveDownLabel },
+                            modifier = Modifier
+                                .size(32.dp)
+                                .semantics { contentDescription = moveDownLabel },
                         ) {
-                            Text("↓", style = MaterialTheme.typography.titleLarge)
+                            Text("↓", style = MaterialTheme.typography.bodyLarge)
                         }
                     }
-                    if (builtInCategory != LogCategory.WEIGHT) {
+                    if (builtInCategory == null || builtInCategory !in NO_CUSTOM_LABEL_CATEGORIES) {
                         TextButton(
                             onClick = {
                                 expandedCategoryKey = if (labelsExpanded) null else categoryKey
                             },
+                            modifier = Modifier.heightIn(min = 28.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                         ) {
-                            Text(stringResource(R.string.settings_category_labels_title))
+                            Text(
+                                text = stringResource(R.string.settings_category_labels_title),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
                         }
                         if (labelsExpanded) {
                             ReorderableLabelFlow(
@@ -517,13 +603,16 @@ fun SettingsScreen(
                                     addLabelCategoryKey = categoryKey
                                     newLabelName = ""
                                 },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp),
                             ) {
                                 Text(stringResource(R.string.settings_category_add_label))
                             }
                         }
                     }
                 }
+            }
             }
             OutlinedButton(
                 onClick = {
@@ -542,8 +631,10 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
+            }
 
-            SectionHeader(title = stringResource(R.string.settings_cycle_duration_title))
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+            SkinSectionTitle(title = stringResource(R.string.settings_cycle_duration_title))
             Text(
                 text = stringResource(R.string.settings_cycle_duration_help),
                 style = MaterialTheme.typography.bodySmall,
@@ -632,6 +723,61 @@ fun SettingsScreen(
                 )
             }
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_show_predictions_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_show_predictions_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = uiState.showPredictions,
+                    onCheckedChange = onShowPredictionsChanged,
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_no_menses_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_no_menses_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = uiState.pauseTracking,
+                    onCheckedChange = onPauseTrackingChanged,
+                )
+            }
+            }
+
             SkinCard(modifier = Modifier.fillMaxWidth()) {
                 SkinSectionTitle(title = stringResource(R.string.settings_pregnancy_title))
                 Text(
@@ -651,10 +797,32 @@ fun SettingsScreen(
                 ) {
                     Text(stringResource(R.string.journal_open))
                 }
+                SkinOutlinedButton(
+                    onClick = onOpenHistory,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.reproductive_history_open))
+                }
             }
 
             } else {
-            SectionHeader(title = stringResource(R.string.settings_data_title))
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_privacy_title))
+                Text(
+                    text = stringResource(R.string.settings_privacy_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkinOutlinedButton(
+                    onClick = onOpenPrivacy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_privacy_open))
+                }
+            }
+
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+            SkinSectionTitle(title = stringResource(R.string.settings_data_title))
 
             SkinPrimaryButton(
                 onClick = {
@@ -701,9 +869,11 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            }
 
             if (BuildConfig.DEBUG) {
-                SectionHeader(title = stringResource(R.string.settings_debug_title))
+                SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_debug_title))
                 val sampleActive = uiState.debugSampleActive
                 SkinOutlinedButton(
                     onClick = if (sampleActive) onRestoreOriginalData else onLoadSampleData,
@@ -731,9 +901,11 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                }
             }
 
-            SectionHeader(title = stringResource(R.string.settings_authorizations_title))
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+            SkinSectionTitle(title = stringResource(R.string.settings_authorizations_title))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -785,8 +957,10 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.notifications_open_settings_action))
             }
+            }
 
-            SectionHeader(title = stringResource(R.string.settings_updates_title))
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+            SkinSectionTitle(title = stringResource(R.string.settings_updates_title))
             Text(
                 text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodySmall,
@@ -812,6 +986,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.patch_notes_open_action))
+            }
             }
             }
         }
@@ -908,13 +1083,59 @@ fun SettingsScreen(
     if (showExportChoiceDialog) {
         AlertDialog(
             onDismissRequest = { showExportChoiceDialog = false },
+            title = { Text(stringResource(R.string.settings_export_format_title)) },
+            text = { Text(stringResource(R.string.settings_export_format_message)) },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(
+                        onClick = {
+                            pendingExportFormat = ExportFormat.JSON
+                            showExportChoiceDialog = false
+                            showExportEncryptionDialog = true
+                        },
+                        enabled = !uiState.isBusy,
+                    ) {
+                        Text(stringResource(R.string.settings_export_format_json))
+                    }
+                    TextButton(
+                        onClick = {
+                            pendingExportFormat = ExportFormat.CSV
+                            showExportChoiceDialog = false
+                            showExportEncryptionDialog = true
+                        },
+                        enabled = !uiState.isBusy,
+                    ) {
+                        Text(stringResource(R.string.settings_export_format_csv))
+                    }
+                    TextButton(
+                        onClick = {
+                            showExportChoiceDialog = false
+                            onExport("", ExportFormat.PDF)
+                        },
+                        enabled = !uiState.isBusy,
+                    ) {
+                        Text(stringResource(R.string.settings_export_format_pdf))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExportChoiceDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showExportEncryptionDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportEncryptionDialog = false },
             title = { Text(stringResource(R.string.settings_export_choice_title)) },
             text = { Text(stringResource(R.string.settings_export_choice_message)) },
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
                     TextButton(
                         onClick = {
-                            showExportChoiceDialog = false
+                            showExportEncryptionDialog = false
                             exportPassphrase = ""
                             exportPassphraseConfirm = ""
                             showExportPassphraseDialog = true
@@ -925,8 +1146,8 @@ fun SettingsScreen(
                     }
                     TextButton(
                         onClick = {
-                            showExportChoiceDialog = false
-                            onExport("")
+                            showExportEncryptionDialog = false
+                            onExport("", pendingExportFormat)
                         },
                         enabled = !uiState.isBusy,
                     ) {
@@ -935,7 +1156,7 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showExportChoiceDialog = false }) {
+                TextButton(onClick = { showExportEncryptionDialog = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -993,7 +1214,7 @@ fun SettingsScreen(
                         exportPassphrase = ""
                         exportPassphraseConfirm = ""
                         showExportPassphraseDialog = false
-                        onExport(passphrase)
+                        onExport(passphrase, pendingExportFormat)
                     },
                     enabled = valid && !uiState.isBusy,
                 ) {
@@ -1072,6 +1293,7 @@ fun SettingsScreen(
                         R.string.settings_import_dialog_message,
                         pendingImport.periodCount,
                         pendingImport.dayLogCount,
+                        pendingImport.eventCount,
                     ),
                 )
             },

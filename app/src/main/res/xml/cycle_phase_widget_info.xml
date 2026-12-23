@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_phase_description"
+    android:initialLayout="@layout/widget_cycle_phase"
+    android:minHeight="80dp"
+    android:minResizeHeight="80dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="110dp"
+    android:maxResizeHeight="200dp"
+    android:maxResizeWidth="260dp"
+    android:previewLayout="@layout/widget_cycle_phase"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

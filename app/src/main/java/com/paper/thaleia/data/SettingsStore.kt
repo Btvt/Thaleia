@@ -2,9 +2,12 @@ package com.paper.thaleia.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.paper.thaleia.domain.AutoLockTimeout
 import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.DEFAULT_PREGNANCY_PHASE_END_WEEKS
 import com.paper.thaleia.domain.CycleDurationSettings
+import com.paper.thaleia.domain.DEFAULT_HIDDEN_CATEGORIES
+import com.paper.thaleia.domain.DEFAULT_HIDDEN_BUILT_IN_LABELS
 import com.paper.thaleia.domain.DEFAULT_LOG_CATEGORY_ORDER
 import com.paper.thaleia.domain.DailyReminder
 import com.paper.thaleia.domain.LogCategory
@@ -14,6 +17,11 @@ import com.paper.thaleia.domain.UpcomingReminder
 import com.paper.thaleia.domain.PregnancyAppointment
 import com.paper.thaleia.domain.PregnancyLogEntry
 import com.paper.thaleia.domain.PregnancyState
+import com.paper.thaleia.domain.PrivacySettings
+import com.paper.thaleia.domain.ReproductiveEvent
+import com.paper.thaleia.domain.ReproductiveEventType
+import com.paper.thaleia.domain.StoredDocument
+import com.paper.thaleia.domain.normalizeReproductiveEvents
 import com.paper.thaleia.domain.encodeCategoryOrder
 import com.paper.thaleia.domain.encodeCustomLogCatalog
 import com.paper.thaleia.domain.encodeHiddenCategories
@@ -50,6 +58,9 @@ class SettingsStore(context: Context) {
     private val _customLogCatalog = MutableStateFlow(readCustomLogCatalog())
     val customLogCatalog: StateFlow<CustomLogCatalog> = _customLogCatalog.asStateFlow()
 
+    private val _privacy = MutableStateFlow(readPrivacySettings())
+    val privacy: StateFlow<PrivacySettings> = _privacy.asStateFlow()
+
     private val preferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == KEY_SKIN) {
@@ -63,6 +74,9 @@ class SettingsStore(context: Context) {
             }
             if (key == null || key == KEY_CUSTOM_LOG_CATALOG) {
                 _customLogCatalog.value = readCustomLogCatalog()
+            }
+            if (key == null || key == KEY_PRIVACY_SETTINGS) {
+                _privacy.value = readPrivacySettings()
             }
         }
 
@@ -105,7 +119,11 @@ class SettingsStore(context: Context) {
         visibleCategoryOrder(readCategoryOrder(), readHiddenCategories())
 
     private fun readHiddenCategories(): Set<LogCategory> =
-        parseHiddenCategories(preferences.getString(KEY_HIDDEN_CATEGORIES, null))
+        if (preferences.contains(KEY_HIDDEN_CATEGORIES)) {
+            parseHiddenCategories(preferences.getString(KEY_HIDDEN_CATEGORIES, null))
+        } else {
+            DEFAULT_HIDDEN_CATEGORIES
+        }
 
     fun loadCustomLogCatalog(): CustomLogCatalog = readCustomLogCatalog()
 
@@ -117,7 +135,40 @@ class SettingsStore(context: Context) {
     }
 
     private fun readCustomLogCatalog(): CustomLogCatalog =
-        parseCustomLogCatalog(preferences.getString(KEY_CUSTOM_LOG_CATALOG, null))
+        if (preferences.contains(KEY_CUSTOM_LOG_CATALOG)) {
+            parseCustomLogCatalog(preferences.getString(KEY_CUSTOM_LOG_CATALOG, null))
+        } else {
+            CustomLogCatalog(hiddenBuiltInLabels = DEFAULT_HIDDEN_BUILT_IN_LABELS)
+        }
+
+    fun loadPrivacySettings(): PrivacySettings = readPrivacySettings()
+
+    fun savePrivacySettings(settings: PrivacySettings) {
+        val json = JSONObject()
+            .put("appLockEnabled", settings.appLockEnabled)
+            .put("biometricEnabled", settings.biometricEnabled)
+            .put("pinHash", settings.pinHash ?: JSONObject.NULL)
+            .put("autoLockTimeout", settings.autoLockTimeout.key)
+            .put("disableScreenshots", settings.disableScreenshots)
+        preferences.edit().putString(KEY_PRIVACY_SETTINGS, json.toString()).apply()
+        _privacy.value = settings
+    }
+
+    private fun readPrivacySettings(): PrivacySettings {
+        val raw = preferences.getString(KEY_PRIVACY_SETTINGS, null) ?: return PrivacySettings()
+        return try {
+            val json = JSONObject(raw)
+            PrivacySettings(
+                appLockEnabled = json.optBoolean("appLockEnabled", false),
+                biometricEnabled = json.optBoolean("biometricEnabled", false),
+                pinHash = json.optString("pinHash").takeIf { it.isNotBlank() && it != "null" },
+                autoLockTimeout = AutoLockTimeout.fromKey(json.optString("autoLockTimeout")),
+                disableScreenshots = json.optBoolean("disableScreenshots", false),
+            )
+        } catch (_: Exception) {
+            PrivacySettings()
+        }
+    }
 
     fun hasUpdateCheckConsent(): Boolean = preferences.contains(KEY_UPDATE_CHECKS_ENABLED)
 
@@ -126,6 +177,15 @@ class SettingsStore(context: Context) {
 
     fun saveUpdateChecksEnabled(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_UPDATE_CHECKS_ENABLED, enabled).apply()
+    }
+
+    fun hasExistingInstallSettings(): Boolean = preferences.all.isNotEmpty()
+
+    fun lastSeenWhatsNewVersion(): String? =
+        preferences.getString(KEY_WHATS_NEW_SEEN_VERSION, null)
+
+    fun saveLastSeenWhatsNewVersion(version: String) {
+        preferences.edit().putString(KEY_WHATS_NEW_SEEN_VERSION, version).apply()
     }
 
     fun lastUpdateCheckDay(): Long? {
@@ -183,6 +243,105 @@ class SettingsStore(context: Context) {
         preferences.edit().putBoolean(KEY_SHOW_FERTILE_WINDOW, enabled).apply()
     }
 
+    fun loadPredictionsEnabled(): Boolean =
+        preferences.getBoolean(KEY_PREDICTIONS_ENABLED, true)
+
+    fun savePredictionsEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_PREDICTIONS_ENABLED, enabled).apply()
+    }
+
+    fun loadReproductiveEvents(): List<ReproductiveEvent> {
+        val raw = preferences.getString(KEY_REPRODUCTIVE_EVENTS, null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val json = array.optJSONObject(index) ?: return@mapNotNull null
+                val type = ReproductiveEventType.fromKey(json.optString("type"))
+                    ?: return@mapNotNull null
+                val start = json.optString("startDate").takeIf { it.isNotBlank() }?.let {
+                    runCatching { LocalDate.parse(it) }.getOrNull()
+                } ?: return@mapNotNull null
+                val end = json.optString("endDate").takeIf { it.isNotBlank() && it != "null" }
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                ReproductiveEvent(
+                    id = json.optLong("id"),
+                    type = type,
+                    startDate = start,
+                    endDate = end,
+                    note = json.optString("note"),
+                )
+            }.let(::normalizeReproductiveEvents)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveReproductiveEvents(events: List<ReproductiveEvent>) {
+        val array = JSONArray()
+        events.forEach { event ->
+            val json = JSONObject()
+                .put("id", event.id)
+                .put("type", event.type.key)
+                .put("startDate", event.startDate.toString())
+                .put("endDate", event.endDate?.toString() ?: JSONObject.NULL)
+                .put("note", event.note)
+            array.put(json)
+        }
+        preferences.edit().putString(KEY_REPRODUCTIVE_EVENTS, array.toString()).apply()
+    }
+
+    fun allocateReproductiveEventId(): Long {
+        val nextId = preferences.getLong(KEY_NEXT_REPRODUCTIVE_EVENT_ID, 1L)
+        preferences.edit().putLong(KEY_NEXT_REPRODUCTIVE_EVENT_ID, nextId + 1L).apply()
+        return nextId
+    }
+
+    fun loadDocuments(): List<StoredDocument> {
+        val raw = preferences.getString(KEY_DOCUMENTS, null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val json = array.optJSONObject(index) ?: return@mapNotNull null
+                val id = json.optLong("id")
+                val name = json.optString("name")
+                val storedPath = json.optString("storedPath")
+                if (id <= 0L || name.isBlank() || storedPath.isBlank()) return@mapNotNull null
+                StoredDocument(
+                    id = id,
+                    name = name,
+                    mimeType = json.optString("mimeType", "application/octet-stream"),
+                    storedPath = storedPath,
+                    date = json.optString("date").takeIf { it.isNotBlank() && it != "null" }
+                        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                    description = json.optString("description"),
+                )
+            }.sortedWith(compareByDescending<StoredDocument> { it.date }.thenByDescending { it.id })
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveDocuments(documents: List<StoredDocument>) {
+        val array = JSONArray()
+        documents.forEach { document ->
+            val json = JSONObject()
+                .put("id", document.id)
+                .put("name", document.name)
+                .put("mimeType", document.mimeType)
+                .put("storedPath", document.storedPath)
+                .put("date", document.date?.toString() ?: JSONObject.NULL)
+                .put("description", document.description)
+            array.put(json)
+        }
+        preferences.edit().putString(KEY_DOCUMENTS, array.toString()).apply()
+    }
+
+    fun allocateDocumentId(): Long {
+        val nextId = preferences.getLong(KEY_NEXT_DOCUMENT_ID, 1L)
+        preferences.edit().putLong(KEY_NEXT_DOCUMENT_ID, nextId + 1L).apply()
+        return nextId
+    }
+
     fun loadPregnancyState(): PregnancyState {
         val raw = preferences.getString(KEY_PREGNANCY_STATE, null) ?: return PregnancyState()
         return try {
@@ -224,7 +383,7 @@ class SettingsStore(context: Context) {
             .put("autoAdvancePhase", state.autoAdvancePhase)
             .put("manualPhaseIndex", state.manualPhaseIndex)
             .put("phaseEndWeeks", JSONArray(state.phaseEndWeeks))
-        preferences.edit().putString(KEY_PREGNANCY_STATE, json.toString()).apply()
+        preferences.edit().putString(KEY_PREGNANCY_STATE, json.toString()).commit()
     }
 
     fun loadPregnancyLogs(): List<PregnancyLogEntry> {
@@ -357,8 +516,9 @@ class SettingsStore(context: Context) {
         }
         _skin.value = AppSkin.DEFAULT
         _categoryOrder.value = DEFAULT_LOG_CATEGORY_ORDER
-        _hiddenCategories.value = emptySet()
-        _customLogCatalog.value = CustomLogCatalog()
+        _hiddenCategories.value = DEFAULT_HIDDEN_CATEGORIES
+        _customLogCatalog.value = CustomLogCatalog(hiddenBuiltInLabels = DEFAULT_HIDDEN_BUILT_IN_LABELS)
+        _privacy.value = PrivacySettings()
     }
 
     private fun readReminderSettings(): ReminderSettings {
@@ -444,7 +604,9 @@ class SettingsStore(context: Context) {
         const val KEY_CATEGORY_ORDER = "category_order"
         const val KEY_HIDDEN_CATEGORIES = "hidden_categories"
         const val KEY_CUSTOM_LOG_CATALOG = "custom_log_catalog"
+        const val KEY_PRIVACY_SETTINGS = "privacy_settings"
         const val KEY_UPDATE_CHECKS_ENABLED = "update_checks_enabled"
+        const val KEY_WHATS_NEW_SEEN_VERSION = "whats_new_seen_version"
         const val KEY_LAST_UPDATE_CHECK_DAY = "last_update_check_day"
         const val NOT_CHECKED = -1L
         const val NOT_SET = -1
@@ -455,6 +617,11 @@ class SettingsStore(context: Context) {
         const val KEY_LUTEAL_PHASE_DAYS = "luteal_phase_days"
         const val KEY_SHOW_CYCLE_DAY_NUMBERS = "show_cycle_day_numbers"
         const val KEY_SHOW_FERTILE_WINDOW = "show_fertile_window"
+        const val KEY_PREDICTIONS_ENABLED = "predictions_enabled"
+        const val KEY_REPRODUCTIVE_EVENTS = "reproductive_events"
+        const val KEY_NEXT_REPRODUCTIVE_EVENT_ID = "reproductive_next_event_id"
+        const val KEY_DOCUMENTS = "stored_documents"
+        const val KEY_NEXT_DOCUMENT_ID = "documents_next_id"
         const val KEY_MANUAL_CYCLE_PHASE = "manual_cycle_phase"
         const val KEY_PREGNANCY_STATE = "pregnancy_state"
         const val KEY_PREGNANCY_LOGS = "pregnancy_logs"

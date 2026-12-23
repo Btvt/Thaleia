@@ -23,6 +23,7 @@ import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.DayEntryValues
 import com.paper.thaleia.domain.FlowLevel
+import com.paper.thaleia.domain.effectiveStartDate
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.markPeriodDayValues
@@ -290,7 +291,10 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(
                 ComponentName(appContext, TodayWidgetProvider::class.java),
             )
-            if (ids.isEmpty()) return
+            if (ids.isEmpty()) {
+                CyclePhaseWidgetProvider.updateAll(appContext)
+                return
+            }
             val today = LocalDate.now()
             val repository = createRepository(appContext)
             val entry = repository.getDayEntry(today)
@@ -298,7 +302,10 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val catalog = settingsStore.loadCustomLogCatalog()
             val categoryOrder = settingsStore.loadVisibleCategoryOrder()
             val style = widgetStyleFor(settingsStore.loadSkin(), isNightTheme(appContext))
-            val pregnancyActive = settingsStore.loadPregnancyState().active
+            val pregnancy = settingsStore.loadPregnancyState()
+            val pregnancyStart = pregnancy.effectiveStartDate()
+            val pregnancyActive = pregnancy.active &&
+                (pregnancyStart == null || !today.isBefore(pregnancyStart))
             ids.forEach { widgetId ->
                 val options = manager.getAppWidgetOptions(widgetId)
                 manager.updateAppWidget(
@@ -322,6 +329,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                     manager.notifyAppWidgetViewDataChanged(ids, listId)
                 }
             }
+            CyclePhaseWidgetProvider.updateAll(appContext)
         }
 
         internal fun createRepository(context: Context): CycleRepository {

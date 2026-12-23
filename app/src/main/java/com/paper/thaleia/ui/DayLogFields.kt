@@ -126,11 +126,14 @@ fun LogLabelChip(
     enabled: Boolean,
     onToggle: () -> Unit,
 ) {
+    val isScale = label.scaleValue != null
     SkinChip(
         label = stringResource(label.labelRes()),
         selected = selected,
         onClick = onToggle,
         enabled = enabled,
+        minWidth = if (isScale) 54.dp else null,
+        horizontalPadding = if (isScale) 6.dp else null,
         leadingIcon = {
             Icon(
                 painter = painterResource(label.iconRes()),

@@ -130,6 +130,20 @@ private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
     return incoming.copy(isPeriodDay = isPeriodDay, isPregnancyDay = isPregnancyDay)
 }
 
+fun planReproductiveEventImport(
+    existing: List<ReproductiveEvent>,
+    incoming: List<ReproductiveEvent>,
+    mode: ImportMode,
+): List<ReproductiveEvent> = when (mode) {
+    ImportMode.REPLACE -> incoming
+    ImportMode.MERGE -> {
+        fun key(event: ReproductiveEvent) =
+            listOf(event.type.key, event.startDate.toString(), event.endDate?.toString().orEmpty(), event.note.trim())
+        val seen = existing.map(::key).toMutableSet()
+        existing + incoming.filter { event -> seen.add(key(event)) }
+    }
+}
+
 fun planDataImport(
     existingPeriods: List<Cycle>,
     existingDayLogs: List<DayLog>,

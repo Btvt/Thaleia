@@ -289,6 +289,12 @@ fun DayEditScreen(
                         )
                     }
 
+                    Text(
+                        text = stringResource(R.string.day_edit_settings_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
                     DayEditActions(
                         enabled = !uiState.isSaving && !uiState.isDeleting && uiState.outcome == null,
                         saveLabel = stringResource(

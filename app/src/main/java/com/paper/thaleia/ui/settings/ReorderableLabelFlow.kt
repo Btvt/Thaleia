@@ -59,8 +59,8 @@ fun ReorderableLabelFlow(
 
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         displayItems.forEach { item ->
             key(item.id) {
@@ -113,11 +113,12 @@ fun ReorderableLabelFlow(
                             selected = shown,
                             onClick = { onBuiltInLabelEnabledChanged(label, !shown) },
                             modifier = dragModifier,
+                            compact = true,
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(label.iconRes()),
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(16.dp),
                                 )
                             },
                         )
@@ -128,6 +129,7 @@ fun ReorderableLabelFlow(
                             selected = true,
                             onClick = null,
                             modifier = dragModifier,
+                            compact = true,
                             trailingIcon = {
                                 Text(
                                     text = "×",

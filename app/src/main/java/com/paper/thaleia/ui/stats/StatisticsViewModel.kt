@@ -7,9 +7,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.local.DayEntry
+import com.paper.thaleia.domain.AdvancedStatistics
 import com.paper.thaleia.domain.DailyStatistics
 import com.paper.thaleia.domain.DayEntryValues
 import com.paper.thaleia.domain.StatisticsRange
+import com.paper.thaleia.domain.computeAdvancedStatistics
 import com.paper.thaleia.domain.dailyStatistics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,7 @@ data class StatisticsUiState(
     val hasError: Boolean = false,
     val range: StatisticsRange = StatisticsRange.SIX_MONTHS,
     val statistics: DailyStatistics? = null,
+    val advanced: AdvancedStatistics? = null,
     val hasData: Boolean = false,
 )
 
@@ -49,10 +52,18 @@ class StatisticsViewModel(private val repository: CycleRepository) : ViewModel()
 
     fun setRange(range: StatisticsRange) {
         _uiState.update { it.copy(range = range) }
-        applyRange(range, LocalDate.now())
+        viewModelScope.launch {
+            try {
+                applyRange(range, LocalDate.now())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isLoading = false, hasError = true) }
+            }
+        }
     }
 
-    private fun applyRange(range: StatisticsRange, today: LocalDate) {
+    private suspend fun applyRange(range: StatisticsRange, today: LocalDate) {
         val values = entries.map { entry ->
             DayEntryValues(
                 date = entry.date,
@@ -66,12 +77,23 @@ class StatisticsViewModel(private val repository: CycleRepository) : ViewModel()
             )
         }
         val statistics = dailyStatistics(values, today, range)
+        val advanced = computeAdvancedStatistics(
+            cycles = repository.getCycles(),
+            entries = values,
+            settings = repository.getCycleDurationSettings(),
+            pregnancy = repository.getPregnancyState(),
+            pregnancyLogs = repository.getPregnancyLogs(),
+            pregnancyAppointments = repository.getPregnancyAppointments(),
+            today = today,
+            predictionsEnabled = repository.isPredictionsEnabled(),
+        )
         _uiState.update {
             it.copy(
                 isLoading = false,
                 hasError = false,
                 range = range,
                 statistics = statistics,
+                advanced = advanced,
                 hasData = statistics.hasAnyData,
             )
         }

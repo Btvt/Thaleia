@@ -47,9 +47,8 @@ import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
-import com.paper.thaleia.ui.core.JournalPillButton
+import com.paper.thaleia.ui.core.PregnancyHomeActions
 import com.paper.thaleia.ui.core.PregnancyHomeCard
-import com.paper.thaleia.ui.core.PregnancyPillButton
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
@@ -190,16 +189,11 @@ fun RosewaterHomeScreen(
                                         )
                                     }
                                 }
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    JournalPillButton(
-                                        onClick = actions.onOpenJournal,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    PregnancyPillButton(
-                                        onClick = actions.onOpenPregnancy,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
+                                PregnancyHomeActions(
+                                    onOpenPregnancy = actions.onOpenPregnancy,
+                                    onOpenJournal = actions.onOpenJournal,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                         uiState.cycleDay?.let { day ->

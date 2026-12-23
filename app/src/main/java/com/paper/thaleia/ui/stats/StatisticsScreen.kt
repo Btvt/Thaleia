@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,6 +43,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -75,6 +77,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -88,7 +91,9 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.AdvancedStatistics
 import com.paper.thaleia.domain.CustomLogCatalog
+import com.paper.thaleia.domain.CycleRegularity
 import com.paper.thaleia.domain.DailyStatistics
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogCategory
@@ -103,6 +108,7 @@ import com.paper.thaleia.ui.combinedCategoryOrderKeys
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinChip
+import com.paper.thaleia.ui.core.SkinCollapseTriangle
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
@@ -126,6 +132,12 @@ internal enum class StatisticsView {
     GRAPHS,
     NUMBERS,
     CALENDAR,
+    ADVANCED,
+}
+
+internal enum class AdvancedTab {
+    CYCLE,
+    PREGNANCY,
 }
 
 private val labelColorsLight = listOf(
@@ -163,6 +175,73 @@ private fun labelColor(label: LogLabelItem, darkTheme: Boolean): Color = when (l
 private fun labelColor(index: Int, darkTheme: Boolean): Color {
     val colors = if (darkTheme) labelColorsDark else labelColorsLight
     return colors[index % colors.size]
+}
+
+private fun encodeKeySet(keys: Set<String>): String = keys.sorted().joinToString(",")
+
+private fun decodeKeySet(raw: String): Set<String> =
+    raw.split(',').filter { it.isNotBlank() }.toSet()
+
+@Composable
+private fun CollapseTriangle(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String,
+) {
+    Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .size(32.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        SkinCollapseTriangle(expanded = expanded)
+    }
+}
+
+@Composable
+private fun CollapsibleTitle(
+    title: String,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
+        )
+        CollapseTriangle(
+            expanded = !collapsed,
+            onToggle = onToggle,
+            contentDescription = stringResource(R.string.statistics_toggle_section),
+        )
+    }
+}
+
+@Composable
+private fun CollapsibleCard(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    SkinCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+        CollapsibleTitle(title = title, collapsed = !expanded, onToggle = onToggle)
+        if (expanded) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                content = content,
+            )
+        }
+    }
 }
 
 private fun visibleLabelItems(catalog: CustomLogCatalog, categoryKey: String): List<LogLabelItem> =
@@ -260,12 +339,14 @@ fun StatisticsScreen(
     var exporting by remember { mutableStateOf(false) }
     var selectedKeys by rememberSaveable { mutableStateOf("") }
     var viewName by rememberSaveable { mutableStateOf(StatisticsView.GRAPHS.name) }
+    var advancedTabName by rememberSaveable { mutableStateOf(AdvancedTab.CYCLE.name) }
     var calendarFilterKey by rememberSaveable { mutableStateOf("") }
     val selectedIds = selectedKeys
         .split(',')
         .filter { it.isNotBlank() }
         .toSet()
     val view = StatisticsView.entries.firstOrNull { it.name == viewName } ?: StatisticsView.GRAPHS
+    val advancedTab = AdvancedTab.entries.firstOrNull { it.name == advancedTabName } ?: AdvancedTab.CYCLE
     val exportErrorMessage = stringResource(R.string.statistics_export_failed)
     val saveSuccessMessage = stringResource(R.string.statistics_save_success)
     val canExport = uiState.hasData && uiState.statistics != null && !uiState.isLoading && !uiState.hasError
@@ -307,6 +388,7 @@ fun StatisticsScreen(
                         selectedFilter = filter,
                         categoryOrder = categoryOrder,
                         catalog = catalog,
+                        advanced = uiState.advanced,
                     )
                 }.getOrNull()
             }
@@ -417,6 +499,18 @@ fun StatisticsScreen(
                                 )
                             },
                         )
+                        SkinChip(
+                            label = stringResource(R.string.statistics_view_advanced),
+                            selected = view == StatisticsView.ADVANCED,
+                            onClick = { viewName = StatisticsView.ADVANCED.name },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_graph),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                        )
                     }
                 }
             }
@@ -441,7 +535,7 @@ fun StatisticsScreen(
 
                 else -> {
                     val statistics = uiState.statistics
-                    if (statistics == null || !uiState.hasData) {
+                    if (statistics == null || (!uiState.hasData && view != StatisticsView.ADVANCED)) {
                         Text(
                             text = stringResource(R.string.statistics_empty),
                             style = MaterialTheme.typography.bodyMedium,
@@ -469,6 +563,17 @@ fun StatisticsScreen(
                                 .verticalScroll(rememberScrollState())
                                 .padding(horizontal = 24.dp, vertical = 8.dp),
                         )
+                    } else if (view == StatisticsView.ADVANCED) {
+                        AdvancedStatisticsView(
+                            advanced = uiState.advanced,
+                            tab = advancedTab,
+                            onSelectTab = { advancedTabName = it.name },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                        )
                     } else {
                         CalendarBandView(
                             statistics = statistics,
@@ -488,24 +593,423 @@ fun StatisticsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AdvancedStatisticsView(
+    advanced: AdvancedStatistics?,
+    tab: AdvancedTab,
+    onSelectTab: (AdvancedTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SkinChip(
+                label = stringResource(R.string.advanced_tab_cycle),
+                selected = tab == AdvancedTab.CYCLE,
+                onClick = { onSelectTab(AdvancedTab.CYCLE) },
+            )
+            SkinChip(
+                label = stringResource(R.string.advanced_tab_pregnancy),
+                selected = tab == AdvancedTab.PREGNANCY,
+                onClick = { onSelectTab(AdvancedTab.PREGNANCY) },
+            )
+        }
+        if (advanced == null) {
+            Text(
+                text = stringResource(R.string.advanced_no_data),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (tab == AdvancedTab.CYCLE) {
+            AdvancedCycleView(advanced)
+        } else {
+            AdvancedPregnancyView(advanced)
+        }
+    }
+}
+
+@Composable
+private fun AdvancedCycleView(advanced: AdvancedStatistics) {
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM yyyy", locale) }
+    val monthFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM yyyy", locale) }
+    var collapsedRaw by rememberSaveable { mutableStateOf("") }
+    val collapsedKeys = remember(collapsedRaw) { decodeKeySet(collapsedRaw) }
+    fun toggle(key: String) {
+        val next = if (key in collapsedKeys) collapsedKeys - key else collapsedKeys + key
+        collapsedRaw = encodeKeySet(next)
+    }
+    val hasCycles = advanced.cycleLengths.isNotEmpty()
+    if (!hasCycles) {
+        Text(
+            text = stringResource(R.string.advanced_no_data),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (hasCycles) {
+        CollapsibleCard(
+            title = stringResource(R.string.advanced_cycle_summary_title),
+            expanded = "summary" !in collapsedKeys,
+            onToggle = { toggle("summary") },
+        ) {
+            AdvancedStatRow(
+                stringResource(R.string.advanced_average_cycle),
+                stringResource(R.string.advanced_days_value, advanced.averageCycleLengthDays ?: 0),
+            )
+            AdvancedStatRow(
+                stringResource(R.string.advanced_shortest_cycle),
+                stringResource(R.string.advanced_days_value, advanced.shortestCycleDays ?: 0),
+            )
+            AdvancedStatRow(
+                stringResource(R.string.advanced_longest_cycle),
+                stringResource(R.string.advanced_days_value, advanced.longestCycleDays ?: 0),
+            )
+            advanced.averagePeriodDurationDays?.let { days ->
+                AdvancedStatRow(
+                    stringResource(R.string.advanced_average_period),
+                    stringResource(R.string.advanced_days_value, days),
+                )
+            }
+            AdvancedStatRow(
+                stringResource(R.string.advanced_regularity),
+                stringResource(
+                    when (advanced.regularity) {
+                        CycleRegularity.REGULAR -> R.string.advanced_regularity_regular
+                        CycleRegularity.SLIGHTLY_IRREGULAR -> R.string.advanced_regularity_slightly
+                        CycleRegularity.IRREGULAR -> R.string.advanced_regularity_irregular
+                        CycleRegularity.UNKNOWN -> R.string.advanced_regularity_unknown
+                    },
+                ),
+            )
+            if (advanced.variabilityDays != null && advanced.regularity != CycleRegularity.UNKNOWN) {
+                Text(
+                    text = stringResource(
+                        R.string.advanced_variability,
+                        advanced.variabilityDays,
+                        String.format(locale, "%.1f", advanced.variabilityStdDev ?: 0.0),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (advanced.regularity == CycleRegularity.UNKNOWN) {
+                Text(
+                    text = stringResource(R.string.advanced_regularity_missing_data),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        CollapsibleCard(
+            title = stringResource(R.string.advanced_history_title),
+            expanded = "history" !in collapsedKeys,
+            onToggle = { toggle("history") },
+        ) {
+            val recentLengths = advanced.cycleLengths.takeLast(10)
+            val maxLength = recentLengths.maxOf { it.lengthDays }.coerceAtLeast(1)
+            recentLengths.forEach { entry ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = entry.startDate.format(monthFormatter),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.width(72.dp),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth((entry.lengthDays.toFloat() / maxLength).coerceIn(0.05f, 1f))
+                                .height(10.dp)
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.advanced_days_value, entry.lengthDays),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.width(56.dp),
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
+        }
+
+        CollapsibleCard(
+            title = stringResource(R.string.advanced_monthly_title),
+            expanded = "monthly" !in collapsedKeys,
+            onToggle = { toggle("monthly") },
+        ) {
+            advanced.monthComparisons.forEach { month ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = month.month.format(monthFormatter),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        MonthMetric(month.loggedDays, R.string.advanced_month_logged)
+                        MonthMetric(month.periodDays, R.string.advanced_month_period)
+                        MonthMetric(month.cycleStarts, R.string.advanced_month_starts)
+                    }
+                }
+            }
+        }
+
+        CollapsibleCard(
+            title = stringResource(R.string.advanced_symptoms_title),
+            expanded = "symptoms" !in collapsedKeys,
+            onToggle = { toggle("symptoms") },
+        ) {
+            if (advanced.symptomPhaseFrequencies.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.advanced_symptoms_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                advanced.symptomPhaseFrequencies.forEach { row ->
+                    Text(
+                        text = stringResource(
+                            R.string.advanced_symptom_row,
+                            stringResource(row.label.labelRes()),
+                            stringResource(row.phase.labelRes()),
+                            row.cyclesWithLabel,
+                            row.totalCycles,
+                            row.percent,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+    }
+
+    val prediction = advanced.prediction
+    CollapsibleCard(
+        title = stringResource(R.string.advanced_prediction_title),
+        expanded = "prediction" !in collapsedKeys,
+        onToggle = { toggle("prediction") },
+    ) {
+        when {
+            !advanced.predictionsEnabled -> Text(
+                text = stringResource(R.string.advanced_prediction_disabled),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            prediction == null -> Text(
+                text = stringResource(R.string.advanced_not_enough_data),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            else -> {
+                Text(
+                    text = stringResource(
+                        R.string.advanced_prediction_range,
+                        prediction.earliest.format(dateFormatter),
+                        prediction.latest.format(dateFormatter),
+                        prediction.basedOnCycles,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.advanced_prediction_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthMetric(count: Int, @StringRes labelRes: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun AdvancedPregnancyView(advanced: AdvancedStatistics) {
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM yyyy", locale) }
+    val pregnancy = advanced.pregnancy
+    var collapsedRaw by rememberSaveable { mutableStateOf("") }
+    val collapsedKeys = remember(collapsedRaw) { decodeKeySet(collapsedRaw) }
+    fun toggle(key: String) {
+        val next = if (key in collapsedKeys) collapsedKeys - key else collapsedKeys + key
+        collapsedRaw = encodeKeySet(next)
+    }
+    if (!pregnancy.active) {
+        Text(
+            text = stringResource(R.string.advanced_pregnancy_none),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    CollapsibleCard(
+        title = stringResource(R.string.advanced_pregnancy_title),
+        expanded = "overview" !in collapsedKeys,
+        onToggle = { toggle("overview") },
+    ) {
+        if (pregnancy.week != null && pregnancy.dayInWeek != null && pregnancy.trimester != null) {
+            Text(
+                text = stringResource(
+                    R.string.advanced_pregnancy_week,
+                    pregnancy.week,
+                    pregnancy.dayInWeek,
+                    pregnancy.trimester,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        pregnancy.dueDate?.let { due ->
+            AdvancedStatRow(
+                stringResource(R.string.advanced_pregnancy_due),
+                due.format(dateFormatter),
+            )
+        }
+        pregnancy.startDate?.let { start ->
+            AdvancedStatRow(
+                stringResource(R.string.advanced_pregnancy_start),
+                start.format(dateFormatter),
+            )
+        }
+        Text(
+            text = stringResource(
+                R.string.advanced_pregnancy_logs,
+                pregnancy.loggedDays,
+                pregnancy.appointmentCount,
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    CollapsibleCard(
+        title = stringResource(R.string.advanced_pregnancy_weight_title),
+        expanded = "weight" !in collapsedKeys,
+        onToggle = { toggle("weight") },
+    ) {
+        if (pregnancy.weightCount == 0) {
+            Text(
+                text = stringResource(R.string.advanced_pregnancy_no_weight),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            val first = pregnancy.firstWeightKg
+            val latest = pregnancy.latestWeightKg
+            if (first != null && latest != null) {
+                Text(
+                    text = stringResource(
+                        R.string.advanced_pregnancy_weight_values,
+                        formatWeight(locale, first),
+                        formatWeight(locale, latest),
+                        formatWeight(locale, latest - first, signed = true),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            val average = pregnancy.averageWeightKg
+            val min = pregnancy.minWeightKg
+            val max = pregnancy.maxWeightKg
+            if (average != null && min != null && max != null) {
+                Text(
+                    text = stringResource(
+                        R.string.advanced_pregnancy_weight_stats,
+                        formatWeight(locale, average),
+                        formatWeight(locale, min),
+                        formatWeight(locale, max),
+                        pregnancy.weightCount,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdvancedStatRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+        )
+    }
+}
+
+private fun formatWeight(locale: Locale, value: Float, signed: Boolean = false): String {
+    val pattern = if (signed) "%+.1f" else "%.1f"
+    return String.format(locale, pattern, value)
+}
+
 @Composable
 private fun StatisticsSection(
     @StringRes titleRes: Int,
     content: @Composable () -> Unit,
 ) {
+    var expanded by rememberSaveable(titleRes) { mutableStateOf(true) }
     SkinCard(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = stringResource(titleRes),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(end = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(titleRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (expanded) content()
+            }
+            CollapseTriangle(
+                expanded = expanded,
+                onToggle = { expanded = !expanded },
+                modifier = Modifier.align(Alignment.TopEnd),
+                contentDescription = stringResource(R.string.statistics_toggle_section),
             )
-            content()
         }
     }
 }
@@ -521,12 +1025,20 @@ private fun GraphsView(
     val categoryOrder = LocalCategoryOrder.current
     val catalog = LocalCustomLogCatalog.current
     val categoryKeys = combinedCategoryOrderKeys(categoryOrder, catalog)
+    var collapsedRaw by rememberSaveable { mutableStateOf("") }
+    val collapsedKeys = remember(collapsedRaw) { decodeKeySet(collapsedRaw) }
+    fun toggle(key: String) {
+        val next = if (key in collapsedKeys) collapsedKeys - key else collapsedKeys + key
+        collapsedRaw = encodeKeySet(next)
+    }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         categoryKeys.forEach { categoryKey ->
             val category = LogCategory.fromKey(categoryKey)
+            val collapsed = categoryKey in collapsedKeys
+            val onToggle = { toggle(categoryKey) }
             when {
                 category == LogCategory.FLOW -> FlowCard(
                     statistics = statistics,
@@ -534,8 +1046,14 @@ private fun GraphsView(
                     darkTheme = darkTheme,
                     onToggleLabel = onToggleLabel,
                     items = visibleLabelItems(catalog, categoryKey),
+                    collapsed = collapsed,
+                    onToggle = onToggle,
                 )
-                category == LogCategory.WEIGHT -> WeightCard(statistics = statistics)
+                category == LogCategory.WEIGHT -> WeightCard(
+                    statistics = statistics,
+                    collapsed = collapsed,
+                    onToggle = onToggle,
+                )
                 category != null -> LabelCategoryCard(
                     title = stringResource(category.labelRes()),
                     statistics = statistics,
@@ -543,6 +1061,8 @@ private fun GraphsView(
                     selectedIds = selectedIds,
                     darkTheme = darkTheme,
                     onToggleLabel = onToggleLabel,
+                    collapsed = collapsed,
+                    onToggle = onToggle,
                 )
                 else -> {
                     val customCategory = catalog.category(categoryKey) ?: return@forEach
@@ -556,6 +1076,8 @@ private fun GraphsView(
                             selectedIds = selectedIds,
                             darkTheme = darkTheme,
                             onToggleLabel = onToggleLabel,
+                            collapsed = collapsed,
+                            onToggle = onToggle,
                         )
                     }
                 }
@@ -573,6 +1095,12 @@ private fun NumbersView(
     val catalog = LocalCustomLogCatalog.current
     val categoryKeys = combinedCategoryOrderKeys(categoryOrder, catalog)
     val days = statistics.dates.size
+    var collapsedRaw by rememberSaveable { mutableStateOf("") }
+    val collapsedKeys = remember(collapsedRaw) { decodeKeySet(collapsedRaw) }
+    fun toggle(key: String) {
+        val next = if (key in collapsedKeys) collapsedKeys - key else collapsedKeys + key
+        collapsedRaw = encodeKeySet(next)
+    }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -584,45 +1112,49 @@ private fun NumbersView(
             val items = if (category == null) visibleLabelItems(catalog, categoryKey) else emptyList()
             if (customCategory != null && items.isEmpty()) return@forEach
             val title = if (category != null) stringResource(category.labelRes()) else customCategory!!.name
+            val collapsed = categoryKey in collapsedKeys
             SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
+                    CollapsibleTitle(
+                        title = title,
+                        collapsed = collapsed,
+                        onToggle = { toggle(categoryKey) },
                     )
-                    val loggedDays = statistics.categoryLoggedDays(categoryKey, catalog)
-                    val notLoggedDays = (days - loggedDays).coerceAtLeast(0)
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.statistics_days_not_logged,
-                            notLoggedDays,
-                            notLoggedDays,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (category == LogCategory.WEIGHT) {
-                        NumberStatRow(
-                            iconRes = R.drawable.ic_graph,
-                            label = stringResource(R.string.statistics_numbers_weight_logged),
-                            count = loggedDays,
-                            days = days,
+                    if (!collapsed) {
+                        val loggedDays = statistics.categoryLoggedDays(categoryKey, catalog)
+                        val notLoggedDays = (days - loggedDays).coerceAtLeast(0)
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.statistics_days_not_logged,
+                                notLoggedDays,
+                                notLoggedDays,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
-                        val labelItems = if (category != null) visibleLabelItems(catalog, categoryKey) else items
-                        labelItems.forEach { item ->
+                        if (category == LogCategory.WEIGHT) {
                             NumberStatRow(
-                                iconRes = when (item) {
-                                    is LogLabelItem.BuiltIn -> item.label.iconRes()
-                                    is LogLabelItem.Custom -> R.drawable.ic_graph
-                                },
-                                label = labelItemName(item),
-                                count = statistics.labelDayCount(item.id),
+                                iconRes = R.drawable.ic_graph,
+                                label = stringResource(R.string.statistics_numbers_weight_logged),
+                                count = loggedDays,
                                 days = days,
                             )
+                        } else {
+                            val labelItems = if (category != null) visibleLabelItems(catalog, categoryKey) else items
+                            labelItems.forEach { item ->
+                                NumberStatRow(
+                                    iconRes = when (item) {
+                                        is LogLabelItem.BuiltIn -> item.label.iconRes()
+                                        is LogLabelItem.Custom -> R.drawable.ic_graph
+                                    },
+                                    label = labelItemName(item),
+                                    count = statistics.labelDayCount(item.id),
+                                    days = days,
+                                )
+                            }
                         }
                     }
                 }
@@ -678,6 +1210,8 @@ private fun FlowCard(
     darkTheme: Boolean,
     onToggleLabel: (LogLabelItem) -> Unit,
     items: List<LogLabelItem>,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
 ) {
     val flowLabels = listOf(
         AxisLabel(0f, ""),
@@ -690,43 +1224,46 @@ private fun FlowCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.log_category_flow),
-                style = MaterialTheme.typography.titleMedium,
+            CollapsibleTitle(
+                title = stringResource(R.string.log_category_flow),
+                collapsed = collapsed,
+                onToggle = onToggle,
             )
-            DailyLineChart(
-                dates = statistics.dates,
-                series = listOf(
-                    ChartSeries(
-                        values = statistics.flowValues,
-                        color = MaterialTheme.colorScheme.primary,
+            if (!collapsed) {
+                DailyLineChart(
+                    dates = statistics.dates,
+                    series = listOf(
+                        ChartSeries(
+                            values = statistics.flowValues,
+                            color = MaterialTheme.colorScheme.primary,
+                        ),
                     ),
-                ),
-                maxValue = 3f,
-                yLabels = flowLabels,
-                contentDescription = stringResource(R.string.statistics_flow_chart_description),
-                showLines = false,
-            )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                items.forEach { item ->
-                    StatsLabelChip(
-                        item = item,
-                        selected = item.id in selectedIds,
-                        onToggle = onToggleLabel,
+                    maxValue = 3f,
+                    yLabels = flowLabels,
+                    contentDescription = stringResource(R.string.statistics_flow_chart_description),
+                    showLines = false,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    items.forEach { item ->
+                        StatsLabelChip(
+                            item = item,
+                            selected = item.id in selectedIds,
+                            onToggle = onToggleLabel,
+                        )
+                    }
+                }
+                val flowSelected = items.filter { it.id in selectedIds }
+                if (flowSelected.isNotEmpty()) {
+                    LabelLineChart(
+                        statistics = statistics,
+                        items = flowSelected,
+                        darkTheme = darkTheme,
                     )
                 }
-            }
-            val flowSelected = items.filter { it.id in selectedIds }
-            if (flowSelected.isNotEmpty()) {
-                LabelLineChart(
-                    statistics = statistics,
-                    items = flowSelected,
-                    darkTheme = darkTheme,
-                )
             }
         }
     }
@@ -741,42 +1278,43 @@ private fun LabelCategoryCard(
     selectedIds: Set<String>,
     darkTheme: Boolean,
     onToggleLabel: (LogLabelItem) -> Unit,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
 ) {
     SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-            )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                items.forEach { item ->
-                    StatsLabelChip(
-                        item = item,
-                        selected = item.id in selectedIds,
-                        onToggle = onToggleLabel,
+            CollapsibleTitle(title = title, collapsed = collapsed, onToggle = onToggle)
+            if (!collapsed) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    items.forEach { item ->
+                        StatsLabelChip(
+                            item = item,
+                            selected = item.id in selectedIds,
+                            onToggle = onToggleLabel,
+                        )
+                    }
+                }
+                val categorySelected = items.filter { it.id in selectedIds }
+                if (categorySelected.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.statistics_select_labels),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    LabelLineChart(
+                        statistics = statistics,
+                        items = categorySelected,
+                        darkTheme = darkTheme,
                     )
                 }
-            }
-            val categorySelected = items.filter { it.id in selectedIds }
-            if (categorySelected.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.statistics_select_labels),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                LabelLineChart(
-                    statistics = statistics,
-                    items = categorySelected,
-                    darkTheme = darkTheme,
-                )
             }
         }
     }
@@ -842,7 +1380,11 @@ private fun FlowRowLegend(items: List<LogLabelItem>, darkTheme: Boolean) {
 }
 
 @Composable
-private fun WeightCard(statistics: DailyStatistics) {
+private fun WeightCard(
+    statistics: DailyStatistics,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
+) {
     val values = statistics.weightValues
     val present = values.filterNotNull()
     SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
@@ -850,43 +1392,46 @@ private fun WeightCard(statistics: DailyStatistics) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.log_category_weight),
-                style = MaterialTheme.typography.titleMedium,
+            CollapsibleTitle(
+                title = stringResource(R.string.log_category_weight),
+                collapsed = collapsed,
+                onToggle = onToggle,
             )
-            if (present.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.statistics_weight_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                val minWeight = floor(present.min()).toFloat()
-                val maxWeight = ceil(present.max()).toFloat()
-                val minValue = if (maxWeight - minWeight < 2f) minWeight - 1f else minWeight
-                val maxValue = if (maxWeight - minWeight < 2f) maxWeight + 1f else maxWeight
-                val midValue = (minValue + maxValue) / 2f
-                // Carry the last weight forward so the line stays continuous across gaps.
-                val filledValues = values.runningFold<Float?, Float?>(null) { last, value ->
-                    value ?: last
-                }.drop(1)
-                DailyLineChart(
-                    dates = statistics.dates,
-                    series = listOf(
-                        ChartSeries(
-                            values = filledValues,
-                            color = MaterialTheme.colorScheme.primary,
+            if (!collapsed) {
+                if (present.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.statistics_weight_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    val minWeight = floor(present.min()).toFloat()
+                    val maxWeight = ceil(present.max()).toFloat()
+                    val minValue = if (maxWeight - minWeight < 2f) minWeight - 1f else minWeight
+                    val maxValue = if (maxWeight - minWeight < 2f) maxWeight + 1f else maxWeight
+                    val midValue = (minValue + maxValue) / 2f
+                    // Carry the last weight forward so the line stays continuous across gaps.
+                    val filledValues = values.runningFold<Float?, Float?>(null) { last, value ->
+                        value ?: last
+                    }.drop(1)
+                    DailyLineChart(
+                        dates = statistics.dates,
+                        series = listOf(
+                            ChartSeries(
+                                values = filledValues,
+                                color = MaterialTheme.colorScheme.primary,
+                            ),
                         ),
-                    ),
-                    minValue = minValue,
-                    maxValue = maxValue,
-                    yLabels = listOf(
-                        AxisLabel(minValue, formatKgLabel(minValue)),
-                        AxisLabel(midValue, formatKgLabel(midValue)),
-                        AxisLabel(maxValue, formatKgLabel(maxValue)),
-                    ),
-                    contentDescription = stringResource(R.string.statistics_weight_chart_description),
-                )
+                        minValue = minValue,
+                        maxValue = maxValue,
+                        yLabels = listOf(
+                            AxisLabel(minValue, formatKgLabel(minValue)),
+                            AxisLabel(midValue, formatKgLabel(midValue)),
+                            AxisLabel(maxValue, formatKgLabel(maxValue)),
+                        ),
+                        contentDescription = stringResource(R.string.statistics_weight_chart_description),
+                    )
+                }
             }
         }
     }

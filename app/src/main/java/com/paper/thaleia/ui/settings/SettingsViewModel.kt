@@ -23,6 +23,7 @@ import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.UpdateChecker
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.DayEntry
+import com.paper.thaleia.domain.AutoLockTimeout
 import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.DEFAULT_LOG_CATEGORY_ORDER
@@ -30,12 +31,17 @@ import com.paper.thaleia.domain.ExportDecodeResult
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.ImportMode
+import com.paper.thaleia.domain.PrivacySettings
 import com.paper.thaleia.domain.ReleaseInfo
 import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.decodeDataExport
+import com.paper.thaleia.domain.decodeImportedData
+import com.paper.thaleia.domain.encodeDataCsv
 import com.paper.thaleia.domain.encodeDataExport
 import com.paper.thaleia.domain.isNewerVersion
 import com.paper.thaleia.domain.normalizeCategoryOrder
+import com.paper.thaleia.domain.createPinHash
+import com.paper.thaleia.domain.isValidPin
 import com.paper.thaleia.domain.resolvedDayEntries
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -49,9 +55,16 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 
+enum class ExportFormat(val extension: String, val mimeType: String) {
+    JSON("json", "application/json"),
+    CSV("csv", "text/csv"),
+    PDF("pdf", "application/pdf"),
+}
+
 data class PendingImport(
     val periodCount: Int,
     val dayLogCount: Int,
+    val eventCount: Int = 0,
 )
 
 enum class SettingsError {
@@ -84,6 +97,10 @@ data class SettingsUiState(
     val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
     val showCycleDayNumbers: Boolean = false,
     val showFertileWindow: Boolean = true,
+    val showPredictions: Boolean = true,
+    val pauseTracking: Boolean = false,
+    val privacy: PrivacySettings = PrivacySettings(),
+    val showReminderDetailsOnLockScreen: Boolean = false,
     val updateChecksEnabled: Boolean = false,
     val notificationsAllowed: Boolean = true,
     val isBusy: Boolean = false,
@@ -122,6 +139,10 @@ class SettingsViewModel(
             cycleDurationSettings = settingsStore.loadCycleDurationSettings(),
             showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
             showFertileWindow = settingsStore.loadShowFertileWindow(),
+            showPredictions = settingsStore.loadPredictionsEnabled(),
+            pauseTracking = settingsStore.loadReminderSettings().pauseTracking,
+            privacy = settingsStore.loadPrivacySettings(),
+            showReminderDetailsOnLockScreen = settingsStore.loadReminderSettings().showDetailsOnLockScreen,
             updateChecksEnabled = settingsStore.loadUpdateChecksEnabled(),
             notificationsAllowed = notificationPermission.isAllowed(),
             debugSampleActive = readDebugSampleActive(),
@@ -141,6 +162,11 @@ class SettingsViewModel(
         val cycleDurationSettings = settingsStore.loadCycleDurationSettings()
         val showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers()
         val showFertileWindow = settingsStore.loadShowFertileWindow()
+        val showPredictions = settingsStore.loadPredictionsEnabled()
+        val reminders = settingsStore.loadReminderSettings()
+        val pauseTracking = reminders.pauseTracking
+        val showReminderDetailsOnLockScreen = reminders.showDetailsOnLockScreen
+        val privacy = settingsStore.loadPrivacySettings()
         val updateChecksEnabled = settingsStore.loadUpdateChecksEnabled()
         val notificationsAllowed = notificationPermission.isAllowed()
         val debugSampleActive = readDebugSampleActive()
@@ -153,6 +179,10 @@ class SettingsViewModel(
                 state.cycleDurationSettings == cycleDurationSettings &&
                 state.showCycleDayNumbers == showCycleDayNumbers &&
                 state.showFertileWindow == showFertileWindow &&
+                state.showPredictions == showPredictions &&
+                state.pauseTracking == pauseTracking &&
+                state.privacy == privacy &&
+                state.showReminderDetailsOnLockScreen == showReminderDetailsOnLockScreen &&
                 state.updateChecksEnabled == updateChecksEnabled &&
                 state.notificationsAllowed == notificationsAllowed &&
                 state.debugSampleActive == debugSampleActive
@@ -167,6 +197,10 @@ class SettingsViewModel(
                     cycleDurationSettings = cycleDurationSettings,
                     showCycleDayNumbers = showCycleDayNumbers,
                     showFertileWindow = showFertileWindow,
+                    showPredictions = showPredictions,
+                    pauseTracking = pauseTracking,
+                    privacy = privacy,
+                    showReminderDetailsOnLockScreen = showReminderDetailsOnLockScreen,
                     updateChecksEnabled = updateChecksEnabled,
                     notificationsAllowed = notificationsAllowed,
                     debugSampleActive = debugSampleActive,
@@ -279,6 +313,101 @@ class SettingsViewModel(
         _uiState.update { it.copy(showFertileWindow = enabled) }
     }
 
+    /** Turns all cycle estimates and predictions on or off. */
+    fun setShowPredictions(enabled: Boolean) {
+        if (_uiState.value.showPredictions == enabled) return
+        settingsStore.savePredictionsEnabled(enabled)
+        _uiState.update { it.copy(showPredictions = enabled) }
+        viewModelScope.launch {
+            try {
+                val reminders = settingsStore.loadReminderSettings()
+                val estimate = if (enabled && !reminders.pauseTracking) {
+                    repository.getEstimatedNextStart()
+                } else {
+                    null
+                }
+                reminderScheduler.reschedule(reminders, estimate)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** Hides period estimates, late notices and upcoming reminders for users without periods. */
+    fun setPauseTracking(enabled: Boolean) {
+        if (_uiState.value.pauseTracking == enabled) return
+        _uiState.update { it.copy(pauseTracking = enabled) }
+        viewModelScope.launch {
+            try {
+                val updated = settingsStore.loadReminderSettings().copy(pauseTracking = enabled)
+                settingsStore.saveReminderSettings(updated)
+                val estimate = if (updated.pauseTracking) null else repository.getEstimatedNextStart()
+                reminderScheduler.reschedule(updated, estimate)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun setAppLockEnabled(enabled: Boolean) {
+        val privacy = _uiState.value.privacy
+        val updated = privacy.copy(appLockEnabled = enabled)
+        savePrivacy(updated)
+    }
+
+    fun setBiometricEnabled(enabled: Boolean) {
+        savePrivacy(_uiState.value.privacy.copy(biometricEnabled = enabled))
+    }
+
+    fun setAutoLockTimeout(timeout: AutoLockTimeout) {
+        savePrivacy(_uiState.value.privacy.copy(autoLockTimeout = timeout))
+    }
+
+    fun setDisableScreenshots(enabled: Boolean) {
+        savePrivacy(_uiState.value.privacy.copy(disableScreenshots = enabled))
+    }
+
+    fun setHideNotificationContent(enabled: Boolean) {
+        if ((!enabled) == _uiState.value.showReminderDetailsOnLockScreen) {
+            _uiState.update { it.copy(showReminderDetailsOnLockScreen = !enabled) }
+            viewModelScope.launch {
+                try {
+                    val updated = settingsStore.loadReminderSettings()
+                        .copy(showDetailsOnLockScreen = !enabled)
+                    settingsStore.saveReminderSettings(updated)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    fun setPin(pin: String): Boolean {
+        if (!isValidPin(pin)) return false
+        val privacy = _uiState.value.privacy
+        savePrivacy(privacy.copy(pinHash = createPinHash(pin)))
+        return true
+    }
+
+    fun clearPin() {
+        val privacy = _uiState.value.privacy
+        savePrivacy(
+            privacy.copy(
+                pinHash = null,
+                appLockEnabled = if (privacy.biometricEnabled) privacy.appLockEnabled else false,
+            ),
+        )
+    }
+
+    private fun savePrivacy(privacy: PrivacySettings) {
+        if (privacy == _uiState.value.privacy) return
+        settingsStore.savePrivacySettings(privacy)
+        _uiState.update { it.copy(privacy = privacy) }
+    }
+
     private fun updateCycleDurations(
         transform: (CycleDurationSettings) -> CycleDurationSettings,
     ) {
@@ -297,25 +426,44 @@ class SettingsViewModel(
         }
     }
 
-    /** Exports data. Encrypts it with the passphrase when one is given. */
-    fun exportTo(uri: Uri, passphrase: String) {
+    /** Exports data as JSON, CSV, or PDF. Encrypts text formats when a passphrase is given. */
+    fun exportTo(
+        uri: Uri,
+        passphrase: String,
+        format: ExportFormat = ExportFormat.JSON,
+    ) {
         if (_uiState.value.isBusy) return
         _uiState.update { it.copy(isBusy = true, error = null, message = null) }
         viewModelScope.launch {
             try {
-                val export = repository.exportData(now().toString())
-                val payload = withContext(Dispatchers.IO) {
-                    val json = encodeDataExport(export)
-                    if (passphrase.isEmpty()) {
-                        json
-                    } else {
-                        BackupCrypto.encrypt(json, passphrase.toCharArray())
+                val exportDate = now().toString()
+                val payload: ByteArray = withContext(Dispatchers.IO) {
+                    when (format) {
+                        ExportFormat.PDF -> DataPdfExporter.export(
+                            repository.getDayEntries(),
+                            exportDate,
+                            repository.getReproductiveEvents(),
+                        )
+                        ExportFormat.JSON, ExportFormat.CSV -> {
+                            val export = repository.exportData(exportDate)
+                            val text = if (format == ExportFormat.CSV) {
+                                encodeDataCsv(export)
+                            } else {
+                                encodeDataExport(export)
+                            }
+                            val output = if (passphrase.isEmpty()) {
+                                text
+                            } else {
+                                BackupCrypto.encrypt(text, passphrase.toCharArray())
+                            }
+                            output.toByteArray(Charsets.UTF_8)
+                        }
                     }
                 }
                 withContext(Dispatchers.IO) {
                     val stream = contentResolver.openOutputStream(uri, "wt")
                         ?: throw IOException("Could not open export destination")
-                    stream.bufferedWriter(Charsets.UTF_8).use { it.write(payload) }
+                    stream.use { it.write(payload) }
                 }
                 _uiState.update {
                     it.copy(isBusy = false, message = SettingsMessage.EXPORTED)
@@ -351,7 +499,7 @@ class SettingsViewModel(
                     }
                     return@launch
                 }
-                val result = withContext(Dispatchers.IO) { decodeDataExport(text) }
+                val result = withContext(Dispatchers.IO) { decodeImportedData(text) }
                 handleDecodedImport(result)
             } catch (e: CancellationException) {
                 throw e
@@ -374,7 +522,7 @@ class SettingsViewModel(
                 }
                 when (result) {
                     is BackupCrypto.DecryptResult.Success -> {
-                        val decoded = withContext(Dispatchers.IO) { decodeDataExport(result.plain) }
+                        val decoded = withContext(Dispatchers.IO) { decodeImportedData(result.plain) }
                         pendingEncryptedImport = null
                         handleDecodedImport(decoded, keepPassphraseDialog = false)
                     }
@@ -432,6 +580,7 @@ class SettingsViewModel(
                         pendingImport = PendingImport(
                             periodCount = result.export.periodCount,
                             dayLogCount = result.export.dayLogCount,
+                            eventCount = result.export.reproductiveEvents.size,
                         ),
                     )
                 }
@@ -545,6 +694,10 @@ class SettingsViewModel(
                         cycleDurationSettings = CycleDurationSettings(),
                         showCycleDayNumbers = false,
                         showFertileWindow = true,
+                        showPredictions = true,
+                        pauseTracking = false,
+                        privacy = PrivacySettings(),
+                        showReminderDetailsOnLockScreen = false,
                         updateChecksEnabled = false,
                         notificationsAllowed = notificationPermission.isAllowed(),
                         availableUpdate = null,

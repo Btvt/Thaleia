@@ -103,6 +103,7 @@ data class HomeUiState(
     val pregnancyPhaseEndWeeks: List<Int> = DEFAULT_PREGNANCY_PHASE_END_WEEKS,
     val pregnancyBabyName: String = "",
     val showFertileWindow: Boolean = true,
+    val predictionsEnabled: Boolean = true,
 )
 
 fun homeUiState(
@@ -116,10 +117,12 @@ fun homeUiState(
     pregnancy: PregnancyState? = null,
     showFertileWindow: Boolean = true,
     manualCyclePhase: CyclePhase? = null,
+    predictionsEnabled: Boolean = true,
 ): HomeUiState {
     val sanitized = settings.sanitized()
     val pregnancyActive = pregnancy?.active == true
     val effectivePaused = paused || pregnancyActive
+    val estimatesAllowed = !effectivePaused && predictionsEnabled
     val cycleLength = effectiveCycleLength(cycles, sanitized) ?: averageCycleLengthDays
     val periodDuration = effectivePeriodDuration(cycles, sanitized)
     val fertileWindowResult = fertileWindow(cycles, today, sanitized)
@@ -134,7 +137,7 @@ fun homeUiState(
     return HomeUiState(
         isLoading = false,
         hasCycles = cycles.isNotEmpty(),
-        estimateDate = if (pregnancyActive) null else estimateDate,
+        estimateDate = if (estimatesAllowed) estimateDate else null,
         averageCycleLengthDays = cycleLength,
         averagePeriodDurationDays = periodDuration,
         cyclesInAverage = if (sanitized.hasCustomCycleLength) 0 else recentCycleLengths(cycles).size,
@@ -149,9 +152,9 @@ fun homeUiState(
                 settings = sanitized,
             )
         },
-        lateCycleStatus = if (pregnancyActive) null else computeLateCycleStatus(cycles, today, sanitized),
-        fertileWindow = if (pregnancyActive || !showFertileWindow) null else fertileWindowResult.fertileWindow,
-        fertileWindowReason = if (pregnancyActive || !showFertileWindow) null else fertileWindowResult.reason,
+        lateCycleStatus = if (estimatesAllowed) computeLateCycleStatus(cycles, today, sanitized) else null,
+        fertileWindow = if (!estimatesAllowed || !showFertileWindow) null else fertileWindowResult.fertileWindow,
+        fertileWindowReason = if (!estimatesAllowed || !showFertileWindow) null else fertileWindowResult.reason,
         paused = effectivePaused,
         lastCycleStart = lastCycle?.startDate,
         lastCycleEnd = lastCycle?.endDate,
@@ -180,6 +183,7 @@ fun homeUiState(
         pregnancyPhaseEndWeeks = pregnancy?.phaseEndWeeks ?: DEFAULT_PREGNANCY_PHASE_END_WEEKS,
         pregnancyBabyName = pregnancy?.babyName.orEmpty(),
         showFertileWindow = showFertileWindow,
+        predictionsEnabled = predictionsEnabled,
         todayDate = today,
         todayIsPeriodDay = savedIsPeriodDay,
         todayIsPregnancyDay = savedIsPregnancyDay,
@@ -584,6 +588,7 @@ class HomeViewModel(
         val pregnancy = repository.getPregnancyState()
         val manualCyclePhase = repository.getManualCyclePhase()
         val showFertileWindow = repository.isShowFertileWindow()
+        val predictionsEnabled = repository.isPredictionsEnabled()
         val entry = repository.getDayEntry(today)
         if (!backupPromptChecked && backupDiscovery != null) {
             backupPromptChecked = true
@@ -604,6 +609,7 @@ class HomeViewModel(
             pregnancy = pregnancy,
             showFertileWindow = showFertileWindow,
             manualCyclePhase = manualCyclePhase,
+            predictionsEnabled = predictionsEnabled,
         ).copy(
             foundBackup = pendingFoundBackup,
             showRestorePrompt = pendingFoundBackup == null && restorePromptPending,

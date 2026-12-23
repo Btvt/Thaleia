@@ -18,7 +18,7 @@ goal. Unlike most similar apps, it has [no ads, no account, no tracking, no
 paywall and no subscription](https://www.youtube.com/shorts/VuwK-THpFow), and there never will be. Your data stays on your phone.
 
 <sub>*It was for my gf y'all. Got fed up she got ads, paywall, data leak and stuff. Keep your shit at home.
-I don't need your money. I mean, I do want money, just give me Steam gift cards.*</sub>
+I don't need your money. I mean, I do want money, just give me Steam gift cards. Made with love and AI.*</sub>
 
 ![The six Thaleia home pages fanned out like a hand of cards](docs/home-previews.png)
 

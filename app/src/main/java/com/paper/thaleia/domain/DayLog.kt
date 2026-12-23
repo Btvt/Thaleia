@@ -7,6 +7,9 @@ enum class LogCategory(val key: String) {
     FLOW("flow"),
     MOOD("mood"),
     SYMPTOMS("symptoms"),
+    PAIN("pain"),
+    SLEEP("sleep"),
+    LIBIDO("libido"),
     DISCHARGE("discharge"),
     DIGESTION("digestion"),
     CONTRACEPTION("contraception"),
@@ -24,7 +27,7 @@ enum class LogCategory(val key: String) {
  *
  * Keys are stored in the database and in exports, so they must stay stable.
  */
-enum class LogLabel(val key: String, val category: LogCategory) {
+enum class LogLabel(val key: String, val category: LogCategory, val scaleValue: Int? = null) {
     BLOOD_CLOTS("blood_clots", LogCategory.FLOW),
 
     CALM("calm", LogCategory.MOOD),
@@ -72,7 +75,42 @@ enum class LogLabel(val key: String, val category: LogCategory) {
     DIARRHEA("diarrhea", LogCategory.DIGESTION),
 
     PILL_ON_TIME("pill_on_time", LogCategory.CONTRACEPTION),
-    PILL_LATE("pill_late", LogCategory.CONTRACEPTION);
+    PILL_LATE("pill_late", LogCategory.CONTRACEPTION),
+
+    PAIN_1("pain_1", LogCategory.PAIN, 1),
+    PAIN_2("pain_2", LogCategory.PAIN, 2),
+    PAIN_3("pain_3", LogCategory.PAIN, 3),
+    PAIN_4("pain_4", LogCategory.PAIN, 4),
+    PAIN_5("pain_5", LogCategory.PAIN, 5),
+    PAIN_6("pain_6", LogCategory.PAIN, 6),
+    PAIN_7("pain_7", LogCategory.PAIN, 7),
+    PAIN_8("pain_8", LogCategory.PAIN, 8),
+    PAIN_9("pain_9", LogCategory.PAIN, 9),
+    PAIN_10("pain_10", LogCategory.PAIN, 10),
+
+    SLEEP_1("sleep_1", LogCategory.SLEEP, 1),
+    SLEEP_2("sleep_2", LogCategory.SLEEP, 2),
+    SLEEP_3("sleep_3", LogCategory.SLEEP, 3),
+    SLEEP_4("sleep_4", LogCategory.SLEEP, 4),
+    SLEEP_5("sleep_5", LogCategory.SLEEP, 5),
+    SLEEP_6("sleep_6", LogCategory.SLEEP, 6),
+    SLEEP_7("sleep_7", LogCategory.SLEEP, 7),
+    SLEEP_8("sleep_8", LogCategory.SLEEP, 8),
+    SLEEP_9("sleep_9", LogCategory.SLEEP, 9),
+    SLEEP_10("sleep_10", LogCategory.SLEEP, 10),
+    NIGHT_SWEATS("night_sweats", LogCategory.SLEEP),
+    RESTLESS_SLEEP("restless_sleep", LogCategory.SLEEP),
+
+    LIBIDO_1("libido_1", LogCategory.LIBIDO, 1),
+    LIBIDO_2("libido_2", LogCategory.LIBIDO, 2),
+    LIBIDO_3("libido_3", LogCategory.LIBIDO, 3),
+    LIBIDO_4("libido_4", LogCategory.LIBIDO, 4),
+    LIBIDO_5("libido_5", LogCategory.LIBIDO, 5),
+    LIBIDO_6("libido_6", LogCategory.LIBIDO, 6),
+    LIBIDO_7("libido_7", LogCategory.LIBIDO, 7),
+    LIBIDO_8("libido_8", LogCategory.LIBIDO, 8),
+    LIBIDO_9("libido_9", LogCategory.LIBIDO, 9),
+    LIBIDO_10("libido_10", LogCategory.LIBIDO, 10);
 
     companion object {
         private val byKey = entries.associateBy { it.key }
@@ -96,6 +134,8 @@ private val SINGLE_SELECT_CATEGORIES = setOf(
 fun toggleLogLabel(selected: Set<LogLabel>, label: LogLabel): Set<LogLabel> {
     if (label in selected) return selected - label
     val next = when {
+        label.scaleValue != null ->
+            selected.filterNot { it.category == label.category && it.scaleValue != null }
         label.category in SINGLE_SELECT_CATEGORIES ->
             selected.filterNot { it.category == label.category }
         label == LogLabel.ALL_GOOD ->

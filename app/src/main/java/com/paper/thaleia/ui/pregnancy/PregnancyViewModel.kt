@@ -1,6 +1,8 @@
 package com.paper.thaleia.ui.pregnancy
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -18,6 +20,7 @@ import com.paper.thaleia.domain.PregnancyAppointment
 import com.paper.thaleia.domain.PregnancyLogEntry
 import com.paper.thaleia.domain.PregnancyProgress
 import com.paper.thaleia.domain.PregnancyState
+import com.paper.thaleia.domain.StoredDocument
 import com.paper.thaleia.domain.effectiveStartDate
 import com.paper.thaleia.domain.parseWeightKg
 import com.paper.thaleia.domain.pregnancyDueDateFromLmp
@@ -27,12 +30,17 @@ import com.paper.thaleia.domain.pregnancyProgress
 import com.paper.thaleia.domain.sanitizePregnancyPhaseEndWeeks
 import com.paper.thaleia.ui.formatDdMmYyyy
 import com.paper.thaleia.ui.parseDateInput
+import com.paper.thaleia.widget.CyclePhaseWidgetProvider
+import com.paper.thaleia.widget.TodayWidgetProvider
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -54,6 +62,9 @@ data class PregnancyUiState(
     val appointmentTime: String = "09:00",
     val appointmentReminder: Boolean = true,
     val showEndDialog: Boolean = false,
+    val documents: List<StoredDocument> = emptyList(),
+    val documentDateInput: String = "",
+    val documentDescriptionInput: String = "",
     val messageRes: Int? = null,
 )
 
@@ -62,6 +73,7 @@ class PregnancyViewModel(
     private val settingsStore: SettingsStore,
     private val reminderScheduler: ReminderScheduler,
     private val pregnancyReminderScheduler: PregnancyReminderScheduler,
+    private val appContext: Context,
     private val now: () -> LocalDate = { LocalDate.now() },
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PregnancyUiState())
@@ -92,6 +104,7 @@ class PregnancyViewModel(
                 symptomInput = todayLog?.symptoms ?: current.symptomInput,
                 weightInput = todayLog?.weightKg?.let { formatWeight(it) } ?: current.weightInput,
                 noteInput = todayLog?.note ?: current.noteInput,
+                documents = repository.getDocuments(),
             )
         }
     }
@@ -490,6 +503,26 @@ class PregnancyViewModel(
 
     private fun saveState(state: PregnancyState) {
         settingsStore.savePregnancyState(state)
+        viewModelScope.launch {
+            try {
+                repository.notifyPregnancyStateChanged()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+            try {
+                CyclePhaseWidgetProvider.updateAll(appContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+            try {
+                TodayWidgetProvider.updateAll(appContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun syncStartChange(previous: PregnancyState, updated: PregnancyState) {
@@ -502,6 +535,81 @@ class PregnancyViewModel(
             } catch (_: Exception) {
             }
         }
+    }
+
+    fun onDocumentDateChanged(value: String) {
+        _uiState.update { it.copy(documentDateInput = value.take(10)) }
+    }
+
+    fun onDocumentDescriptionChanged(value: String) {
+        _uiState.update { it.copy(documentDescriptionInput = value.take(300)) }
+    }
+
+    fun addDocument(uri: Uri) {
+        val current = _uiState.value
+        val dateText = current.documentDateInput.trim()
+        val date = if (dateText.isEmpty()) null else parseDateInput(dateText)
+        if (dateText.isNotEmpty() && date == null) {
+            _uiState.update { it.copy(messageRes = R.string.pregnancy_invalid_date) }
+            return
+        }
+        val description = current.documentDescriptionInput.trim()
+        viewModelScope.launch {
+            try {
+                val document = withContext(Dispatchers.IO) {
+                    val resolver = appContext.contentResolver
+                    val name = resolveDisplayName(uri) ?: "document"
+                    val mime = resolver.getType(uri) ?: "application/octet-stream"
+                    val id = repository.allocateDocumentId()
+                    val dir = File(appContext.filesDir, "documents").apply { mkdirs() }
+                    val safeName = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80)
+                    val target = File(dir, "${id}_$safeName")
+                    resolver.openInputStream(uri)?.use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    } ?: throw IllegalStateException("Could not read document")
+                    StoredDocument(
+                        id = id,
+                        name = name,
+                        mimeType = mime,
+                        storedPath = target.absolutePath,
+                        date = date,
+                        description = description,
+                    )
+                }
+                repository.saveDocuments(repository.getDocuments() + document)
+                _uiState.update { state ->
+                    state.copy(
+                        documents = repository.getDocuments(),
+                        documentDateInput = "",
+                        documentDescriptionInput = "",
+                        messageRes = R.string.document_saved,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(messageRes = R.string.document_save_failed) }
+            }
+        }
+    }
+
+    fun removeDocument(id: Long) {
+        val document = repository.getDocuments().firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { File(document.storedPath).delete() }
+            }
+            repository.saveDocuments(repository.getDocuments().filterNot { it.id == id })
+            _uiState.update { it.copy(documents = repository.getDocuments()) }
+        }
+    }
+
+    private fun resolveDisplayName(uri: Uri): String? {
+        val fromProvider = runCatching {
+            appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        }.getOrNull()
+        return fromProvider ?: uri.lastPathSegment
     }
 
     private fun parseTime(text: String): LocalTime? {
@@ -529,6 +637,7 @@ class PregnancyViewModel(
                         settingsStore = SettingsStore(appContext),
                         reminderScheduler = WorkManagerReminderScheduler(appContext),
                         pregnancyReminderScheduler = PregnancyReminderScheduler(appContext),
+                        appContext = appContext,
                     )
                 }
             }

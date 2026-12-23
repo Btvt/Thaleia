@@ -277,6 +277,12 @@ private fun TodayEditor(
         )
     }
 
+    Text(
+        text = stringResource(R.string.day_edit_settings_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
     Spacer(modifier = Modifier.height(2.dp))
     Button(
         onClick = onSave,

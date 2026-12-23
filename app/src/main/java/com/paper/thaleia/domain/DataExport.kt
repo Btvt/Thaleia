@@ -5,11 +5,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-const val DATA_EXPORT_FORMAT_VERSION = 6
+const val DATA_EXPORT_FORMAT_VERSION = 7
 private const val FIRST_DAY_ENTRY_EXPORT_VERSION = 3
 private const val FIRST_LABEL_EXPORT_VERSION = 4
 private const val FIRST_CUSTOM_LABEL_EXPORT_VERSION = 5
 private const val FIRST_PREGNANCY_DAY_EXPORT_VERSION = 6
+private const val FIRST_REPRODUCTIVE_EVENTS_EXPORT_VERSION = 7
 
 data class ThaleiaExport(
     val formatVersion: Int = DATA_EXPORT_FORMAT_VERSION,
@@ -18,6 +19,7 @@ data class ThaleiaExport(
     val dayLogs: List<DayLog> = emptyList(),
     val pauseTracking: Boolean = false,
     val dayEntries: List<DayEntry> = emptyList(),
+    val reproductiveEvents: List<ReproductiveEvent> = emptyList(),
 ) {
     val periodCount: Int
         get() = groupPeriodDays(
@@ -98,9 +100,273 @@ fun encodeDataExport(export: ThaleiaExport): String {
         json.append("  ")
     }
     json.append("],\n")
-    json.append("  \"pauseTracking\": ").append(export.pauseTracking.toString()).append("\n")
+    json.append("  \"pauseTracking\": ").append(export.pauseTracking.toString()).append(",\n")
+    json.append("  \"reproductiveEvents\": [")
+    if (export.reproductiveEvents.isNotEmpty()) {
+        json.append('\n')
+        export.reproductiveEvents.forEachIndexed { index, event ->
+            json.append("    {\n")
+            json.append("      \"type\": ").appendJsonString(event.type.key).append(",\n")
+            json.append("      \"startDate\": ").appendJsonString(event.startDate.toString()).append(",\n")
+            json.append("      \"endDate\": ")
+            if (event.endDate == null) {
+                json.append("null")
+            } else {
+                json.appendJsonString(event.endDate.toString())
+            }
+            json.append(",\n")
+            json.append("      \"note\": ").appendJsonString(event.note).append("\n")
+            json.append("    }")
+            if (index < export.reproductiveEvents.lastIndex) json.append(',')
+            json.append('\n')
+        }
+        json.append("  ")
+    }
+    json.append("]\n")
     json.append("}\n")
     return json.toString()
+}
+
+private const val CSV_HEADER =
+    "date,isPeriodDay,isPregnancyDay,flow,labels,customLabels,note,weightKg," +
+        "eventType,eventStartDate,eventEndDate,eventNote"
+
+fun encodeDataCsv(export: ThaleiaExport): String {
+    val dayEntries = export.resolvedDayEntries()
+    val csv = StringBuilder()
+    csv.append(CSV_HEADER).append('\n')
+    dayEntries.forEach { entry ->
+        csv.append(csvField(entry.date.toString())).append(',')
+        csv.append(entry.isPeriodDay).append(',')
+        csv.append(entry.isPregnancyDay).append(',')
+        csv.append(csvField(entry.flowLevel?.key.orEmpty())).append(',')
+        csv.append(csvField(entry.labels.sortedBy { it.key }.joinToString(";") { it.key })).append(',')
+        csv.append(csvField(entry.customLabels.sorted().joinToString(";"))).append(',')
+        csv.append(csvField(entry.note.orEmpty())).append(',')
+        csv.append(entry.weightKg?.toString().orEmpty())
+        csv.append(",,,,\n")
+    }
+    export.reproductiveEvents.forEach { event ->
+        val fields = listOf(
+            "",
+            "false",
+            "false",
+            "",
+            "",
+            "",
+            "",
+            "",
+            event.type.key,
+            event.startDate.toString(),
+            event.endDate?.toString().orEmpty(),
+            event.note,
+        )
+        csv.append(fields.joinToString(",") { csvField(it) }).append('\n')
+    }
+    return csv.toString()
+}
+
+fun decodeDataCsv(text: String): ExportDecodeResult {
+    val rows = try {
+        parseCsvRows(text)
+    } catch (_: InvalidBackupException) {
+        return ExportDecodeResult.InvalidFile
+    }
+    if (rows.isEmpty()) return ExportDecodeResult.InvalidFile
+    val header = rows.first().map { it.trim().lowercase() }
+    val dateIndex = header.indexOf("date")
+    val periodIndex = header.indexOf("isperiodday")
+    if (dateIndex < 0 || periodIndex < 0) return ExportDecodeResult.InvalidFile
+    val pregnancyIndex = header.indexOf("ispregnancyday")
+    val flowIndex = header.indexOf("flow")
+    val labelsIndex = header.indexOf("labels")
+    val customLabelsIndex = header.indexOf("customlabels")
+    val noteIndex = header.indexOf("note")
+    val weightIndex = header.indexOf("weightkg")
+    val eventTypeIndex = header.indexOf("eventtype")
+    val eventStartIndex = header.indexOf("eventstartdate")
+    val eventEndIndex = header.indexOf("eventenddate")
+    val eventNoteIndex = header.indexOf("eventnote")
+
+    return try {
+        val seenDates = mutableSetOf<LocalDate>()
+        val dayEntries = mutableListOf<DayEntry>()
+        val reproductiveEvents = mutableListOf<ReproductiveEvent>()
+        rows.drop(1).filter { row -> row.any { it.isNotBlank() } }.forEach { row ->
+            fun value(index: Int): String = row.getOrNull(index)?.trim().orEmpty()
+            val eventTypeRaw = if (eventTypeIndex >= 0) value(eventTypeIndex) else ""
+            if (eventTypeRaw.isNotEmpty()) {
+                val type = ReproductiveEventType.fromKey(eventTypeRaw)
+                    ?.takeIf { it.key == eventTypeRaw }
+                    ?: throw InvalidBackupException()
+                if (eventStartIndex < 0) throw InvalidBackupException()
+                val startDate = parseLocalDate(value(eventStartIndex))
+                val endRaw = if (eventEndIndex >= 0) value(eventEndIndex) else ""
+                val endDate = if (endRaw.isEmpty()) null else parseLocalDate(endRaw)
+                if (endDate != null && endDate.isBefore(startDate)) throw InvalidBackupException()
+                val eventNote = if (eventNoteIndex >= 0) value(eventNoteIndex) else ""
+                if (eventNote.length > MAX_REPRODUCTIVE_EVENT_NOTE_LENGTH) {
+                    throw InvalidBackupException()
+                }
+                reproductiveEvents += ReproductiveEvent(
+                    id = 0L,
+                    type = type,
+                    startDate = startDate,
+                    endDate = endDate,
+                    note = eventNote,
+                )
+                return@forEach
+            }
+            val date = parseLocalDate(value(dateIndex))
+            if (!seenDates.add(date)) throw InvalidBackupException()
+            val isPeriodDay = parseCsvBoolean(value(periodIndex))
+            val isPregnancyDay = if (pregnancyIndex >= 0) {
+                parseCsvBoolean(value(pregnancyIndex))
+            } else {
+                false
+            }
+            val flowRaw = if (flowIndex >= 0) value(flowIndex) else ""
+            val flow = if (flowRaw.isEmpty()) {
+                null
+            } else {
+                FlowLevel.fromKey(flowRaw)?.takeIf { it.key == flowRaw }
+                    ?: throw InvalidBackupException()
+            }
+            val labels = if (labelsIndex >= 0) {
+                parseCsvLabels(value(labelsIndex))
+            } else {
+                emptySet()
+            }
+            val customLabels = if (customLabelsIndex >= 0) {
+                parseCsvCustomLabels(value(customLabelsIndex))
+            } else {
+                emptySet()
+            }
+            val note = if (noteIndex >= 0) {
+                value(noteIndex).takeIf { it.isNotEmpty() }?.also {
+                    if (it.length > MAX_DAY_LOG_NOTE_LENGTH) throw InvalidBackupException()
+                }
+            } else {
+                null
+            }
+            val weightRaw = if (weightIndex >= 0) value(weightIndex) else ""
+            val weightKg = if (weightRaw.isEmpty()) {
+                null
+            } else {
+                val parsed = weightRaw.toFloatOrNull() ?: throw InvalidBackupException()
+                normalizeWeightKg(parsed)?.takeIf { it == parsed } ?: throw InvalidBackupException()
+            }
+            dayEntries += DayEntry(
+                date = date,
+                isPeriodDay = isPeriodDay,
+                isPregnancyDay = isPregnancyDay,
+                flowLevel = flow,
+                labels = labels,
+                note = note,
+                weightKg = weightKg,
+                customLabels = customLabels,
+            )
+        }
+        ExportDecodeResult.Success(
+            ThaleiaExport(
+                formatVersion = DATA_EXPORT_FORMAT_VERSION,
+                exportDate = Instant.now().toString(),
+                dayEntries = dayEntries,
+                reproductiveEvents = normalizeReproductiveEvents(reproductiveEvents),
+            ),
+        )
+    } catch (_: InvalidBackupException) {
+        ExportDecodeResult.InvalidFile
+    } catch (_: DateTimeParseException) {
+        ExportDecodeResult.InvalidFile
+    }
+}
+
+/** Decodes a JSON backup or a CSV file. */
+fun decodeImportedData(text: String): ExportDecodeResult {
+    val trimmed = text.trimStart()
+    return when {
+        trimmed.startsWith("{") -> decodeDataExport(text)
+        trimmed.lines().firstOrNull()?.lowercase()?.startsWith("date,") == true -> decodeDataCsv(text)
+        else -> decodeDataCsv(text)
+    }
+}
+
+private fun csvField(value: String): String =
+    if (value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
+        "\"" + value.replace("\"", "\"\"") + "\""
+    } else {
+        value
+    }
+
+private fun parseCsvBoolean(value: String): Boolean = when (value.lowercase()) {
+    "true" -> true
+    "false" -> false
+    else -> throw InvalidBackupException()
+}
+
+private fun parseCsvLabels(value: String): Set<LogLabel> =
+    value.split(';')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .mapTo(mutableSetOf()) { key ->
+            LogLabel.fromKey(key)?.takeIf { it.key == key } ?: throw InvalidBackupException()
+        }
+
+private fun parseCsvCustomLabels(value: String): Set<String> =
+    value.split(';')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .mapTo(mutableSetOf()) { key ->
+            if (!CUSTOM_LABEL_KEY_PATTERN.matches(key)) throw InvalidBackupException()
+            key
+        }
+
+private fun parseCsvRows(text: String): List<List<String>> {
+    val rows = mutableListOf<List<String>>()
+    var row = mutableListOf<String>()
+    val field = StringBuilder()
+    var inQuotes = false
+    var index = 0
+    val clean = text.removePrefix("\uFEFF")
+    while (index < clean.length) {
+        val char = clean[index]
+        if (inQuotes) {
+            if (char == '"') {
+                if (index + 1 < clean.length && clean[index + 1] == '"') {
+                    field.append('"')
+                    index++
+                } else {
+                    inQuotes = false
+                }
+            } else {
+                field.append(char)
+            }
+        } else {
+            when (char) {
+                '"' -> inQuotes = true
+                ',' -> {
+                    row.add(field.toString())
+                    field.clear()
+                }
+                '\r' -> Unit
+                '\n' -> {
+                    row.add(field.toString())
+                    field.clear()
+                    rows.add(row)
+                    row = mutableListOf()
+                }
+                else -> field.append(char)
+            }
+        }
+        index++
+    }
+    if (inQuotes) throw InvalidBackupException()
+    if (field.isNotEmpty() || row.isNotEmpty()) {
+        row.add(field.toString())
+        rows.add(row)
+    }
+    return rows
 }
 
 fun decodeDataExport(text: String): ExportDecodeResult {
@@ -195,7 +461,44 @@ private fun decodeDayEntryBackup(
         exportDate = exportDate,
         dayEntries = dayEntries,
         pauseTracking = pauseTracking,
+        reproductiveEvents = if (version >= FIRST_REPRODUCTIVE_EVENTS_EXPORT_VERSION) {
+            parseReproductiveEvents(root)
+        } else {
+            emptyList()
+        },
     )
+}
+
+private fun parseReproductiveEvents(root: JsonValue.ObjectValue): List<ReproductiveEvent> {
+    val raw = root.fields["reproductiveEvents"] ?: return emptyList()
+    val array = raw as? JsonValue.ArrayValue ?: throw InvalidBackupException()
+    return array.items.map { value ->
+        val event = value as? JsonValue.ObjectValue ?: throw InvalidBackupException()
+        val typeKey = event.requiredString("type")
+        val type = ReproductiveEventType.fromKey(typeKey)?.takeIf { it.key == typeKey }
+            ?: throw InvalidBackupException()
+        val startDate = parseLocalDate(event.requiredString("startDate"))
+        val endDate = when (val endValue = event.fields["endDate"]) {
+            null, JsonValue.NullValue -> null
+            is JsonValue.StringValue -> parseLocalDate(endValue.value)
+            else -> throw InvalidBackupException()
+        }
+        if (endDate != null && endDate.isBefore(startDate)) throw InvalidBackupException()
+        val note = when (val noteValue = event.fields["note"]) {
+            null, JsonValue.NullValue -> ""
+            is JsonValue.StringValue -> noteValue.value.also {
+                if (it.length > MAX_REPRODUCTIVE_EVENT_NOTE_LENGTH) throw InvalidBackupException()
+            }
+            else -> throw InvalidBackupException()
+        }
+        ReproductiveEvent(
+            id = 0L,
+            type = type,
+            startDate = startDate,
+            endDate = endDate,
+            note = note,
+        )
+    }.let(::normalizeReproductiveEvents)
 }
 
 private fun decodeLegacyBackup(

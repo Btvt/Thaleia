@@ -1,17 +1,23 @@
 package com.paper.thaleia.ui.pregnancy
 
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.PREGNANCY_PHASE_COUNT
 import com.paper.thaleia.domain.PREGNANCY_TERM_WEEKS_FRANCE
@@ -64,6 +71,7 @@ import com.paper.thaleia.ui.core.QuickToastHost
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinChip
+import com.paper.thaleia.ui.core.SkinCollapseTriangle
 import com.paper.thaleia.ui.core.SkinOutlinedButton
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinPrimaryButton
@@ -79,6 +87,7 @@ import com.paper.thaleia.ui.pregnancyPhaseTrimesterRes
 import com.paper.thaleia.ui.theme.LocalSkin
 import com.paper.thaleia.ui.toPickerDate
 import com.paper.thaleia.ui.toPickerMillis
+import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -100,9 +109,18 @@ fun PregnancyRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
+    val documentPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) viewModel.addDocument(uri)
+    }
     PregnancyScreen(
         uiState = uiState,
         onBack = onBack,
+        onPickDocument = { documentPicker.launch(arrayOf("*/*")) },
+        onDocumentDateChanged = viewModel::onDocumentDateChanged,
+        onDocumentDescriptionChanged = viewModel::onDocumentDescriptionChanged,
+        onRemoveDocument = viewModel::removeDocument,
         onOpenJournal = onOpenJournal,
         onOpenPregnancyPhases = onOpenPregnancyPhases,
         onActiveChanged = viewModel::setPregnancyActive,
@@ -136,6 +154,10 @@ fun PregnancyRoute(
 fun PregnancyScreen(
     uiState: PregnancyUiState,
     onBack: () -> Unit,
+    onPickDocument: () -> Unit = {},
+    onDocumentDateChanged: (String) -> Unit = {},
+    onDocumentDescriptionChanged: (String) -> Unit = {},
+    onRemoveDocument: (Long) -> Unit = {},
     onOpenJournal: () -> Unit = {},
     onOpenPregnancyPhases: () -> Unit = {},
     onActiveChanged: (Boolean) -> Unit,
@@ -164,10 +186,19 @@ fun PregnancyScreen(
     onSaveBabyName: () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val context = LocalContext.current
     val active = uiState.state.active
     var showPhaseInfo by rememberSaveable { mutableStateOf(false) }
     var showTermPicker by rememberSaveable { mutableStateOf(false) }
     var termPickerInteraction by rememberSaveable { mutableStateOf(0) }
+    var collapsedRaw by rememberSaveable { mutableStateOf("") }
+    val collapsedKeys = remember(collapsedRaw) {
+        collapsedRaw.split(',').filter { it.isNotBlank() }.toSet()
+    }
+    fun toggleCard(key: String) {
+        val next = if (key in collapsedKeys) collapsedKeys - key else collapsedKeys + key
+        collapsedRaw = next.joinToString(",")
+    }
     LaunchedEffect(showTermPicker, termPickerInteraction) {
         if (showTermPicker) {
             delay(4_000L)
@@ -234,8 +265,11 @@ fun PregnancyScreen(
                 if (active) {
                     uiState.progress?.let { progress ->
                         val phaseIndex = progress.phaseIndex
-                        SkinCard(modifier = Modifier.fillMaxWidth()) {
-                            SkinSectionTitle(title = stringResource(R.string.pregnancy_progress_title))
+                        PregnancyCollapsibleCard(
+                            title = stringResource(R.string.pregnancy_progress_title),
+                            collapsed = "progress" in collapsedKeys,
+                            onToggle = { toggleCard("progress") },
+                        ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -320,8 +354,11 @@ fun PregnancyScreen(
 
                     uiState.progress?.let { progress ->
                         val phaseIndex = progress.phaseIndex
-                        SkinCard(modifier = Modifier.fillMaxWidth()) {
-                            SkinSectionTitle(title = stringResource(R.string.pregnancy_phase_display_title))
+                        PregnancyCollapsibleCard(
+                            title = stringResource(R.string.pregnancy_phase_display_title),
+                            collapsed = "phase" in collapsedKeys,
+                            onToggle = { toggleCard("phase") },
+                        ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -377,8 +414,11 @@ fun PregnancyScreen(
                     }
                 }
 
-                SkinCard(modifier = Modifier.fillMaxWidth()) {
-                    SkinSectionTitle(title = stringResource(R.string.pregnancy_details_title))
+                PregnancyCollapsibleCard(
+                    title = stringResource(R.string.pregnancy_details_title),
+                    collapsed = "dates" in collapsedKeys,
+                    onToggle = { toggleCard("dates") },
+                ) {
                     Text(
                         text = stringResource(R.string.pregnancy_term_title),
                         style = MaterialTheme.typography.bodyMedium,
@@ -483,8 +523,11 @@ fun PregnancyScreen(
                 }
 
                 if (active) {
-                    SkinCard(modifier = Modifier.fillMaxWidth()) {
-                        SkinSectionTitle(title = stringResource(R.string.pregnancy_appointments_title))
+                    PregnancyCollapsibleCard(
+                        title = stringResource(R.string.pregnancy_appointments_title),
+                        collapsed = "appointments" in collapsedKeys,
+                        onToggle = { toggleCard("appointments") },
+                    ) {
                         if (uiState.appointments.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.pregnancy_no_appointments),
@@ -530,11 +573,10 @@ fun PregnancyScreen(
                                 onDatePicked = onAppointmentDateChanged,
                                 modifier = Modifier.weight(1f),
                             )
-                            OutlinedTextField(
+                            PregnancyTimeField(
                                 value = uiState.appointmentTime,
                                 onValueChange = onAppointmentTimeChanged,
-                                label = { Text(stringResource(R.string.pregnancy_appointment_time_label)) },
-                                singleLine = true,
+                                label = stringResource(R.string.pregnancy_appointment_time_label),
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -558,6 +600,92 @@ fun PregnancyScreen(
                         }
                     }
 
+                }
+
+                PregnancyCollapsibleCard(
+                    title = stringResource(R.string.documents_title),
+                    collapsed = "documents" in collapsedKeys,
+                    onToggle = { toggleCard("documents") },
+                ) {
+                    Text(
+                        text = stringResource(R.string.documents_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (uiState.documents.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.documents_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        uiState.documents.forEach { document ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = document.name,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    val meta = buildString {
+                                        document.date?.let { append(it.formatForDisplay(locale)) }
+                                        if (document.description.isNotBlank()) {
+                                            if (isNotEmpty()) append(" · ")
+                                            append(document.description)
+                                        }
+                                    }
+                                    if (meta.isNotBlank()) {
+                                        Text(
+                                            text = meta,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                TextButton(
+                                    onClick = {
+                                        runCatching {
+                                            val file = File(document.storedPath)
+                                            val uri = FileProvider.getUriForFile(
+                                                context,
+                                                "${context.packageName}.fileprovider",
+                                                file,
+                                            )
+                                            val intent = Intent(Intent.ACTION_VIEW).apply {
+                                                setDataAndType(uri, document.mimeType)
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                            context.startActivity(intent)
+                                        }
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.documents_open))
+                                }
+                                TextButton(onClick = { onRemoveDocument(document.id) }) {
+                                    Text(stringResource(R.string.documents_remove))
+                                }
+                            }
+                        }
+                    }
+                    PregnancyDateField(
+                        value = uiState.documentDateInput,
+                        onValueChange = onDocumentDateChanged,
+                        label = stringResource(R.string.documents_date_label),
+                        onDatePicked = onDocumentDateChanged,
+                    )
+                    OutlinedTextField(
+                        value = uiState.documentDescriptionInput,
+                        onValueChange = onDocumentDescriptionChanged,
+                        label = { Text(stringResource(R.string.documents_description_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 3,
+                    )
+                    SkinOutlinedButton(onClick = onPickDocument, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.documents_add))
+                    }
                 }
 
                 PregnancyDisclaimerFooter()
@@ -676,6 +804,77 @@ private fun PregnancyDisclaimerFooter() {
             }
         }
     }
+}
+
+@Composable
+private fun PregnancyCollapsibleCard(
+    title: String,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    SkinCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 40.dp)
+                .clickable(role = Role.Button, onClick = onToggle),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            SkinCollapseTriangle(expanded = !collapsed)
+        }
+        if (!collapsed) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PregnancyTimeField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val parts = value.split(":")
+    val hour = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 9
+    val minute = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+    OutlinedTextField(
+        value = value,
+        onValueChange = {},
+        readOnly = true,
+        label = { Text(label) },
+        singleLine = true,
+        trailingIcon = {
+            IconButton(
+                onClick = {
+                    TimePickerDialog(
+                        context,
+                        { _, selectedHour, selectedMinute ->
+                            onValueChange(
+                                String.format(Locale.US, "%02d:%02d", selectedHour, selectedMinute),
+                            )
+                        },
+                        hour,
+                        minute,
+                        DateFormat.is24HourFormat(context),
+                    ).show()
+                },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_time),
+                    contentDescription = stringResource(R.string.pregnancy_pick_time),
+                )
+            }
+        },
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

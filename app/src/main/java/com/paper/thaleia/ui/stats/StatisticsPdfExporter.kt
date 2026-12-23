@@ -12,6 +12,7 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.AdvancedStatistics
 import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.DailyStatistics
 import com.paper.thaleia.domain.LogCategory
@@ -85,6 +86,7 @@ internal object StatisticsPdfExporter {
         selectedFilter: StatisticsFilter?,
         categoryOrder: List<LogCategory>,
         catalog: CustomLogCatalog,
+        advanced: AdvancedStatistics? = null,
     ): File {
         val locale = context.resources.configuration.locales[0]
         val dir = File(context.cacheDir, "statistics")
@@ -123,6 +125,12 @@ internal object StatisticsPdfExporter {
                     context,
                     selectedFilter,
                     catalog,
+                )
+                StatisticsView.ADVANCED -> drawAdvanced(
+                    writer,
+                    advanced,
+                    context,
+                    locale,
                 )
             }
             writer.finish()
@@ -284,6 +292,206 @@ internal object StatisticsPdfExporter {
             showGrid = false,
             lanes = true,
         )
+    }
+
+    private fun drawAdvanced(
+        writer: PdfWriter,
+        advanced: AdvancedStatistics?,
+        context: Context,
+        locale: Locale,
+    ) {
+        if (advanced == null) {
+            writer.text(context.getString(R.string.advanced_no_data), size = 10f, color = MUTED)
+            return
+        }
+        val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+        val monthFormatter = DateTimeFormatter.ofPattern("MMM yyyy", locale)
+        if (advanced.cycleLengths.isNotEmpty()) {
+            writer.text(context.getString(R.string.advanced_cycle_summary_title), size = 13f, bold = true)
+            writer.spacer(2f)
+            writer.text(
+                context.getString(R.string.advanced_average_cycle) + ": " +
+                    context.getString(R.string.advanced_days_value, advanced.averageCycleLengthDays ?: 0),
+                size = 10f,
+            )
+            writer.text(
+                context.getString(R.string.advanced_shortest_cycle) + ": " +
+                    context.getString(R.string.advanced_days_value, advanced.shortestCycleDays ?: 0) + " · " +
+                    context.getString(R.string.advanced_longest_cycle) + ": " +
+                    context.getString(R.string.advanced_days_value, advanced.longestCycleDays ?: 0),
+                size = 10f,
+            )
+            advanced.averagePeriodDurationDays?.let { days ->
+                writer.text(
+                    context.getString(R.string.advanced_average_period) + ": " +
+                        context.getString(R.string.advanced_days_value, days),
+                    size = 10f,
+                )
+            }
+            val regularity = when (advanced.regularity) {
+                com.paper.thaleia.domain.CycleRegularity.REGULAR -> R.string.advanced_regularity_regular
+                com.paper.thaleia.domain.CycleRegularity.SLIGHTLY_IRREGULAR -> R.string.advanced_regularity_slightly
+                com.paper.thaleia.domain.CycleRegularity.IRREGULAR -> R.string.advanced_regularity_irregular
+                com.paper.thaleia.domain.CycleRegularity.UNKNOWN -> R.string.advanced_regularity_unknown
+            }
+            writer.text(
+                context.getString(R.string.advanced_regularity) + ": " + context.getString(regularity),
+                size = 10f,
+            )
+            if (advanced.variabilityDays != null) {
+                writer.text(
+                    context.getString(
+                        R.string.advanced_variability,
+                        advanced.variabilityDays,
+                        String.format(locale, "%.1f", advanced.variabilityStdDev ?: 0.0),
+                    ),
+                    size = 9f,
+                    color = MUTED,
+                )
+            }
+            writer.spacer(6f)
+
+            writer.text(context.getString(R.string.advanced_prediction_title), size = 12f, bold = true)
+            val prediction = advanced.prediction
+            if (!advanced.predictionsEnabled) {
+                writer.text(context.getString(R.string.advanced_prediction_disabled), size = 9f, color = MUTED)
+            } else if (prediction == null) {
+                writer.text(context.getString(R.string.advanced_not_enough_data), size = 9f, color = MUTED)
+            } else {
+                writer.text(
+                    context.getString(
+                        R.string.advanced_prediction_range,
+                        prediction.earliest.format(dateFormatter),
+                        prediction.latest.format(dateFormatter),
+                        prediction.basedOnCycles,
+                    ),
+                    size = 10f,
+                )
+                writer.text(
+                    context.getString(R.string.advanced_prediction_note),
+                    size = 9f,
+                    color = MUTED,
+                )
+            }
+            writer.spacer(6f)
+
+            writer.text(context.getString(R.string.advanced_history_title), size = 12f, bold = true)
+            advanced.cycleLengths.takeLast(12).forEach { entry ->
+                writer.text(
+                    entry.startDate.format(monthFormatter) + ": " +
+                        context.getString(R.string.advanced_days_value, entry.lengthDays),
+                    size = 9f,
+                )
+            }
+            writer.spacer(6f)
+
+            writer.text(context.getString(R.string.advanced_monthly_title), size = 12f, bold = true)
+            advanced.monthComparisons.forEach { month ->
+                writer.text(
+                    month.month.format(monthFormatter) + ": " +
+                        context.getString(R.string.advanced_month_logged) + " " + month.loggedDays + " · " +
+                        context.getString(R.string.advanced_month_period) + " " + month.periodDays + " · " +
+                        context.getString(R.string.advanced_month_starts) + " " + month.cycleStarts,
+                    size = 9f,
+                )
+            }
+            writer.spacer(6f)
+
+            writer.text(context.getString(R.string.advanced_symptoms_title), size = 12f, bold = true)
+            if (advanced.symptomPhaseFrequencies.isEmpty()) {
+                writer.text(context.getString(R.string.advanced_symptoms_empty), size = 9f, color = MUTED)
+            } else {
+                advanced.symptomPhaseFrequencies.forEach { row ->
+                    writer.text(
+                        context.getString(
+                            R.string.advanced_symptom_row,
+                            context.getString(row.label.labelRes()),
+                            context.getString(row.phase.labelRes()),
+                            row.cyclesWithLabel,
+                            row.totalCycles,
+                            row.percent,
+                        ),
+                        size = 9f,
+                    )
+                }
+            }
+            writer.spacer(8f)
+        } else {
+            writer.text(context.getString(R.string.advanced_no_data), size = 10f, color = MUTED)
+            writer.spacer(6f)
+        }
+
+        val pregnancy = advanced.pregnancy
+        writer.text(context.getString(R.string.advanced_pregnancy_title), size = 13f, bold = true)
+        if (!pregnancy.active) {
+            writer.text(context.getString(R.string.advanced_pregnancy_none), size = 9f, color = MUTED)
+        } else {
+            if (pregnancy.week != null && pregnancy.dayInWeek != null && pregnancy.trimester != null) {
+                writer.text(
+                    context.getString(
+                        R.string.advanced_pregnancy_week,
+                        pregnancy.week,
+                        pregnancy.dayInWeek,
+                        pregnancy.trimester,
+                    ),
+                    size = 10f,
+                )
+            }
+            pregnancy.dueDate?.let { due ->
+                writer.text(
+                    context.getString(R.string.advanced_pregnancy_due) + " " + due.format(dateFormatter),
+                    size = 10f,
+                )
+            }
+            pregnancy.startDate?.let { start ->
+                writer.text(
+                    context.getString(R.string.advanced_pregnancy_start) + " " + start.format(dateFormatter),
+                    size = 10f,
+                )
+            }
+            writer.text(
+                context.getString(
+                    R.string.advanced_pregnancy_logs,
+                    pregnancy.loggedDays,
+                    pregnancy.appointmentCount,
+                ),
+                size = 9f,
+                color = MUTED,
+            )
+            if (pregnancy.weightCount > 0) {
+                val first = pregnancy.firstWeightKg
+                val latest = pregnancy.latestWeightKg
+                if (first != null && latest != null) {
+                    writer.text(
+                        context.getString(
+                            R.string.advanced_pregnancy_weight_values,
+                            String.format(locale, "%.1f", first),
+                            String.format(locale, "%.1f", latest),
+                            String.format(locale, "%+.1f", latest - first),
+                        ),
+                        size = 10f,
+                    )
+                }
+                val average = pregnancy.averageWeightKg
+                val min = pregnancy.minWeightKg
+                val max = pregnancy.maxWeightKg
+                if (average != null && min != null && max != null) {
+                    writer.text(
+                        context.getString(
+                            R.string.advanced_pregnancy_weight_stats,
+                            String.format(locale, "%.1f", average),
+                            String.format(locale, "%.1f", min),
+                            String.format(locale, "%.1f", max),
+                            pregnancy.weightCount,
+                        ),
+                        size = 9f,
+                        color = MUTED,
+                    )
+                }
+            } else {
+                writer.text(context.getString(R.string.advanced_pregnancy_no_weight), size = 9f, color = MUTED)
+            }
+        }
     }
 
     private fun drawNumbers(
@@ -762,6 +970,7 @@ private class PdfWriter(
                 StatisticsView.GRAPHS -> R.string.statistics_view_graphs
                 StatisticsView.NUMBERS -> R.string.statistics_view_numbers
                 StatisticsView.CALENDAR -> R.string.statistics_view_calendar
+                StatisticsView.ADVANCED -> R.string.statistics_view_advanced
             },
         )
         text(context.getString(R.string.statistics_pdf_view, viewLabel), size = 10f, color = MUTED)

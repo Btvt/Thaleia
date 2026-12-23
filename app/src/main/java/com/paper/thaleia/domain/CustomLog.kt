@@ -8,6 +8,25 @@ const val MAX_CUSTOM_NAME_LENGTH = 30
 const val MAX_CUSTOM_CATEGORIES = 20
 const val MAX_CUSTOM_LABELS = 100
 
+/** Built-in labels hidden on a fresh install. Turning them off keeps logged data. */
+val DEFAULT_HIDDEN_BUILT_IN_LABELS: Set<LogLabel> = setOf(
+    LogLabel.BLOOD_CLOTS,
+    LogLabel.GUILT,
+    LogLabel.OBSESSIVE_THOUGHTS,
+    LogLabel.LOST,
+    LogLabel.SELF_CRITICAL,
+    LogLabel.LETHARGIC,
+    LogLabel.ACNE,
+    LogLabel.VAGINAL_ITCHING,
+    LogLabel.VAGINAL_DRYNESS,
+)
+
+/** Categories that only hold built-in labels and do not accept custom labels. */
+val NO_CUSTOM_LABEL_CATEGORIES: Set<LogCategory> = setOf(
+    LogCategory.WEIGHT,
+    LogCategory.PAIN,
+)
+
 data class CustomCategory(val id: String, val name: String)
 
 /** A user label. [categoryKey] is a built-in [LogCategory.key] or a [CustomCategory.id]. */
@@ -44,16 +63,13 @@ data class CustomLogCatalog(
     /** Built-in and custom labels of [categoryKey], in the order chosen by the user. */
     fun orderedLabelItems(categoryKey: String): List<LogLabelItem> {
         val builtInCategory = LogCategory.fromKey(categoryKey)
-        if (builtInCategory == null || builtInCategory == LogCategory.WEIGHT) {
-            val customItems = labelsFor(categoryKey).map(LogLabelItem::Custom)
-            val order = labelOrder[categoryKey].orEmpty()
-            return customItems.sortedBy { item ->
-                val index = order.indexOf(item.id)
-                if (index < 0) Int.MAX_VALUE else index
-            }
+        val customItems = labelsFor(categoryKey).map(LogLabelItem::Custom)
+        val natural = if (builtInCategory != null) {
+            LogLabel.inCategory(builtInCategory).map(LogLabelItem::BuiltIn) +
+                if (builtInCategory in NO_CUSTOM_LABEL_CATEGORIES) emptyList() else customItems
+        } else {
+            customItems
         }
-        val natural = LogLabel.inCategory(builtInCategory)
-            .map(LogLabelItem::BuiltIn) + labelsFor(categoryKey).map(LogLabelItem::Custom)
         val order = labelOrder[categoryKey].orEmpty()
         return natural.sortedBy { item ->
             val index = order.indexOf(item.id)
@@ -108,7 +124,7 @@ data class CustomLogCatalog(
     fun withLabelAdded(categoryKey: String, rawName: String): CustomLogCatalog {
         val name = rawName.trim().take(MAX_CUSTOM_NAME_LENGTH)
         if (name.isEmpty() || labels.size >= MAX_CUSTOM_LABELS) return this
-        if (categoryKey == LogCategory.WEIGHT.key) return this
+        if (LogCategory.fromKey(categoryKey) in NO_CUSTOM_LABEL_CATEGORIES) return this
         if (!isCategoryConfigured(categoryKey)) return this
         if (labels.any { it.categoryKey == categoryKey && it.name.equals(name, ignoreCase = true) }) {
             return this
@@ -184,7 +200,8 @@ fun parseCustomLogCatalog(value: String?): CustomLogCatalog {
                 val categoryKey = parts[2].trim()
                 val name = decodePart(parts[3]).trim().take(MAX_CUSTOM_NAME_LENGTH)
                 if (id.isNotEmpty() && categoryKey.isNotEmpty() && name.isNotEmpty() &&
-                    categoryKey != LogCategory.WEIGHT.key && seenLabelIds.add(id)
+                    LogCategory.fromKey(categoryKey) !in NO_CUSTOM_LABEL_CATEGORIES &&
+                    seenLabelIds.add(id)
                 ) {
                     labels += CustomLabel(id, name, categoryKey)
                 }
@@ -206,7 +223,7 @@ fun parseCustomLogCatalog(value: String?): CustomLogCatalog {
     return CustomLogCatalog(
         categories = trimmedCategories,
         labels = labels.filter { label ->
-            if (label.categoryKey == LogCategory.WEIGHT.key) return@filter false
+            if (LogCategory.fromKey(label.categoryKey) in NO_CUSTOM_LABEL_CATEGORIES) return@filter false
             LogCategory.fromKey(label.categoryKey) != null ||
                 trimmedCategories.any { it.id == label.categoryKey }
         }.take(MAX_CUSTOM_LABELS),
@@ -215,7 +232,7 @@ fun parseCustomLogCatalog(value: String?): CustomLogCatalog {
             trimmedCategories.any { it.id == id }
         },
         labelOrder = labelOrder.filterKeys { categoryKey ->
-            categoryKey != LogCategory.WEIGHT.key &&
+            LogCategory.fromKey(categoryKey) !in NO_CUSTOM_LABEL_CATEGORIES &&
                 (LogCategory.fromKey(categoryKey) != null ||
                     trimmedCategories.any { it.id == categoryKey })
         },

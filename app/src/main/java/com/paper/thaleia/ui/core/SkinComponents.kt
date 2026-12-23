@@ -703,6 +703,9 @@ fun SkinChip(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    compact: Boolean = false,
+    minWidth: Dp? = null,
+    horizontalPadding: Dp? = null,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     onTrailingClick: (() -> Unit)? = null,
@@ -733,7 +736,10 @@ fun SkinChip(
     }
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(
+                minWidth = minWidth ?: Dp.Unspecified,
+                minHeight = if (compact) 32.dp else 48.dp,
+            )
             .clip(shape)
             .background(container)
             .border(1.dp, borderColor, shape)
@@ -744,15 +750,24 @@ fun SkinChip(
                     Modifier
                 },
             )
-            .padding(horizontal = if (skin == AppSkin.MINIMALIST) 12.dp else 14.dp, vertical = 6.dp),
+            .padding(
+                horizontal = horizontalPadding
+                    ?: if (compact) 8.dp else if (skin == AppSkin.MINIMALIST) 12.dp else 14.dp,
+                vertical = if (compact) 2.dp else 6.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = if (minWidth != null) {
+            Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+        } else {
+            Arrangement.spacedBy(6.dp)
+        },
     ) {
         leadingIcon?.invoke()
         Text(
             text = label,
-            style = when (skin) {
-                AppSkin.MINIMALIST, AppSkin.AETHER -> MaterialTheme.typography.labelMedium
+            style = when {
+                compact -> MaterialTheme.typography.labelSmall
+                skin == AppSkin.MINIMALIST || skin == AppSkin.AETHER -> MaterialTheme.typography.labelMedium
                 else -> MaterialTheme.typography.bodyMedium
             },
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -856,6 +871,16 @@ fun SkinActionButton(
             tint = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
         )
     }
+}
+
+@Composable
+fun SkinCollapseTriangle(expanded: Boolean, modifier: Modifier = Modifier) {
+    Text(
+        text = if (expanded) "▾" else "▸",
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
 
 @Composable

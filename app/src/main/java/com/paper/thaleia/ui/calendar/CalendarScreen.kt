@@ -1127,7 +1127,6 @@ private fun DayCell(
 
     val background = when {
         inRange -> MaterialTheme.colorScheme.tertiaryContainer
-        isSelected -> MaterialTheme.colorScheme.secondaryContainer
         isHighlighted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
         isLogged -> MaterialTheme.colorScheme.primaryContainer
         isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
@@ -1461,7 +1460,7 @@ private fun PregnancyLegendRow() {
             modifier = Modifier
                 .size(28.dp)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f))
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
         )
         Text(
