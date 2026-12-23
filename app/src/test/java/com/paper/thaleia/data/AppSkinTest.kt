@@ -6,8 +6,8 @@ import org.junit.Test
 class AppSkinTest {
     @Test
     fun `maps stored and legacy keys to a complete skin`() {
-        assertEquals(AppSkin.EDITORIAL, AppSkin.fromKey(null))
-        assertEquals(AppSkin.EDITORIAL, AppSkin.fromKey("unknown"))
+        assertEquals(AppSkin.BOTANICAL, AppSkin.fromKey(null))
+        assertEquals(AppSkin.BOTANICAL, AppSkin.fromKey("unknown"))
         assertEquals(AppSkin.BOTANICAL, AppSkin.fromKey("warm"))
         assertEquals(AppSkin.EDITORIAL, AppSkin.fromKey("default"))
         assertEquals(AppSkin.MINIMALIST, AppSkin.fromKey("high_contrast"))

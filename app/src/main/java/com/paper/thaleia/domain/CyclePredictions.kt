@@ -32,8 +32,12 @@ fun averageCycleLength(cycles: List<Cycle>): Int? {
 }
 
 fun currentCycleDay(cycles: List<Cycle>, today: LocalDate): Int? {
-    val latestStart = cycles.map { it.startDate }.maxOrNull() ?: return null
-    if (latestStart.isAfter(today)) return null
+    // Ignore future period starts so the home cycle day matches the calendar day numbers.
+    val latestStart = cycles
+        .map { it.startDate }
+        .filter { !it.isAfter(today) }
+        .maxOrNull()
+        ?: return null
     return (ChronoUnit.DAYS.between(latestStart, today) + 1).toInt()
 }
 

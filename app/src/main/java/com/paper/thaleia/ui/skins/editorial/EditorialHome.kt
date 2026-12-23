@@ -151,19 +151,6 @@ fun EditorialHomeScreen(
                             )
                         }
                     }
-
-                    SkinPrimaryButton(
-                        onClick = actions.onOpenCalendar,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.calendar),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.home_log_period))
-                    }
                 }
             }
         }

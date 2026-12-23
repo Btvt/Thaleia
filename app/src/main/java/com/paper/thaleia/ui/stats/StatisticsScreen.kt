@@ -174,7 +174,6 @@ internal fun StatisticsRange.labelRes(): Int = when (this) {
 @Composable
 fun StatisticsRoute(
     viewModel: StatisticsViewModel,
-    onBack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -190,7 +189,6 @@ fun StatisticsRoute(
     LaunchedEffect(Unit) { viewModel.refresh() }
     StatisticsScreen(
         uiState = uiState,
-        onBack = onBack,
         onRangeSelected = viewModel::setRange,
     )
 }
@@ -199,7 +197,6 @@ fun StatisticsRoute(
 @Composable
 fun StatisticsScreen(
     uiState: StatisticsUiState,
-    onBack: () -> Unit,
     onRangeSelected: (StatisticsRange) -> Unit,
 ) {
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -285,7 +282,6 @@ fun StatisticsScreen(
     SkinPageScaffold(
         title = stringResource(R.string.statistics_title),
         kicker = stringResource(R.string.appearance_preview_insights),
-        onBack = onBack,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         actions = {
             SkinActionButton(

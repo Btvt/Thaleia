@@ -184,7 +184,7 @@ class SettingsStore(context: Context) {
                 throw IOException("Could not clear settings")
             }
         }
-        _skin.value = AppSkin.EDITORIAL
+        _skin.value = AppSkin.DEFAULT
         _categoryOrder.value = DEFAULT_LOG_CATEGORY_ORDER
         _hiddenCategories.value = emptySet()
     }

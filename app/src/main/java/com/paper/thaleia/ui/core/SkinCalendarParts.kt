@@ -423,24 +423,43 @@ fun SkinCalendarCell(
     val phaseCode = phase?.let { stringResource(it.codeRes()) }
     val showPhaseCode = phaseCode != null &&
         (skin == AppSkin.EDITORIAL || skin == AppSkin.BOTANICAL || skin == AppSkin.MINIMALIST)
+    val circleCell = skin == AppSkin.ROSEWATER || skin == AppSkin.AETHER
+    val markerAlignment = if (circleCell) Alignment.TopCenter else Alignment.TopStart
+    val markerInset = when (skin) {
+        AppSkin.EDITORIAL -> 2.dp
+        AppSkin.BOTANICAL -> 8.dp
+        AppSkin.MINIMALIST -> 6.dp
+        AppSkin.ROSEWATER, AppSkin.AETHER -> 2.dp
+        AppSkin.SOLSTICE -> 5.dp
+    }
+    val phaseCodeEndPadding = when (skin) {
+        AppSkin.BOTANICAL, AppSkin.MINIMALIST -> 8.dp
+        else -> 3.dp
+    }
 
     Box(
         modifier = Modifier
-            .padding(if (skin == AppSkin.MINIMALIST || skin == AppSkin.ROSEWATER || skin == AppSkin.AETHER) 2.dp else 2.dp)
+            .padding(2.dp)
             .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(shape)
-            .background(background)
-            .border(borderWidth, borderColor, shape)
+            .aspectRatio(1.2f)
             .clickable(onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
+        // Keep the colored shape clipped, but draw number bubbles and markers above it
+        // without clipping so round and rounded cells never cut them.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(shape)
+                .background(background)
+                .border(borderWidth, borderColor, shape),
+        )
         if (showCycleDayNumber && cycleDayNumber != null) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(2.dp)
+                    .align(markerAlignment)
+                    .padding(top = markerInset, start = if (circleCell) 0.dp else markerInset)
                     .size(15.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surface)
@@ -457,8 +476,8 @@ fun SkinCalendarCell(
         } else if (isLogged) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(if (skin == AppSkin.MINIMALIST) 3.dp else 5.dp)
+                    .align(markerAlignment)
+                    .padding(top = markerInset, start = if (circleCell) 0.dp else markerInset)
                     .size(5.dp)
                     .clip(CircleShape)
                     .background(
@@ -468,8 +487,8 @@ fun SkinCalendarCell(
         } else if (isPredicted) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(if (skin == AppSkin.MINIMALIST) 3.dp else 5.dp)
+                    .align(markerAlignment)
+                    .padding(top = markerInset, start = if (circleCell) 0.dp else markerInset)
                     .size(5.dp)
                     .clip(CircleShape)
                     .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
@@ -486,7 +505,7 @@ fun SkinCalendarCell(
                 maxLines = 1,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 2.dp, end = 3.dp),
+                    .padding(top = 2.dp, end = phaseCodeEndPadding),
             )
         }
         Text(

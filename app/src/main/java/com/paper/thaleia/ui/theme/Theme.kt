@@ -12,12 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import com.paper.thaleia.data.AppSkin
 
-val LocalAppSkin = staticCompositionLocalOf { AppSkin.EDITORIAL }
+val LocalAppSkin = staticCompositionLocalOf { AppSkin.DEFAULT }
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
 @Composable
 fun ThaleiaTheme(
-    skin: AppSkin = AppSkin.EDITORIAL,
+    skin: AppSkin = AppSkin.DEFAULT,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {

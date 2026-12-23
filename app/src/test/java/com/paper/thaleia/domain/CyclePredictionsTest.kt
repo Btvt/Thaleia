@@ -205,6 +205,15 @@ class CyclePredictionsTest {
     }
 
     @Test
+    fun `current cycle day ignores future starts after a past start`() {
+        val cycles = listOf(
+            Cycle(date(2025, 1, 1)),
+            Cycle(date(2025, 2, 10)),
+        )
+        assertEquals(34, currentCycleDay(cycles, date(2025, 2, 3)))
+    }
+
+    @Test
     fun `estimate ovulation returns 14 days before period start`() {
         val nextPeriodStart = date(2025, 5, 24)
         assertEquals(date(2025, 5, 10), estimateOvulation(nextPeriodStart))

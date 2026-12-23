@@ -87,8 +87,14 @@ fun ThaleiaApp(
     val currentDestination = SkinDestinationMapper.fromRoute(backStackEntry?.destination?.route)
 
     fun navigatePrimary(destination: SkinDestination) {
+        if (destination == SkinDestination.HOME) {
+            // Pop everything above Home so the Today menu always returns to the home screen.
+            if (!navController.popBackStack(Routes.HOME, inclusive = false)) {
+                navController.navigate(Routes.HOME) { launchSingleTop = true }
+            }
+            return
+        }
         val route = when (destination) {
-            SkinDestination.HOME -> Routes.HOME
             SkinDestination.CALENDAR -> Routes.CALENDAR
             SkinDestination.STATISTICS -> Routes.STATISTICS
             SkinDestination.SETTINGS -> Routes.SETTINGS
@@ -107,7 +113,6 @@ fun ThaleiaApp(
         skin = skin,
         current = currentDestination,
         onNavigate = ::navigatePrimary,
-        onQuickLog = { navController.navigate(Routes.dayEdit(LocalDate.now())) },
     ) {
         NavHost(
             navController = navController,
@@ -129,7 +134,7 @@ fun ThaleiaApp(
                 }
                 HomeRoute(
                     viewModel = viewModel,
-                    onOpenCalendar = { navController.navigate(Routes.CALENDAR) },
+                    onOpenCalendar = { navigatePrimary(SkinDestination.CALENDAR) },
                     onShowOnCalendar = { range ->
                         navController.navigate(Routes.calendarWithRange(range))
                     },
@@ -148,7 +153,6 @@ fun ThaleiaApp(
                 )
                 SettingsRoute(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() },
                     onOpenHelp = { navController.navigate(Routes.HELP) },
                     onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
                 )
@@ -186,7 +190,6 @@ fun ThaleiaApp(
                 )
                 StatisticsRoute(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() },
                 )
             }
 
@@ -241,7 +244,6 @@ fun ThaleiaApp(
                 }
                 CalendarRoute(
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() },
                     onEditDay = { date -> navController.navigate(Routes.dayEdit(date)) },
                     onOpenHelp = { navController.navigate(Routes.HELP) },
                     onOpenSettings = { navigatePrimary(SkinDestination.SETTINGS) },
