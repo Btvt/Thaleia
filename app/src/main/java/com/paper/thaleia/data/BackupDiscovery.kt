@@ -89,6 +89,6 @@ class AndroidBackupDiscovery(private val context: Context) : BackupDiscovery {
 
     private companion object {
         const val BACKUP_PREFIX = "thaleia-backup-"
-        val BACKUP_NAME_PATTERN = Regex("^thaleia-backup-.+\\.json$")
+        val BACKUP_NAME_PATTERN = Regex("^thaleia-backup-.+\\.(json|thaleia)$")
     }
 }

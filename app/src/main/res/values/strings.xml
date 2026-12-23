@@ -453,9 +453,24 @@
     <string name="settings_help_action">Help</string>
     <string name="settings_working">Working…</string>
     <string name="settings_export_action">Export my data</string>
-    <string name="settings_export_unencrypted_note">Exported files are not encrypted. Store the file somewhere safe.</string>
+    <string name="settings_export_note">You can export an encrypted file with a passphrase you choose, or an unencrypted file that anyone can read.</string>
+    <string name="settings_export_choice_title">Export backup</string>
+    <string name="settings_export_choice_message">Choose how to save your data.\n\nEncrypted: the file needs a passphrase to open. You set the passphrase.\nUnencrypted: anyone who opens the file can read your data.</string>
+    <string name="settings_export_choice_encrypted">Export encrypted</string>
+    <string name="settings_export_choice_unencrypted">Export unencrypted</string>
+    <string name="settings_export_passphrase_title">Set an export passphrase</string>
+    <string name="settings_export_passphrase_message">Your backup is encrypted with this passphrase. You need it to import the backup later. If you lose it, the backup cannot be opened.</string>
+    <string name="settings_passphrase_label">Passphrase</string>
+    <string name="settings_passphrase_confirm_label">Confirm passphrase</string>
+    <string name="settings_passphrase_too_short">Use at least %1$d characters.</string>
+    <string name="settings_passphrase_mismatch">The passphrases do not match.</string>
+    <string name="settings_passphrase_wrong">Wrong passphrase. Try again.</string>
+    <string name="settings_export_confirm">Export</string>
+    <string name="settings_import_passphrase_title">Enter backup passphrase</string>
+    <string name="settings_import_passphrase_message">This backup is encrypted. Enter the passphrase you set when you exported it.</string>
+    <string name="settings_import_unlock">Unlock</string>
     <string name="settings_import_action">Import data</string>
-    <string name="settings_import_help">Choose a Thaleia backup file. You can decide whether to replace or merge your data after it is checked.</string>
+    <string name="settings_import_help">Choose a Thaleia backup file. You can decide whether to replace or merge your data after it is checked. Encrypted backups ask for the passphrase you set when you exported them.</string>
     <string name="settings_import_dialog_title">Import backup?</string>
     <string name="settings_import_dialog_message">Periods: %1$d\nDay logs: %2$d\n\nReplace your existing data or merge the backup with it?</string>
     <string name="settings_import_replace">Replace existing data</string>
@@ -561,7 +576,7 @@
     <string name="help_reminders_options_body">In Notifications, turn on Show reminder labels on lock screen to show labels. Notifications never contain dates, symptoms, or notes. Turn on Pause tracking to disable all reminders and stop tracking new periods.</string>
     <string name="help_section_data_title">Data and privacy</string>
     <string name="help_export_title">Export and import data</string>
-    <string name="help_export_body">In Settings, tap Export my data to save a JSON backup to a file you choose. Save it in Downloads. If you delete and reinstall Thaleia, the app looks for the newest backup in Downloads and asks if you want to use it. The file is not encrypted. Tap Import data to restore a backup from any file.</string>
+    <string name="help_export_body">In Settings, tap Export my data. Choose an encrypted backup with a passphrase you set, or an unencrypted backup that anyone can read. Then save the file where you want. Save it in Downloads. If you delete and reinstall Thaleia, the app looks for the newest backup in Downloads and asks if you want to use it. Tap Import data to restore a backup from any file. Old unencrypted backups still import.</string>
     <string name="help_delete_title">Delete all data</string>
     <string name="help_delete_body">In Settings, tap Delete all my data and type DELETE to confirm. This removes periods, day logs, and settings from this phone. Exported files are not affected.</string>
     <string name="help_updates_title">Control update checks</string>
@@ -640,6 +655,10 @@
     <string name="backup_delete">Delete</string>
     <string name="backup_error_title">Could not use the backup</string>
     <string name="backup_error_message">The backup file could not be read. Nothing was changed.</string>
+    <string name="backup_passphrase_title">Enter backup passphrase</string>
+    <string name="backup_passphrase_message">This backup is encrypted. Enter the passphrase that was set when it was exported.</string>
+    <string name="backup_passphrase_label">Passphrase</string>
+    <string name="backup_passphrase_wrong">Wrong passphrase. Try again.</string>
 
     <string name="widget_title">Today</string>
     <string name="widget_description">Log today\'s period, flow, labels, and note.</string>

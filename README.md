@@ -24,7 +24,7 @@ I don't need your money. I mean, I do want money, just give me Steam gift cards.
 - **Custom cycle durations:** set cycle length, period duration, and phase lengths in Settings, or let the app estimate them.
 - **Statistics:** view daily charts for flow, mood, symptoms, vaginal discharge, digestion, contraception, and weight over the last 1, 3, 6, or 12 months. Switch to the zoomed-out calendar view to color days for one selected label.
 - **Reminders:** daily check-in and reminders around the next estimated period, with an option to show labels on the lock screen and to pause tracking.
-- **Data control:** export a JSON backup, import a backup with replace or merge, and delete all data. All data stays on the phone. Uninstalling the app deletes all app data; updates keep it. If you save an export in Downloads, a fresh install finds the newest one and asks if you want to use it, then if you want to keep or delete it.
+- **Data control:** export an encrypted backup (with a passphrase you choose) or an unencrypted backup, import a backup with replace or merge, and delete all data. Old unencrypted backups still import. All data stays on the phone. Uninstalling the app deletes all app data; updates keep it. If you save an export in Downloads, a fresh install finds the newest one and asks if you want to use it, then if you want to keep or delete it.
 - **Update checks:** GitHub release check, off by default, with a consent prompt on first launch.
 - **Skins:** six skins (Editorial, Botanical, Minimalist, Rosewater, Aether, Solstice), each with its own home page, icon, and light and dark colors that follow the system theme. Switch them instantly in Settings.
 - **Category order and visibility:** reorder log categories in Settings, or turn a category off so it no longer appears in day details, statistics, the calendar, and the widget.
@@ -34,9 +34,14 @@ I don't need your money. I mean, I do want money, just give me Steam gift cards.
 
 ## Privacy and network use
 
-- Your cycle data stays in private app storage on your phone. There is no
-  account, no cloud sync, no analytics and no ads.
-- Export and import use only files you choose.
+- Your cycle data stays in private app storage on your phone, and it is
+  encrypted. The database is encrypted with SQLCipher and the settings are
+  encrypted. Their key is kept by the Android Keystore and does not leave the
+  phone. There is no account, no cloud sync, no analytics and no ads.
+- Export and import use only files you choose. You can export an encrypted
+  backup with a passphrase you set; without that passphrase, the file cannot be
+  read. You can also export an unencrypted backup, which anyone who opens the
+  file can read. Old unencrypted backups still import.
 - The app uses the internet only to check GitHub for a new release. You allow
   this in a prompt on first launch. You can turn it off (or back on) in
   Settings > Updates. When it is off, the app makes no network requests.

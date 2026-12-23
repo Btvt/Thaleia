@@ -450,9 +450,24 @@
     <string name="settings_help_action">Aide</string>
     <string name="settings_working">Traitement…</string>
     <string name="settings_export_action">Exporter mes données</string>
-    <string name="settings_export_unencrypted_note">Les fichiers exportés ne sont pas chiffrés. Stockez le fichier dans un endroit sûr.</string>
+    <string name="settings_export_note">Vous pouvez exporter un fichier chiffré avec un mot de passe que vous choisissez, ou un fichier non chiffré que tout le monde peut lire.</string>
+    <string name="settings_export_choice_title">Exporter la sauvegarde</string>
+    <string name="settings_export_choice_message">Choisissez comment enregistrer vos données.\n\nChiffré : le fichier a besoin d\'un mot de passe pour être ouvert. Vous définissez le mot de passe.\nNon chiffré : toute personne qui ouvre le fichier peut lire vos données.</string>
+    <string name="settings_export_choice_encrypted">Exporter chiffré</string>
+    <string name="settings_export_choice_unencrypted">Exporter non chiffré</string>
+    <string name="settings_export_passphrase_title">Définir un mot de passe d\'export</string>
+    <string name="settings_export_passphrase_message">Votre sauvegarde est chiffrée avec ce mot de passe. Vous en avez besoin pour importer la sauvegarde plus tard. Si vous la perdez, la sauvegarde ne peut pas être ouverte.</string>
+    <string name="settings_passphrase_label">Mot de passe</string>
+    <string name="settings_passphrase_confirm_label">Confirmer le mot de passe</string>
+    <string name="settings_passphrase_too_short">Utilisez au moins %1$d caractères.</string>
+    <string name="settings_passphrase_mismatch">Les phrases secrètes ne correspondent pas.</string>
+    <string name="settings_passphrase_wrong">Mot de passe incorrect. Réessayez.</string>
+    <string name="settings_export_confirm">Exporter</string>
+    <string name="settings_import_passphrase_title">Entrer le mot de passe de la sauvegarde</string>
+    <string name="settings_import_passphrase_message">Cette sauvegarde est chiffrée. Entrez le mot de passe défini lors de son export.</string>
+    <string name="settings_import_unlock">Déverrouiller</string>
     <string name="settings_import_action">Importer des données</string>
-    <string name="settings_import_help">Choisissez un fichier de sauvegarde Thaleia. Vous pouvez décider si vous souhaitez remplacer ou fusionner vos données après qu\'elles aient été vérifiées.</string>
+    <string name="settings_import_help">Choisissez un fichier de sauvegarde Thaleia. Vous pouvez décider si vous souhaitez remplacer ou fusionner vos données après qu\'elles aient été vérifiées. Les sauvegardes chiffrées demandent le mot de passe défini lors de l\'export.</string>
     <string name="settings_import_dialog_title">Importer la sauvegarde ?</string>
     <string name="settings_import_dialog_message">Règles : %1$d\nJournaux : %2$d\n\nRemplacer les données existantes ou fusionner la sauvegarde avec celles-ci ?</string>
     <string name="settings_import_replace">Remplacer les données existantes</string>
@@ -558,7 +573,7 @@
     <string name="help_reminders_options_body">Dans Notifications, activez Afficher les libellés des rappels sur l\'écran de verrouillage pour afficher les libellés. Les notifications ne contiennent jamais de dates, de symptômes ou de notes. Activez Mettre le suivi en pause pour désactiver tous les rappels et arrêter de suivre les nouvelles règles.</string>
     <string name="help_section_data_title">Données et confidentialité</string>
     <string name="help_export_title">Exporter et importer des données</string>
-    <string name="help_export_body">Dans Paramètres, appuyez sur Exporter mes données pour enregistrer une sauvegarde JSON dans un fichier que vous choisissez. Enregistrez-la dans Téléchargements. Si vous supprimez puis réinstallez Thaleia, l\'application cherche la sauvegarde la plus récente dans Téléchargements et demande si vous voulez l\'utiliser. Le fichier n\'est pas chiffré. Appuyez sur Importer des données pour restaurer une sauvegarde depuis n\'importe quel fichier.</string>
+    <string name="help_export_body">Dans Paramètres, appuyez sur Exporter mes données. Choisissez une sauvegarde chiffrée avec un mot de passe que vous définissez, ou une sauvegarde non chiffrée que tout le monde peut lire. Enregistrez ensuite le fichier où vous voulez. Enregistrez-la dans Téléchargements. Si vous supprimez puis réinstallez Thaleia, l\'application cherche la sauvegarde la plus récente dans Téléchargements et demande si vous voulez l\'utiliser. Appuyez sur Importer des données pour restaurer une sauvegarde depuis n\'importe quel fichier. Les anciennes sauvegardes non chiffrées s\'importent toujours.</string>
     <string name="help_delete_title">Supprimer toutes les données</string>
     <string name="help_delete_body">Dans Paramètres, appuyez sur Supprimer toutes mes données et tapez DELETE pour confirmer. Cela supprime les règles, journaux et paramètres de ce téléphone. Les fichiers déjà exportés ne sont pas affectés.</string>
     <string name="help_updates_title">Contrôler la vérification des mises à jour</string>
@@ -637,6 +652,10 @@
     <string name="backup_delete">Supprimer</string>
     <string name="backup_error_title">Impossible d\'utiliser la sauvegarde</string>
     <string name="backup_error_message">Impossible de lire le fichier de sauvegarde. Rien n\'a été modifié.</string>
+    <string name="backup_passphrase_title">Entrer le mot de passe de la sauvegarde</string>
+    <string name="backup_passphrase_message">Cette sauvegarde est chiffrée. Entrez le mot de passe défini lors de son export.</string>
+    <string name="backup_passphrase_label">Mot de passe</string>
+    <string name="backup_passphrase_wrong">Mot de passe incorrect. Réessayez.</string>
 
     <string name="widget_title">Aujourd\'hui</string>
     <string name="widget_description">Enregistrer la règle, le flux, les libellés et la note d\'aujourd\'hui.</string>

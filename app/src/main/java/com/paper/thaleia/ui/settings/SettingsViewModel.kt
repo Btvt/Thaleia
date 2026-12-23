@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.data.AndroidNotificationPermissionChecker
+import com.paper.thaleia.data.BackupCrypto
 import com.paper.thaleia.data.AppCompatLanguagePreference
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
@@ -83,6 +84,8 @@ data class SettingsUiState(
     val notificationsAllowed: Boolean = true,
     val isBusy: Boolean = false,
     val pendingImport: PendingImport? = null,
+    val showImportPassphraseDialog: Boolean = false,
+    val importPassphraseError: Boolean = false,
     val showDeleteFirstDialog: Boolean = false,
     val showDeleteTypedDialog: Boolean = false,
     val deleteTypedText: String = "",
@@ -102,6 +105,7 @@ class SettingsViewModel(
     private val updateChecker: UpdateChecker,
     private val notificationPermission: NotificationPermissionChecker,
     private val debugBackupFile: File,
+    private val debugBackupPassphrase: String = "",
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
@@ -120,6 +124,7 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     private var pendingExport: ThaleiaExport? = null
+    private var pendingEncryptedImport: String? = null
 
     fun refresh() {
         refreshLanguage()
@@ -231,17 +236,25 @@ class SettingsViewModel(
         }
     }
 
-    fun exportTo(uri: Uri) {
+    /** Exports data. Encrypts it with the passphrase when one is given. */
+    fun exportTo(uri: Uri, passphrase: String) {
         if (_uiState.value.isBusy) return
         _uiState.update { it.copy(isBusy = true, error = null, message = null) }
         viewModelScope.launch {
             try {
                 val export = repository.exportData(now().toString())
-                val json = encodeDataExport(export)
+                val payload = withContext(Dispatchers.IO) {
+                    val json = encodeDataExport(export)
+                    if (passphrase.isEmpty()) {
+                        json
+                    } else {
+                        BackupCrypto.encrypt(json, passphrase.toCharArray())
+                    }
+                }
                 withContext(Dispatchers.IO) {
                     val stream = contentResolver.openOutputStream(uri, "wt")
                         ?: throw IOException("Could not open export destination")
-                    stream.bufferedWriter(Charsets.UTF_8).use { it.write(json) }
+                    stream.bufferedWriter(Charsets.UTF_8).use { it.write(payload) }
                 }
                 _uiState.update {
                     it.copy(isBusy = false, message = SettingsMessage.EXPORTED)
@@ -261,41 +274,122 @@ class SettingsViewModel(
         _uiState.update { it.copy(isBusy = true, error = null, message = null) }
         viewModelScope.launch {
             try {
-                val result = withContext(Dispatchers.IO) {
+                val text = withContext(Dispatchers.IO) {
                     val stream = contentResolver.openInputStream(uri)
                         ?: throw IOException("Could not open import source")
-                    val text = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    decodeDataExport(text)
+                    stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 }
-                when (result) {
-                    is ExportDecodeResult.Success -> {
-                        pendingExport = result.export
-                        _uiState.update {
-                            it.copy(
-                                isBusy = false,
-                                pendingImport = PendingImport(
-                                    periodCount = result.export.periodCount,
-                                    dayLogCount = result.export.dayLogCount,
-                                ),
-                            )
-                        }
-                    }
-                    ExportDecodeResult.InvalidFile -> _uiState.update {
-                        it.copy(isBusy = false, error = SettingsError.IMPORT_INVALID_FILE)
-                    }
-                    ExportDecodeResult.UnsupportedVersion -> _uiState.update {
+                if (BackupCrypto.isEncrypted(text)) {
+                    pendingEncryptedImport = text
+                    _uiState.update {
                         it.copy(
                             isBusy = false,
-                            error = SettingsError.IMPORT_UNSUPPORTED_VERSION,
+                            showImportPassphraseDialog = true,
+                            importPassphraseError = false,
                         )
                     }
+                    return@launch
                 }
+                val result = withContext(Dispatchers.IO) { decodeDataExport(text) }
+                handleDecodedImport(result)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(isBusy = false, error = SettingsError.IMPORT_READ_FAILED)
                 }
+            }
+        }
+    }
+
+    fun submitImportPassphrase(passphrase: String) {
+        val text = pendingEncryptedImport ?: return
+        if (_uiState.value.isBusy) return
+        _uiState.update { it.copy(isBusy = true) }
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    BackupCrypto.decrypt(text, passphrase.toCharArray())
+                }
+                when (result) {
+                    is BackupCrypto.DecryptResult.Success -> {
+                        val decoded = withContext(Dispatchers.IO) { decodeDataExport(result.plain) }
+                        pendingEncryptedImport = null
+                        handleDecodedImport(decoded, keepPassphraseDialog = false)
+                    }
+                    BackupCrypto.DecryptResult.WrongPassphrase -> _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            showImportPassphraseDialog = true,
+                            importPassphraseError = true,
+                        )
+                    }
+                    BackupCrypto.DecryptResult.Invalid -> {
+                        pendingEncryptedImport = null
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                showImportPassphraseDialog = false,
+                                importPassphraseError = false,
+                                error = SettingsError.IMPORT_INVALID_FILE,
+                            )
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(isBusy = false, error = SettingsError.IMPORT_READ_FAILED)
+                }
+            }
+        }
+    }
+
+    fun dismissImportPassphrase() {
+        pendingEncryptedImport = null
+        _uiState.update {
+            it.copy(
+                showImportPassphraseDialog = false,
+                importPassphraseError = false,
+            )
+        }
+    }
+
+    private fun handleDecodedImport(
+        result: ExportDecodeResult,
+        keepPassphraseDialog: Boolean = false,
+    ) {
+        when (result) {
+            is ExportDecodeResult.Success -> {
+                pendingExport = result.export
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        showImportPassphraseDialog = false,
+                        importPassphraseError = false,
+                        pendingImport = PendingImport(
+                            periodCount = result.export.periodCount,
+                            dayLogCount = result.export.dayLogCount,
+                        ),
+                    )
+                }
+            }
+            ExportDecodeResult.InvalidFile -> _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    showImportPassphraseDialog = keepPassphraseDialog,
+                    importPassphraseError = false,
+                    error = SettingsError.IMPORT_INVALID_FILE,
+                )
+            }
+            ExportDecodeResult.UnsupportedVersion -> _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    showImportPassphraseDialog = keepPassphraseDialog,
+                    importPassphraseError = false,
+                    error = SettingsError.IMPORT_UNSUPPORTED_VERSION,
+                )
             }
         }
     }
@@ -476,8 +570,11 @@ class SettingsViewModel(
                 val entries = debugSampleEntries() ?: error("Sample data is unavailable")
                 val originalEntries = repository.getDayEntries()
                 withContext(Dispatchers.IO) {
-                    val backup = encodeDataExport(
-                        ThaleiaExport(exportDate = now().toString(), dayEntries = originalEntries),
+                    val backup = BackupCrypto.encrypt(
+                        encodeDataExport(
+                            ThaleiaExport(exportDate = now().toString(), dayEntries = originalEntries),
+                        ),
+                        debugBackupPassphrase.toCharArray(),
                     )
                     val tempFile = File(debugBackupFile.parentFile, "${debugBackupFile.name}.tmp")
                     tempFile.writeText(backup, Charsets.UTF_8)
@@ -520,7 +617,15 @@ class SettingsViewModel(
             try {
                 val entries = withContext(Dispatchers.IO) {
                     if (!debugBackupFile.exists()) throw IOException("No original data backup")
-                    val decoded = decodeDataExport(debugBackupFile.readText(Charsets.UTF_8))
+                    val text = debugBackupFile.readText(Charsets.UTF_8)
+                    val plain = if (BackupCrypto.isEncrypted(text)) {
+                        val decrypted = BackupCrypto.decrypt(text, debugBackupPassphrase.toCharArray())
+                        (decrypted as? BackupCrypto.DecryptResult.Success)?.plain
+                            ?: throw IOException("Invalid original data backup")
+                    } else {
+                        text
+                    }
+                    val decoded = decodeDataExport(plain)
                     val export = (decoded as? ExportDecodeResult.Success)?.export
                         ?: throw IOException("Invalid original data backup")
                     export.resolvedDayEntries()
@@ -560,6 +665,7 @@ class SettingsViewModel(
 
     companion object {
         const val DELETE_CONFIRMATION_WORD = "DELETE"
+        const val MIN_EXPORT_PASSPHRASE_LENGTH = 8
         private const val MAX_DELETE_INPUT_LENGTH = 32
 
         fun factory(repository: CycleRepository, context: Context): ViewModelProvider.Factory =
@@ -574,7 +680,8 @@ class SettingsViewModel(
                         languagePreference = AppCompatLanguagePreference,
                         updateChecker = GitHubUpdateChecker(),
                         notificationPermission = AndroidNotificationPermissionChecker(appContext),
-                        debugBackupFile = File(appContext.filesDir, "debug_original_data.json"),
+                        debugBackupFile = File(appContext.filesDir, "debug_original_data.thaleia"),
+                        debugBackupPassphrase = com.paper.thaleia.data.SecurePrefs.databasePassphrase(appContext),
                     )
                 }
             }

@@ -14,6 +14,7 @@ import com.paper.thaleia.MainActivity
 import com.paper.thaleia.R
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.ReminderRescheduler
+import com.paper.thaleia.data.SecurePrefs
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.DayEntry
@@ -93,7 +94,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
         val columns = columnsFor(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0))
         val pageCount = (labels.size + columns - 1) / columns
         if (pageCount <= 1) return
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = SecurePrefs.widget(context)
         val key = pageKey(widgetId, category)
         val next = (prefs.getInt(key, 0) + 1) % pageCount
         prefs.edit().putInt(key, next).apply()
@@ -348,7 +349,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val prefs = SecurePrefs.widget(context)
             val slots = mutableListOf<WidgetSlot>()
             visibleCategories.forEach { (category, pages) ->
                 val pageCount = pages.size
@@ -575,7 +576,6 @@ class TodayWidgetProvider : AppWidgetProvider() {
         private const val REQUEST_OPEN_EDIT = 101
         private const val REQUEST_LABEL_BASE = 1000
         private const val REQUEST_CATEGORY_PAGE_BASE = 2000
-        private const val PREFS_NAME = "widget_category_pages"
         private const val TALL_MIN_HEIGHT_DP = 160
         private const val MEDIUM_MIN_HEIGHT_DP = 130
         private const val SLOT_COUNT = 20

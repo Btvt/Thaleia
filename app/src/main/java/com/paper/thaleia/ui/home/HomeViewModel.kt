@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.AndroidBackupDiscovery
+import com.paper.thaleia.data.BackupCrypto
 import com.paper.thaleia.data.BackupDiscovery
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.FoundBackup
@@ -86,6 +87,8 @@ data class HomeUiState(
     val showRestorePrompt: Boolean = false,
     val backupKeepPrompt: FoundBackup? = null,
     val backupError: Boolean = false,
+    val foundBackupPassphrasePrompt: Boolean = false,
+    val foundBackupPassphraseError: Boolean = false,
 )
 
 fun homeUiState(
@@ -170,6 +173,8 @@ class HomeViewModel(
     private var backupPromptChecked = false
     private var pendingFoundBackup: FoundBackup? = null
     private var restorePromptPending = false
+    private var pendingEncryptedRestore: PendingEncryptedRestore? = null
+    private var foundBackupPassphraseError = false
 
     fun refresh() {
         _uiState.update { it.copy(hasError = false) }
@@ -276,9 +281,21 @@ class HomeViewModel(
         val discovery = backupDiscovery ?: return
         if (_uiState.value.isLoading || _uiState.value.todaySaving) return
         viewModelScope.launch {
-            val decoded = withContext(Dispatchers.IO) {
-                discovery.read(backup)?.let(::decodeDataExport)
+            val text = withContext(Dispatchers.IO) { discovery.read(backup) }
+            if (text != null && BackupCrypto.isEncrypted(text)) {
+                pendingFoundBackup = null
+                pendingEncryptedRestore = PendingEncryptedRestore(text, backup)
+                foundBackupPassphraseError = false
+                _uiState.update {
+                    it.copy(
+                        foundBackup = null,
+                        foundBackupPassphrasePrompt = true,
+                        foundBackupPassphraseError = false,
+                    )
+                }
+                return@launch
             }
+            val decoded = withContext(Dispatchers.IO) { text?.let(::decodeDataExport) }
             val export = (decoded as? ExportDecodeResult.Success)?.export
             if (export == null) {
                 pendingFoundBackup = null
@@ -306,6 +323,89 @@ class HomeViewModel(
         }
     }
 
+    fun submitFoundBackupPassphrase(passphrase: String) {
+        val pending = pendingEncryptedRestore ?: return
+        if (_uiState.value.isLoading || _uiState.value.todaySaving) return
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                BackupCrypto.decrypt(pending.text, passphrase.toCharArray())
+            }
+            val plain = when (result) {
+                is BackupCrypto.DecryptResult.Success -> result.plain
+                BackupCrypto.DecryptResult.WrongPassphrase -> {
+                    foundBackupPassphraseError = true
+                    _uiState.update { it.copy(foundBackupPassphraseError = true) }
+                    return@launch
+                }
+                BackupCrypto.DecryptResult.Invalid -> {
+                    pendingEncryptedRestore = null
+                    foundBackupPassphraseError = false
+                    _uiState.update {
+                        it.copy(
+                            foundBackupPassphrasePrompt = false,
+                            foundBackupPassphraseError = false,
+                            backupError = true,
+                        )
+                    }
+                    return@launch
+                }
+            }
+            val decoded = withContext(Dispatchers.IO) { decodeDataExport(plain) }
+            val export = (decoded as? ExportDecodeResult.Success)?.export
+            if (export == null) {
+                pendingEncryptedRestore = null
+                foundBackupPassphraseError = false
+                _uiState.update {
+                    it.copy(
+                        foundBackupPassphrasePrompt = false,
+                        foundBackupPassphraseError = false,
+                        backupError = true,
+                    )
+                }
+                return@launch
+            }
+            try {
+                repository.importData(export, ImportMode.REPLACE)
+                pendingEncryptedRestore = null
+                foundBackupPassphraseError = false
+                _uiState.value = loadHomeState(LocalDate.now()).copy(
+                    foundBackup = null,
+                    showRestorePrompt = false,
+                    foundBackupPassphrasePrompt = false,
+                    foundBackupPassphraseError = false,
+                    backupKeepPrompt = pending.keepBackup,
+                    backupError = false,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                pendingEncryptedRestore = null
+                foundBackupPassphraseError = false
+                _uiState.update {
+                    it.copy(
+                        foundBackupPassphrasePrompt = false,
+                        foundBackupPassphraseError = false,
+                        backupError = true,
+                    )
+                }
+            }
+        }
+    }
+
+    fun dismissFoundBackupPassphrase() {
+        pendingEncryptedRestore = null
+        pendingFoundBackup = null
+        foundBackupPassphraseError = false
+        _uiState.update {
+            it.copy(
+                foundBackup = null,
+                showRestorePrompt = false,
+                foundBackupPassphrasePrompt = false,
+                foundBackupPassphraseError = false,
+            )
+        }
+    }
+
     fun dismissFoundBackup() {
         pendingFoundBackup = null
         restorePromptPending = false
@@ -325,15 +425,27 @@ class HomeViewModel(
         _uiState.update { it.copy(showRestorePrompt = false, backupKeepPrompt = null) }
         viewModelScope.launch {
             val name = withContext(Dispatchers.IO) { displayName(resolver, uri) }
-            val decoded = withContext(Dispatchers.IO) {
+            val text = withContext(Dispatchers.IO) {
                 try {
-                    resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
-                        decodeDataExport(reader.readText())
-                    }
+                    resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 } catch (_: Exception) {
                     null
                 }
             }
+            if (text != null && BackupCrypto.isEncrypted(text)) {
+                pendingEncryptedRestore = PendingEncryptedRestore(text, FoundBackup(uri, name))
+                foundBackupPassphraseError = false
+                _uiState.update {
+                    it.copy(
+                        foundBackup = null,
+                        showRestorePrompt = false,
+                        foundBackupPassphrasePrompt = true,
+                        foundBackupPassphraseError = false,
+                    )
+                }
+                return@launch
+            }
+            val decoded = withContext(Dispatchers.IO) { text?.let(::decodeDataExport) }
             val export = (decoded as? ExportDecodeResult.Success)?.export
             if (export == null) {
                 _uiState.update {
@@ -415,8 +527,15 @@ class HomeViewModel(
         ).copy(
             foundBackup = pendingFoundBackup,
             showRestorePrompt = pendingFoundBackup == null && restorePromptPending,
+            foundBackupPassphrasePrompt = pendingEncryptedRestore != null,
+            foundBackupPassphraseError = foundBackupPassphraseError,
         )
     }
+
+    private data class PendingEncryptedRestore(
+        val text: String,
+        val keepBackup: FoundBackup,
+    )
 
     companion object {
         fun factory(repository: CycleRepository, context: Context): ViewModelProvider.Factory =

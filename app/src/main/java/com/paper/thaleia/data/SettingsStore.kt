@@ -26,10 +26,7 @@ import java.io.IOException
 import java.time.LocalDate
 
 class SettingsStore(context: Context) {
-    private val preferences = context.applicationContext.getSharedPreferences(
-        PREFERENCES_NAME,
-        Context.MODE_PRIVATE,
-    )
+    private val preferences = SecurePrefs.settings(context.applicationContext)
 
     private val _skin = MutableStateFlow(readSkin())
     val skin: StateFlow<AppSkin> = _skin.asStateFlow()
@@ -268,7 +265,6 @@ class SettingsStore(context: Context) {
         "reminder_upcoming_${id}_$field"
 
     private companion object {
-        const val PREFERENCES_NAME = "thaleia_settings"
         const val KEY_SKIN = "app_skin"
         const val KEY_CATEGORY_ORDER = "category_order"
         const val KEY_HIDDEN_CATEGORIES = "hidden_categories"

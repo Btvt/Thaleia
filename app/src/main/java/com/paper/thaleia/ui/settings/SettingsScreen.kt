@@ -52,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -93,17 +94,19 @@ fun SettingsRoute(
     onOpenPatchNotes: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var pendingExportPassphrase by remember { mutableStateOf("") }
     val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
-        if (uri != null) viewModel.exportTo(uri)
+        if (uri != null) viewModel.exportTo(uri, pendingExportPassphrase)
+        pendingExportPassphrase = ""
     }
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) viewModel.importFrom(uri)
     }
-    val exportFileName = remember { "thaleia-backup-${LocalDate.now()}.json" }
+    val exportFileNameBase = remember { "thaleia-backup-${LocalDate.now()}" }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -151,8 +154,14 @@ fun SettingsRoute(
         onCategoryEnabledChanged = viewModel::setCategoryEnabled,
         onOpenHelp = onOpenHelp,
         onOpenPatchNotes = onOpenPatchNotes,
-        onExport = { exportLauncher.launch(exportFileName) },
+        onExport = { passphrase ->
+            pendingExportPassphrase = passphrase
+            val extension = if (passphrase.isEmpty()) "json" else "thaleia"
+            exportLauncher.launch("$exportFileNameBase.$extension")
+        },
         onImport = { importLauncher.launch(arrayOf("*/*")) },
+        onSubmitImportPassphrase = viewModel::submitImportPassphrase,
+        onDismissImportPassphrase = viewModel::dismissImportPassphrase,
         onConfirmImport = viewModel::confirmImport,
         onDismissImport = viewModel::dismissImport,
         onRequestDelete = viewModel::requestDelete,
@@ -188,8 +197,10 @@ fun SettingsScreen(
       onCategoryEnabledChanged: (LogCategory, Boolean) -> Unit = { _, _ -> },
       onOpenHelp: () -> Unit,
       onOpenPatchNotes: () -> Unit = {},
-      onExport: () -> Unit,
+      onExport: (String) -> Unit,
       onImport: () -> Unit,
+      onSubmitImportPassphrase: (String) -> Unit = {},
+      onDismissImportPassphrase: () -> Unit = {},
       onConfirmImport: (ImportMode) -> Unit,
       onDismissImport: () -> Unit,
       onRequestDelete: () -> Unit,
@@ -212,6 +223,17 @@ fun SettingsScreen(
       onRestoreOriginalData: () -> Unit,
 ) {
     val context = LocalContext.current
+    var showExportChoiceDialog by remember { mutableStateOf(false) }
+    var showExportPassphraseDialog by remember { mutableStateOf(false) }
+    var exportPassphrase by remember { mutableStateOf("") }
+    var exportPassphraseConfirm by remember { mutableStateOf("") }
+    var importPassphrase by remember { mutableStateOf("") }
+
+    LaunchedEffect(uiState.showImportPassphraseDialog) {
+        if (!uiState.showImportPassphraseDialog) {
+            importPassphrase = ""
+        }
+    }
 
     SkinPageScaffold(
         title = stringResource(R.string.settings_title),
@@ -449,14 +471,18 @@ fun SettingsScreen(
             SectionHeader(title = stringResource(R.string.settings_data_title))
 
             SkinPrimaryButton(
-                onClick = onExport,
+                onClick = {
+                    exportPassphrase = ""
+                    exportPassphraseConfirm = ""
+                    showExportChoiceDialog = true
+                },
                 enabled = !uiState.isBusy,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.settings_export_action))
             }
             Text(
-                text = stringResource(R.string.settings_export_unencrypted_note),
+                text = stringResource(R.string.settings_export_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -602,6 +628,163 @@ fun SettingsScreen(
                 Text(stringResource(R.string.patch_notes_open_action))
             }
         }
+    }
+
+    if (showExportChoiceDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportChoiceDialog = false },
+            title = { Text(stringResource(R.string.settings_export_choice_title)) },
+            text = { Text(stringResource(R.string.settings_export_choice_message)) },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(
+                        onClick = {
+                            showExportChoiceDialog = false
+                            exportPassphrase = ""
+                            exportPassphraseConfirm = ""
+                            showExportPassphraseDialog = true
+                        },
+                        enabled = !uiState.isBusy,
+                    ) {
+                        Text(stringResource(R.string.settings_export_choice_encrypted))
+                    }
+                    TextButton(
+                        onClick = {
+                            showExportChoiceDialog = false
+                            onExport("")
+                        },
+                        enabled = !uiState.isBusy,
+                    ) {
+                        Text(stringResource(R.string.settings_export_choice_unencrypted))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExportChoiceDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showExportPassphraseDialog) {
+        val tooShort = exportPassphrase.length < SettingsViewModel.MIN_EXPORT_PASSPHRASE_LENGTH
+        val mismatch = exportPassphraseConfirm.isNotEmpty() && exportPassphrase != exportPassphraseConfirm
+        val valid = !tooShort && exportPassphrase == exportPassphraseConfirm
+        AlertDialog(
+            onDismissRequest = { showExportPassphraseDialog = false },
+            title = { Text(stringResource(R.string.settings_export_passphrase_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.settings_export_passphrase_message))
+                    OutlinedTextField(
+                        value = exportPassphrase,
+                        onValueChange = { exportPassphrase = it },
+                        label = { Text(stringResource(R.string.settings_passphrase_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = exportPassphrase.isNotEmpty() && tooShort,
+                    )
+                    OutlinedTextField(
+                        value = exportPassphraseConfirm,
+                        onValueChange = { exportPassphraseConfirm = it },
+                        label = { Text(stringResource(R.string.settings_passphrase_confirm_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = mismatch,
+                    )
+                    if (exportPassphrase.isNotEmpty() && tooShort) {
+                        Text(
+                            text = stringResource(
+                                R.string.settings_passphrase_too_short,
+                                SettingsViewModel.MIN_EXPORT_PASSPHRASE_LENGTH,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else if (mismatch) {
+                        Text(
+                            text = stringResource(R.string.settings_passphrase_mismatch),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val passphrase = exportPassphrase
+                        exportPassphrase = ""
+                        exportPassphraseConfirm = ""
+                        showExportPassphraseDialog = false
+                        onExport(passphrase)
+                    },
+                    enabled = valid && !uiState.isBusy,
+                ) {
+                    Text(stringResource(R.string.settings_export_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        exportPassphrase = ""
+                        exportPassphraseConfirm = ""
+                        showExportPassphraseDialog = false
+                    },
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (uiState.showImportPassphraseDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                importPassphrase = ""
+                onDismissImportPassphrase()
+            },
+            title = { Text(stringResource(R.string.settings_import_passphrase_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.settings_import_passphrase_message))
+                    OutlinedTextField(
+                        value = importPassphrase,
+                        onValueChange = { importPassphrase = it },
+                        label = { Text(stringResource(R.string.settings_passphrase_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = uiState.importPassphraseError,
+                    )
+                    if (uiState.importPassphraseError) {
+                        Text(
+                            text = stringResource(R.string.settings_passphrase_wrong),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onSubmitImportPassphrase(importPassphrase) },
+                    enabled = importPassphrase.isNotEmpty() && !uiState.isBusy,
+                ) {
+                    Text(stringResource(R.string.settings_import_unlock))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        importPassphrase = ""
+                        onDismissImportPassphrase()
+                    },
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     uiState.pendingImport?.let { pendingImport ->

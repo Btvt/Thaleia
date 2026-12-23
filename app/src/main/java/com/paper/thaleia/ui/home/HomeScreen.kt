@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppSkin
@@ -69,6 +72,8 @@ fun HomeRoute(
         onSaveToday = viewModel::saveToday,
         onRetry = viewModel::refresh,
         onUseFoundBackup = viewModel::useFoundBackup,
+        onSubmitFoundBackupPassphrase = viewModel::submitFoundBackupPassphrase,
+        onDismissFoundBackupPassphrase = viewModel::dismissFoundBackupPassphrase,
         onDismissFoundBackup = viewModel::dismissFoundBackup,
         onDismissRestorePrompt = viewModel::dismissRestorePrompt,
         onImportBackup = viewModel::importBackupFrom,
@@ -97,6 +102,8 @@ fun HomeScreen(
     onSaveToday: () -> Unit,
     onRetry: () -> Unit,
     onUseFoundBackup: () -> Unit = {},
+    onSubmitFoundBackupPassphrase: (String) -> Unit = {},
+    onDismissFoundBackupPassphrase: () -> Unit = {},
     onDismissFoundBackup: () -> Unit = {},
     onDismissRestorePrompt: () -> Unit = {},
     onImportBackup: (Uri) -> Unit = {},
@@ -105,6 +112,12 @@ fun HomeScreen(
     onDismissBackupError: () -> Unit = {},
 ) {
     var showPhaseInfo by rememberSaveable { mutableStateOf(false) }
+    var backupPassphrase by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(uiState.foundBackupPassphrasePrompt) {
+        if (!uiState.foundBackupPassphrasePrompt) {
+            backupPassphrase = ""
+        }
+    }
     val context = LocalContext.current
     val backupDeleteLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
@@ -156,6 +169,53 @@ fun HomeScreen(
             dismissButton = {
                 TextButton(onClick = onDismissFoundBackup) {
                     Text(stringResource(R.string.backup_found_later))
+                }
+            },
+        )
+    }
+    if (uiState.foundBackupPassphrasePrompt) {
+        AlertDialog(
+            onDismissRequest = {
+                backupPassphrase = ""
+                onDismissFoundBackupPassphrase()
+            },
+            title = { Text(stringResource(R.string.backup_passphrase_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.backup_passphrase_message))
+                    OutlinedTextField(
+                        value = backupPassphrase,
+                        onValueChange = { backupPassphrase = it },
+                        label = { Text(stringResource(R.string.backup_passphrase_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = uiState.foundBackupPassphraseError,
+                    )
+                    if (uiState.foundBackupPassphraseError) {
+                        Text(
+                            text = stringResource(R.string.backup_passphrase_wrong),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onSubmitFoundBackupPassphrase(backupPassphrase) },
+                    enabled = backupPassphrase.isNotEmpty(),
+                ) {
+                    Text(stringResource(R.string.backup_found_use))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        backupPassphrase = ""
+                        onDismissFoundBackupPassphrase()
+                    },
+                ) {
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
         )
