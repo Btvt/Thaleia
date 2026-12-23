@@ -32,6 +32,7 @@ class PartnerShareTest {
                     date = LocalDate.of(2026, 12, 23),
                     labels = setOf(LogLabel.CRAMPS, LogLabel.PAIN_3),
                     customLabels = setOf("custom, label"),
+                    isPregnancyDay = true,
                 ),
             ),
             pregnancyActive = true,
@@ -124,6 +125,7 @@ class PartnerShareTest {
                     date = localDate,
                     labels = setOf(LogLabel.CRAMPS),
                     customLabels = setOf("shared label"),
+                    isPregnancyDay = true,
                 ),
             ),
             notes = listOf(
@@ -143,6 +145,7 @@ class PartnerShareTest {
         assertEquals(FlowLevel.HEAVY, keptDay.flowLevel)
         assertEquals(setOf(LogLabel.HEADACHE, LogLabel.CRAMPS), keptDay.labels)
         assertEquals(setOf("shared label"), keptDay.customLabels)
+        assertEquals(true, keptDay.isPregnancyDay)
         assertEquals("my note", keptDay.note)
     }
 
@@ -163,6 +166,29 @@ class PartnerShareTest {
         assertEquals(false, changed.first().isPeriodDay)
         assertEquals(setOf(LogLabel.CALM), changed.first().labels)
         assertNull(changed.first().note)
+    }
+
+    @Test
+    fun pregnancyDayFlagRoundTripsAndCanShareWithoutLabels() {
+        val date = LocalDate.of(2026, 12, 23)
+        val payload = PartnerSharePayload(
+            generatedOn = date,
+            categories = setOf(PartnerShareCategory.SYMPTOMS),
+            symptoms = listOf(
+                PartnerShareSymptoms(date = date, isPregnancyDay = true),
+            ),
+        )
+
+        val decoded = decodePartnerShare(encodePartnerShare(payload))
+        assertEquals(payload, decoded)
+        assertTrue(decoded!!.symptoms.single().isPregnancyDay)
+
+        val changed = mergePartnerShareEntries(
+            listOf(com.paper.thaleia.data.local.DayEntry(date = date, isPeriodDay = true)),
+            payload,
+        ).single()
+        assertEquals(true, changed.isPregnancyDay)
+        assertEquals(false, changed.isPeriodDay)
     }
 
     @Test

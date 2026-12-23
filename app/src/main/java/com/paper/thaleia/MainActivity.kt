@@ -94,7 +94,12 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 LaunchedEffect(skin, darkTheme, visibleCategories, customLogCatalog) {
-                    TodayWidgetProvider.updateAll(context)
+                    try {
+                        TodayWidgetProvider.updateAll(context)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                    }
                 }
                 LaunchedEffect(privacy.disableScreenshots) {
                     if (privacy.disableScreenshots) {

@@ -1,16 +1,35 @@
 package com.paper.thaleia.domain
 
 import com.paper.thaleia.data.local.DayEntry
+import java.net.URLDecoder
+import java.net.URLEncoder
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeParseException
 
-const val DATA_EXPORT_FORMAT_VERSION = 7
+const val DATA_EXPORT_FORMAT_VERSION = 9
 private const val FIRST_DAY_ENTRY_EXPORT_VERSION = 3
 private const val FIRST_LABEL_EXPORT_VERSION = 4
 private const val FIRST_CUSTOM_LABEL_EXPORT_VERSION = 5
 private const val FIRST_PREGNANCY_DAY_EXPORT_VERSION = 6
 private const val FIRST_REPRODUCTIVE_EVENTS_EXPORT_VERSION = 7
+private const val FIRST_PREGNANCY_MODE_EXPORT_VERSION = 8
+private const val FIRST_BACKUP_SETTINGS_EXPORT_VERSION = 9
+private const val CSV_META_PREFIX = "#thaleia-csv,1,"
+
+/** Settings that change how the exported days look and calculate on the receiver. */
+data class BackupSettings(
+    val categoryOrder: List<LogCategory> = DEFAULT_LOG_CATEGORY_ORDER,
+    val hiddenCategories: Set<LogCategory> = DEFAULT_HIDDEN_CATEGORIES,
+    val customLogCatalog: CustomLogCatalog =
+        CustomLogCatalog(hiddenBuiltInLabels = DEFAULT_HIDDEN_BUILT_IN_LABELS),
+    val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
+    val showCycleDayNumbers: Boolean = false,
+    val showFertileWindow: Boolean = true,
+    val showPredictions: Boolean = true,
+    val manualCyclePhase: CyclePhase? = null,
+)
 
 data class ThaleiaExport(
     val formatVersion: Int = DATA_EXPORT_FORMAT_VERSION,
@@ -20,6 +39,10 @@ data class ThaleiaExport(
     val pauseTracking: Boolean = false,
     val dayEntries: List<DayEntry> = emptyList(),
     val reproductiveEvents: List<ReproductiveEvent> = emptyList(),
+    val pregnancyState: PregnancyState = PregnancyState(),
+    val pregnancyLogs: List<PregnancyLogEntry> = emptyList(),
+    val pregnancyAppointments: List<PregnancyAppointment> = emptyList(),
+    val backupSettings: BackupSettings = BackupSettings(),
 ) {
     val periodCount: Int
         get() = groupPeriodDays(
@@ -122,9 +145,117 @@ fun encodeDataExport(export: ThaleiaExport): String {
         }
         json.append("  ")
     }
-    json.append("]\n")
-    json.append("}\n")
+    json.append("  ]")
+    if (export.formatVersion >= FIRST_PREGNANCY_MODE_EXPORT_VERSION) {
+        json.append(",\n")
+        appendPregnancyExport(json, export)
+    }
+    if (export.formatVersion >= FIRST_BACKUP_SETTINGS_EXPORT_VERSION) {
+        json.append(",\n")
+        appendSettingsExport(json, export.backupSettings)
+    }
+    json.append("\n}\n")
     return json.toString()
+}
+
+private fun appendSettingsExport(json: StringBuilder, settings: BackupSettings) {
+    json.append("  \"settings\": {\n")
+    json.append("    \"categoryOrder\": [")
+    settings.categoryOrder.forEachIndexed { index, category ->
+        if (index > 0) json.append(", ")
+        json.appendJsonString(category.key)
+    }
+    json.append("],\n")
+    json.append("    \"hiddenCategories\": [")
+    settings.hiddenCategories.sortedBy { it.ordinal }.forEachIndexed { index, category ->
+        if (index > 0) json.append(", ")
+        json.appendJsonString(category.key)
+    }
+    json.append("],\n")
+    json.append("    \"customLogCatalog\": ")
+    json.appendJsonString(encodeCustomLogCatalog(settings.customLogCatalog))
+    json.append(",\n")
+    val durations = settings.cycleDurationSettings
+    json.append("    \"cycleDurationSettings\": {\n")
+    json.append("      \"cycleLengthDays\": ").append(durations.cycleLengthDays?.toString() ?: "null").append(",\n")
+    json.append("      \"periodDurationDays\": ").append(durations.periodDurationDays?.toString() ?: "null").append(",\n")
+    json.append("      \"follicularPhaseDays\": ").append(durations.follicularPhaseDays?.toString() ?: "null").append(",\n")
+    json.append("      \"ovulatoryPhaseDays\": ").append(durations.ovulatoryPhaseDays?.toString() ?: "null").append(",\n")
+    json.append("      \"lutealPhaseDays\": ").append(durations.lutealPhaseDays?.toString() ?: "null").append("\n")
+    json.append("    },\n")
+    json.append("    \"showCycleDayNumbers\": ").append(settings.showCycleDayNumbers).append(",\n")
+    json.append("    \"showFertileWindow\": ").append(settings.showFertileWindow).append(",\n")
+    json.append("    \"showPredictions\": ").append(settings.showPredictions).append(",\n")
+    json.append("    \"manualCyclePhase\": ")
+    json.appendNullableJsonString(settings.manualCyclePhase?.name)
+    json.append("\n")
+    json.append("  }")
+}
+
+private fun appendPregnancyExport(json: StringBuilder, export: ThaleiaExport) {
+    val state = export.pregnancyState
+    json.append("  \"pregnancyState\": {\n")
+    json.append("    \"active\": ").append(state.active).append(",\n")
+    json.append("    \"dueDate\": ")
+    json.appendNullableJsonString(state.dueDate?.toString())
+    json.append(",\n")
+    json.append("    \"startDate\": ")
+    json.appendNullableJsonString(state.startDate?.toString())
+    json.append(",\n")
+    json.append("    \"termWeeks\": ").append(state.termWeeks).append(",\n")
+    json.append("    \"startedOn\": ")
+    json.appendNullableJsonString(state.startedOn?.toString())
+    json.append(",\n")
+    json.append("    \"endedOn\": ")
+    json.appendNullableJsonString(state.endedOn?.toString())
+    json.append(",\n")
+    json.append("    \"previousPauseTracking\": ").append(state.previousPauseTracking).append(",\n")
+    json.append("    \"babyName\": ").appendJsonString(state.babyName).append(",\n")
+    json.append("    \"autoAdvancePhase\": ").append(state.autoAdvancePhase).append(",\n")
+    json.append("    \"manualPhaseIndex\": ").append(state.manualPhaseIndex).append(",\n")
+    json.append("    \"phaseEndWeeks\": [")
+    state.phaseEndWeeks.forEachIndexed { index, week ->
+        if (index > 0) json.append(", ")
+        json.append(week)
+    }
+    json.append("]\n")
+    json.append("  },\n")
+
+    json.append("  \"pregnancyLogs\": [")
+    if (export.pregnancyLogs.isNotEmpty()) {
+        json.append('\n')
+        export.pregnancyLogs.forEachIndexed { index, log ->
+            json.append("    {\n")
+            json.append("      \"date\": ").appendJsonString(log.date.toString()).append(",\n")
+            json.append("      \"symptoms\": ").appendJsonString(log.symptoms).append(",\n")
+            json.append("      \"weightKg\": ")
+            if (log.weightKg == null) json.append("null") else json.append(log.weightKg)
+            json.append(",\n")
+            json.append("      \"note\": ").appendJsonString(log.note).append("\n")
+            json.append("    }")
+            if (index < export.pregnancyLogs.lastIndex) json.append(',')
+            json.append('\n')
+        }
+        json.append("  ")
+    }
+    json.append("],\n")
+
+    json.append("  \"pregnancyAppointments\": [")
+    if (export.pregnancyAppointments.isNotEmpty()) {
+        json.append('\n')
+        export.pregnancyAppointments.forEachIndexed { index, appointment ->
+            json.append("    {\n")
+            json.append("      \"title\": ").appendJsonString(appointment.title).append(",\n")
+            json.append("      \"date\": ").appendJsonString(appointment.date.toString()).append(",\n")
+            json.append("      \"time\": ").appendJsonString(appointment.time.toString()).append(",\n")
+            json.append("      \"reminder\": ").append(appointment.reminder).append("\n")
+            json.append("    }")
+            if (index < export.pregnancyAppointments.lastIndex) json.append(',')
+            json.append('\n')
+        }
+        json.append("  ")
+    }
+    json.append("]")
 }
 
 private const val CSV_HEADER =
@@ -134,6 +265,15 @@ private const val CSV_HEADER =
 fun encodeDataCsv(export: ThaleiaExport): String {
     val dayEntries = export.resolvedDayEntries()
     val csv = StringBuilder()
+    val metaExport = export.copy(
+        dayEntries = emptyList(),
+        reproductiveEvents = emptyList(),
+        periods = emptyList(),
+        dayLogs = emptyList(),
+    )
+    csv.append(CSV_META_PREFIX)
+        .append(URLEncoder.encode(encodeDataExport(metaExport), "UTF-8"))
+        .append('\n')
     csv.append(CSV_HEADER).append('\n')
     dayEntries.forEach { entry ->
         csv.append(csvField(entry.date.toString())).append(',')
@@ -167,8 +307,37 @@ fun encodeDataCsv(export: ThaleiaExport): String {
 }
 
 fun decodeDataCsv(text: String): ExportDecodeResult {
+    val clean = text.removePrefix("\uFEFF")
+    var metaText: String? = null
+    var bodyStart = 0
+    while (bodyStart < clean.length) {
+        val lineEnd = clean.indexOf('\n', bodyStart)
+        val next = if (lineEnd < 0) clean.length else lineEnd + 1
+        val line = clean.substring(bodyStart, if (lineEnd < 0) clean.length else lineEnd).trimEnd('\r')
+        if (line.startsWith(CSV_META_PREFIX)) {
+            metaText = line.removePrefix(CSV_META_PREFIX)
+            bodyStart = next
+            continue
+        }
+        if (line.startsWith("#")) {
+            bodyStart = next
+            continue
+        }
+        break
+    }
+    val meta = metaText?.let { encoded ->
+        val json = try {
+            URLDecoder.decode(encoded, "UTF-8")
+        } catch (_: IllegalArgumentException) {
+            return ExportDecodeResult.InvalidFile
+        }
+        when (val decoded = decodeDataExport(json)) {
+            is ExportDecodeResult.Success -> decoded.export
+            else -> return ExportDecodeResult.InvalidFile
+        }
+    }
     val rows = try {
-        parseCsvRows(text)
+        parseCsvRows(clean.substring(bodyStart))
     } catch (_: InvalidBackupException) {
         return ExportDecodeResult.InvalidFile
     }
@@ -270,9 +439,14 @@ fun decodeDataCsv(text: String): ExportDecodeResult {
         ExportDecodeResult.Success(
             ThaleiaExport(
                 formatVersion = DATA_EXPORT_FORMAT_VERSION,
-                exportDate = Instant.now().toString(),
+                exportDate = meta?.exportDate ?: Instant.now().toString(),
+                pauseTracking = meta?.pauseTracking ?: false,
                 dayEntries = dayEntries,
                 reproductiveEvents = normalizeReproductiveEvents(reproductiveEvents),
+                pregnancyState = meta?.pregnancyState ?: PregnancyState(),
+                pregnancyLogs = meta?.pregnancyLogs.orEmpty(),
+                pregnancyAppointments = meta?.pregnancyAppointments.orEmpty(),
+                backupSettings = meta?.backupSettings ?: BackupSettings(),
             ),
         )
     } catch (_: InvalidBackupException) {
@@ -404,7 +578,23 @@ fun decodeDataExport(text: String): ExportDecodeResult {
                 dayEntries = convertLegacyToDayEntries(legacy.periods, legacy.dayLogs),
             )
         }
-        ExportDecodeResult.Success(export)
+        val withPregnancy = if (version >= FIRST_PREGNANCY_MODE_EXPORT_VERSION) {
+            decodePregnancyExport(root).let { (state, logs, appointments) ->
+                export.copy(
+                    pregnancyState = state,
+                    pregnancyLogs = logs,
+                    pregnancyAppointments = appointments,
+                )
+            }
+        } else {
+            export
+        }
+        val withSettings = if (version >= FIRST_BACKUP_SETTINGS_EXPORT_VERSION) {
+            withPregnancy.copy(backupSettings = parseBackupSettings(root.fields["settings"]))
+        } else {
+            withPregnancy
+        }
+        ExportDecodeResult.Success(withSettings)
     } catch (e: InvalidBackupException) {
         ExportDecodeResult.InvalidFile
     }
@@ -553,6 +743,171 @@ private fun decodeLegacyBackup(
     )
 }
 
+private fun parseBackupSettings(value: JsonValue?): BackupSettings {
+    if (value == null || value == JsonValue.NullValue) return BackupSettings()
+    val obj = value as? JsonValue.ObjectValue ?: throw InvalidBackupException()
+    val categoryOrder = obj.optionalStringArray("categoryOrder")
+        ?.map { key -> LogCategory.fromKey(key) ?: throw InvalidBackupException() }
+        ?.let(::normalizeCategoryOrder)
+        ?: DEFAULT_LOG_CATEGORY_ORDER
+    val hiddenCategories = obj.optionalStringArray("hiddenCategories")
+        ?.map { key -> LogCategory.fromKey(key) ?: throw InvalidBackupException() }
+        ?.toSet()
+        ?: DEFAULT_HIDDEN_CATEGORIES
+    val customCatalog = when (val catalogValue = obj.fields["customLogCatalog"]) {
+        null, JsonValue.NullValue -> BackupSettings().customLogCatalog
+        is JsonValue.StringValue -> parseCustomLogCatalog(catalogValue.value)
+        else -> throw InvalidBackupException()
+    }
+    val durations = when (val durationsValue = obj.fields["cycleDurationSettings"]) {
+        null, JsonValue.NullValue -> CycleDurationSettings()
+        is JsonValue.ObjectValue -> CycleDurationSettings(
+            cycleLengthDays = durationsValue.optionalNullableInt("cycleLengthDays"),
+            periodDurationDays = durationsValue.optionalNullableInt("periodDurationDays"),
+            follicularPhaseDays = durationsValue.optionalNullableInt("follicularPhaseDays"),
+            ovulatoryPhaseDays = durationsValue.optionalNullableInt("ovulatoryPhaseDays"),
+            lutealPhaseDays = durationsValue.optionalNullableInt("lutealPhaseDays"),
+        ).sanitized()
+        else -> throw InvalidBackupException()
+    }
+    val manualPhase = when (val phaseValue = obj.fields["manualCyclePhase"]) {
+        null, JsonValue.NullValue -> null
+        is JsonValue.StringValue -> CyclePhase.entries.firstOrNull { it.name == phaseValue.value }
+            ?: throw InvalidBackupException()
+        else -> throw InvalidBackupException()
+    }
+    return BackupSettings(
+        categoryOrder = categoryOrder,
+        hiddenCategories = hiddenCategories,
+        customLogCatalog = customCatalog,
+        cycleDurationSettings = durations,
+        showCycleDayNumbers = obj.optionalBoolean("showCycleDayNumbers", false),
+        showFertileWindow = obj.optionalBoolean("showFertileWindow", true),
+        showPredictions = obj.optionalBoolean("showPredictions", true),
+        manualCyclePhase = manualPhase,
+    )
+}
+
+private fun JsonValue.ObjectValue.optionalNullableInt(name: String): Int? =
+    when (val value = fields[name]) {
+        null, JsonValue.NullValue -> null
+        is JsonValue.NumberValue -> value.toInt()
+        else -> throw InvalidBackupException()
+    }
+
+private fun JsonValue.ObjectValue.optionalStringArray(name: String): List<String>? =
+    when (val value = fields[name]) {
+        null, JsonValue.NullValue -> null
+        is JsonValue.ArrayValue -> value.items.map { item ->
+            (item as? JsonValue.StringValue)?.value ?: throw InvalidBackupException()
+        }
+        else -> throw InvalidBackupException()
+    }
+
+private fun decodePregnancyExport(
+    root: JsonValue.ObjectValue,
+): Triple<PregnancyState, List<PregnancyLogEntry>, List<PregnancyAppointment>> {
+    val state = parsePregnancyState(root.fields["pregnancyState"])
+    val logs = parsePregnancyLogs(root.fields["pregnancyLogs"])
+    val appointments = parsePregnancyAppointments(root.fields["pregnancyAppointments"])
+    return Triple(state, logs, appointments)
+}
+
+private fun parsePregnancyState(value: JsonValue?): PregnancyState {
+    if (value == null || value == JsonValue.NullValue) return PregnancyState()
+    val obj = value as? JsonValue.ObjectValue ?: throw InvalidBackupException()
+    return PregnancyState(
+        active = obj.optionalBoolean("active", false),
+        dueDate = obj.optionalDate("dueDate"),
+        startDate = obj.optionalDate("startDate"),
+        termWeeks = obj.optionalInt("termWeeks", PREGNANCY_TERM_WEEKS_FRANCE),
+        startedOn = obj.optionalDate("startedOn"),
+        endedOn = obj.optionalDate("endedOn"),
+        previousPauseTracking = obj.optionalBoolean("previousPauseTracking", false),
+        babyName = obj.optionalString("babyName", ""),
+        autoAdvancePhase = obj.optionalBoolean("autoAdvancePhase", true),
+        manualPhaseIndex = obj.optionalInt("manualPhaseIndex", 0),
+        phaseEndWeeks = parsePhaseEndWeeks(obj.fields["phaseEndWeeks"]),
+    )
+}
+
+private fun parsePhaseEndWeeks(value: JsonValue?): List<Int> {
+    if (value == null || value == JsonValue.NullValue) return DEFAULT_PREGNANCY_PHASE_END_WEEKS
+    val array = value as? JsonValue.ArrayValue ?: throw InvalidBackupException()
+    return array.items.map { item -> (item as? JsonValue.NumberValue)?.toInt() ?: throw InvalidBackupException() }
+}
+
+private fun parsePregnancyLogs(value: JsonValue?): List<PregnancyLogEntry> {
+    if (value == null || value == JsonValue.NullValue) return emptyList()
+    val array = value as? JsonValue.ArrayValue ?: throw InvalidBackupException()
+    return array.items.map { item ->
+        val obj = item as? JsonValue.ObjectValue ?: throw InvalidBackupException()
+        PregnancyLogEntry(
+            date = parseLocalDate(obj.requiredString("date")),
+            symptoms = obj.optionalString("symptoms", ""),
+            weightKg = when (val weight = obj.fields["weightKg"]) {
+                null, JsonValue.NullValue -> null
+                is JsonValue.NumberValue -> weight.raw.toFloatOrNull() ?: throw InvalidBackupException()
+                else -> throw InvalidBackupException()
+            },
+            note = obj.optionalString("note", ""),
+        )
+    }.sortedBy { it.date }
+}
+
+private fun parsePregnancyAppointments(value: JsonValue?): List<PregnancyAppointment> {
+    if (value == null || value == JsonValue.NullValue) return emptyList()
+    val array = value as? JsonValue.ArrayValue ?: throw InvalidBackupException()
+    return array.items.map { item ->
+        val obj = item as? JsonValue.ObjectValue ?: throw InvalidBackupException()
+        val timeText = obj.optionalString("time", "09:00")
+        val time = try {
+            LocalTime.parse(timeText)
+        } catch (_: DateTimeParseException) {
+            throw InvalidBackupException()
+        }
+        PregnancyAppointment(
+            id = 0L,
+            title = obj.requiredString("title"),
+            date = parseLocalDate(obj.requiredString("date")),
+            time = time,
+            reminder = obj.optionalBoolean("reminder", true),
+        )
+    }.sortedWith(compareBy({ it.date }, { it.time }))
+}
+
+private fun JsonValue.NumberValue.toInt(): Int =
+    if (INTEGER_PATTERN.matches(raw)) raw.toIntOrNull() ?: throw InvalidBackupException()
+    else throw InvalidBackupException()
+
+private fun JsonValue.ObjectValue.optionalBoolean(name: String, default: Boolean): Boolean =
+    when (val value = fields[name]) {
+        null, JsonValue.NullValue -> default
+        is JsonValue.BooleanValue -> value.value
+        else -> throw InvalidBackupException()
+    }
+
+private fun JsonValue.ObjectValue.optionalInt(name: String, default: Int): Int =
+    when (val value = fields[name]) {
+        null, JsonValue.NullValue -> default
+        is JsonValue.NumberValue -> value.toInt()
+        else -> throw InvalidBackupException()
+    }
+
+private fun JsonValue.ObjectValue.optionalString(name: String, default: String): String =
+    when (val value = fields[name]) {
+        null, JsonValue.NullValue -> default
+        is JsonValue.StringValue -> value.value
+        else -> throw InvalidBackupException()
+    }
+
+private fun JsonValue.ObjectValue.optionalDate(name: String): LocalDate? =
+    when (val value = fields[name]) {
+        null, JsonValue.NullValue -> null
+        is JsonValue.StringValue -> parseLocalDate(value.value)
+        else -> throw InvalidBackupException()
+    }
+
 private fun parseExportDate(root: JsonValue.ObjectValue): String {
     val exportDate = root.requiredString("exportDate")
     try {
@@ -611,6 +966,14 @@ private fun parseLocalDate(value: String): LocalDate = try {
 
 private fun JsonValue.ObjectValue.requiredString(name: String): String =
     (fields[name] as? JsonValue.StringValue)?.value ?: throw InvalidBackupException()
+
+private fun StringBuilder.appendNullableJsonString(value: String?) {
+    if (value == null) {
+        append("null")
+    } else {
+        appendJsonString(value)
+    }
+}
 
 private fun StringBuilder.appendJsonString(value: String): StringBuilder {
     append('"')

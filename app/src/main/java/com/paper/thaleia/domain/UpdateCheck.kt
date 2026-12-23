@@ -26,11 +26,12 @@ fun isNewerVersion(latestTag: String, currentVersion: String): Boolean {
     return false
 }
 
-private fun versionParts(version: String): List<Int> {
-    val core = version.trim()
-        .removePrefix("v")
-        .removePrefix("V")
-        .substringBefore('-')
-        .substringBefore('+')
-    return core.split('.').map { part -> part.toIntOrNull() ?: 0 }
-}
+/** Returns the numeric part of a version, without a leading v or a suffix such as -debug. */
+fun versionCore(version: String): String = version.trim()
+    .removePrefix("v")
+    .removePrefix("V")
+    .substringBefore('-')
+    .substringBefore('+')
+
+private fun versionParts(version: String): List<Int> =
+    versionCore(version).split('.').map { part -> part.toIntOrNull() ?: 0 }

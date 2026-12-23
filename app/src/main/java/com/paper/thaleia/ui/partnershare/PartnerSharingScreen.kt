@@ -129,6 +129,13 @@ private fun PartnerSharingScreen(
                             Text(
                                 text = stringResource(category.labelRes()),
                                 style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = stringResource(category.limitRes()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                modifier = Modifier.padding(start = 8.dp),
                             )
                         }
                     }
@@ -305,6 +312,17 @@ private fun PartnerShareCategory.labelRes(): Int = when (this) {
     PartnerShareCategory.DUE_DATE -> R.string.partner_category_due_date
     PartnerShareCategory.APPOINTMENTS -> R.string.partner_category_appointments
     PartnerShareCategory.CUSTOM_NOTES -> R.string.partner_category_custom_notes
+}
+
+private fun PartnerShareCategory.limitRes(): Int = when (this) {
+    PartnerShareCategory.EXPECTED_PERIOD -> R.string.partner_limit_expected_period
+    PartnerShareCategory.PERIOD_DATES -> R.string.partner_limit_period_dates
+    PartnerShareCategory.CYCLE_PHASE -> R.string.partner_limit_cycle_phase
+    PartnerShareCategory.SYMPTOMS -> R.string.partner_limit_symptoms
+    PartnerShareCategory.PREGNANCY_STATUS -> R.string.partner_limit_pregnancy_status
+    PartnerShareCategory.DUE_DATE -> R.string.partner_limit_due_date
+    PartnerShareCategory.APPOINTMENTS -> R.string.partner_limit_appointments
+    PartnerShareCategory.CUSTOM_NOTES -> R.string.partner_limit_custom_notes
 }
 
 private fun PartnerSharingError.messageRes(): Int = when (this) {

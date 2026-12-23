@@ -13,7 +13,7 @@ val appVersionName = providers.gradleProperty("appVersionName")
     .orNull
     ?.trim()
     ?.takeIf { it.isNotEmpty() }
-    ?: "1.0.0"
+    ?: "0.4.0"
 
 fun versionCodeFor(versionName: String): Int {
     val parts = versionName.substringBefore('-').substringBefore('+').split('.')

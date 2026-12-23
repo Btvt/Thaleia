@@ -3,6 +3,7 @@ package com.paper.thaleia.data
 import androidx.room.withTransaction
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.data.local.ThaleiaDatabase
+import com.paper.thaleia.domain.BackupSettings
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CycleRecord
@@ -429,6 +430,19 @@ class CycleRepository(
                 dayEntries = dayEntryDao.getAll(),
                 pauseTracking = settings.pauseTracking,
                 reproductiveEvents = settingsStore.loadReproductiveEvents(),
+                pregnancyState = settingsStore.loadPregnancyState(),
+                pregnancyLogs = settingsStore.loadPregnancyLogs(),
+                pregnancyAppointments = settingsStore.loadPregnancyAppointments(),
+                backupSettings = BackupSettings(
+                    categoryOrder = settingsStore.loadCategoryOrder(),
+                    hiddenCategories = settingsStore.loadHiddenCategories(),
+                    customLogCatalog = settingsStore.loadCustomLogCatalog(),
+                    cycleDurationSettings = settingsStore.loadCycleDurationSettings(),
+                    showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
+                    showFertileWindow = settingsStore.loadShowFertileWindow(),
+                    showPredictions = settingsStore.loadPredictionsEnabled(),
+                    manualCyclePhase = settingsStore.loadManualCyclePhase(),
+                ),
             )
         }
 
@@ -457,6 +471,85 @@ class CycleRepository(
             event.copy(id = settingsStore.allocateReproductiveEventId())
         }
         settingsStore.saveReproductiveEvents(eventsToSave)
+
+        if (export.formatVersion >= 8) {
+            importPregnancyData(export, mode)
+            notifyPregnancyStateChanged()
+        }
+        if (export.formatVersion >= 9) {
+            importBackupSettings(export.backupSettings, mode)
+            notifyCyclesChanged()
+        }
+    }
+
+    private fun importBackupSettings(settings: BackupSettings, mode: ImportMode) {
+        when (mode) {
+            ImportMode.REPLACE -> {
+                settingsStore.saveCategoryOrder(settings.categoryOrder)
+                settingsStore.saveHiddenCategories(settings.hiddenCategories)
+                settingsStore.saveCustomLogCatalog(settings.customLogCatalog)
+                settingsStore.saveCycleDurationSettings(settings.cycleDurationSettings)
+                settingsStore.saveShowCycleDayNumbers(settings.showCycleDayNumbers)
+                settingsStore.saveShowFertileWindow(settings.showFertileWindow)
+                settingsStore.savePredictionsEnabled(settings.showPredictions)
+                settingsStore.saveManualCyclePhase(settings.manualCyclePhase)
+            }
+            ImportMode.MERGE -> {
+                val existing = settingsStore.loadCustomLogCatalog()
+                val incoming = settings.customLogCatalog
+                val existingCategoryIds = existing.categories.mapTo(mutableSetOf()) { it.id }
+                val existingLabelIds = existing.labels.mapTo(mutableSetOf()) { it.id }
+                val merged = existing.copy(
+                    categories = existing.categories + incoming.categories.filterNot {
+                        it.id in existingCategoryIds
+                    },
+                    labels = existing.labels + incoming.labels.filterNot {
+                        it.id in existingLabelIds
+                    },
+                )
+                settingsStore.saveCustomLogCatalog(merged)
+            }
+        }
+    }
+
+    private fun importPregnancyData(export: ThaleiaExport, mode: ImportMode) {
+        when (mode) {
+            ImportMode.REPLACE -> {
+                settingsStore.savePregnancyState(export.pregnancyState)
+                settingsStore.savePregnancyLogs(export.pregnancyLogs)
+                settingsStore.savePregnancyAppointments(
+                    export.pregnancyAppointments.map { appointment ->
+                        appointment.copy(id = settingsStore.allocatePregnancyAppointmentId())
+                    },
+                )
+            }
+            ImportMode.MERGE -> {
+                if (export.pregnancyState.active) {
+                    settingsStore.savePregnancyState(export.pregnancyState)
+                }
+                val logsByDate = settingsStore.loadPregnancyLogs()
+                    .associateBy { it.date }
+                    .toMutableMap()
+                export.pregnancyLogs.forEach { log -> logsByDate[log.date] = log }
+                settingsStore.savePregnancyLogs(logsByDate.values.sortedBy { it.date })
+
+                val existingAppointments = settingsStore.loadPregnancyAppointments()
+                fun key(appointment: PregnancyAppointment) =
+                    Triple(appointment.title, appointment.date, appointment.time)
+                val seenKeys = existingAppointments.map(::key).toMutableSet()
+                val mergedAppointments = existingAppointments.toMutableList()
+                export.pregnancyAppointments.forEach { appointment ->
+                    if (seenKeys.add(key(appointment))) {
+                        mergedAppointments += appointment.copy(
+                            id = settingsStore.allocatePregnancyAppointmentId(),
+                        )
+                    }
+                }
+                settingsStore.savePregnancyAppointments(
+                    mergedAppointments.sortedWith(compareBy({ it.date }, { it.time })),
+                )
+            }
+        }
     }
 
     /**
@@ -517,8 +610,15 @@ class CycleRepository(
         val symptoms = if (PartnerShareCategory.SYMPTOMS in categories) {
             dayEntries.filter { entry ->
                 !entry.date.isBefore(historyStart) && !entry.date.isAfter(today) &&
-                    (entry.labels.isNotEmpty() || entry.customLabels.isNotEmpty())
-            }.map { PartnerShareSymptoms(it.date, it.labels, it.customLabels) }
+                    (entry.labels.isNotEmpty() || entry.customLabels.isNotEmpty() || entry.isPregnancyDay)
+            }.map {
+                PartnerShareSymptoms(
+                    date = it.date,
+                    labels = it.labels,
+                    customLabels = it.customLabels,
+                    isPregnancyDay = it.isPregnancyDay,
+                )
+            }
         } else {
             emptyList()
         }

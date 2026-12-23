@@ -38,6 +38,8 @@ fun mergePartnerShareEntries(
             updated[shared.date] = previous.copy(
                 labels = previous.labels + shared.labels,
                 customLabels = previous.customLabels + shared.customLabels,
+                isPregnancyDay = previous.isPregnancyDay || shared.isPregnancyDay,
+                isPeriodDay = if (shared.isPregnancyDay) false else previous.isPeriodDay,
             )
         }
     }

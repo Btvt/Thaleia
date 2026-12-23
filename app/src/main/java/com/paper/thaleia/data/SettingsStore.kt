@@ -355,8 +355,22 @@ class SettingsStore(context: Context) {
         return nextId
     }
 
-    fun loadPregnancyState(): PregnancyState {
-        val raw = preferences.getString(KEY_PREGNANCY_STATE, null) ?: return PregnancyState()
+    fun encodePregnancyState(state: PregnancyState): String = JSONObject()
+        .put("active", state.active)
+        .put("dueDate", state.dueDate?.toString() ?: JSONObject.NULL)
+        .put("startDate", state.startDate?.toString() ?: JSONObject.NULL)
+        .put("termWeeks", state.termWeeks)
+        .put("startedOn", state.startedOn?.toString() ?: JSONObject.NULL)
+        .put("endedOn", state.endedOn?.toString() ?: JSONObject.NULL)
+        .put("previousPauseTracking", state.previousPauseTracking)
+        .put("babyName", state.babyName)
+        .put("autoAdvancePhase", state.autoAdvancePhase)
+        .put("manualPhaseIndex", state.manualPhaseIndex)
+        .put("phaseEndWeeks", JSONArray(state.phaseEndWeeks))
+        .toString()
+
+    fun decodePregnancyState(raw: String?): PregnancyState {
+        if (raw.isNullOrBlank()) return PregnancyState()
         return try {
             val json = JSONObject(raw)
             PregnancyState(
@@ -383,24 +397,28 @@ class SettingsStore(context: Context) {
         }
     }
 
+    fun loadPregnancyState(): PregnancyState =
+        decodePregnancyState(preferences.getString(KEY_PREGNANCY_STATE, null))
+
     fun savePregnancyState(state: PregnancyState) {
-        val json = JSONObject()
-            .put("active", state.active)
-            .put("dueDate", state.dueDate?.toString() ?: JSONObject.NULL)
-            .put("startDate", state.startDate?.toString() ?: JSONObject.NULL)
-            .put("termWeeks", state.termWeeks)
-            .put("startedOn", state.startedOn?.toString() ?: JSONObject.NULL)
-            .put("endedOn", state.endedOn?.toString() ?: JSONObject.NULL)
-            .put("previousPauseTracking", state.previousPauseTracking)
-            .put("babyName", state.babyName)
-            .put("autoAdvancePhase", state.autoAdvancePhase)
-            .put("manualPhaseIndex", state.manualPhaseIndex)
-            .put("phaseEndWeeks", JSONArray(state.phaseEndWeeks))
-        preferences.edit().putString(KEY_PREGNANCY_STATE, json.toString()).commit()
+        preferences.edit().putString(KEY_PREGNANCY_STATE, encodePregnancyState(state)).commit()
     }
 
-    fun loadPregnancyLogs(): List<PregnancyLogEntry> {
-        val raw = preferences.getString(KEY_PREGNANCY_LOGS, null) ?: return emptyList()
+    fun encodePregnancyLogs(logs: List<PregnancyLogEntry>): String {
+        val array = JSONArray()
+        logs.forEach { entry ->
+            val json = JSONObject()
+                .put("date", entry.date.toString())
+                .put("symptoms", entry.symptoms)
+                .put("weightKg", entry.weightKg?.toDouble() ?: JSONObject.NULL)
+                .put("note", entry.note)
+            array.put(json)
+        }
+        return array.toString()
+    }
+
+    fun decodePregnancyLogs(raw: String?): List<PregnancyLogEntry> {
+        if (raw.isNullOrBlank()) return emptyList()
         return try {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
@@ -424,21 +442,29 @@ class SettingsStore(context: Context) {
         }
     }
 
+    fun loadPregnancyLogs(): List<PregnancyLogEntry> =
+        decodePregnancyLogs(preferences.getString(KEY_PREGNANCY_LOGS, null))
+
     fun savePregnancyLogs(logs: List<PregnancyLogEntry>) {
-        val array = JSONArray()
-        logs.forEach { entry ->
-            val json = JSONObject()
-                .put("date", entry.date.toString())
-                .put("symptoms", entry.symptoms)
-                .put("weightKg", entry.weightKg?.toDouble() ?: JSONObject.NULL)
-                .put("note", entry.note)
-            array.put(json)
-        }
-        preferences.edit().putString(KEY_PREGNANCY_LOGS, array.toString()).apply()
+        preferences.edit().putString(KEY_PREGNANCY_LOGS, encodePregnancyLogs(logs)).apply()
     }
 
-    fun loadPregnancyAppointments(): List<PregnancyAppointment> {
-        val raw = preferences.getString(KEY_PREGNANCY_APPOINTMENTS, null) ?: return emptyList()
+    fun encodePregnancyAppointments(appointments: List<PregnancyAppointment>): String {
+        val array = JSONArray()
+        appointments.forEach { appointment ->
+            val json = JSONObject()
+                .put("id", appointment.id)
+                .put("title", appointment.title)
+                .put("date", appointment.date.toString())
+                .put("time", appointment.time.toString())
+                .put("reminder", appointment.reminder)
+            array.put(json)
+        }
+        return array.toString()
+    }
+
+    fun decodePregnancyAppointments(raw: String?): List<PregnancyAppointment> {
+        if (raw.isNullOrBlank()) return emptyList()
         return try {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
@@ -461,18 +487,13 @@ class SettingsStore(context: Context) {
         }
     }
 
+    fun loadPregnancyAppointments(): List<PregnancyAppointment> =
+        decodePregnancyAppointments(preferences.getString(KEY_PREGNANCY_APPOINTMENTS, null))
+
     fun savePregnancyAppointments(appointments: List<PregnancyAppointment>) {
-        val array = JSONArray()
-        appointments.forEach { appointment ->
-            val json = JSONObject()
-                .put("id", appointment.id)
-                .put("title", appointment.title)
-                .put("date", appointment.date.toString())
-                .put("time", appointment.time.toString())
-                .put("reminder", appointment.reminder)
-            array.put(json)
-        }
-        preferences.edit().putString(KEY_PREGNANCY_APPOINTMENTS, array.toString()).apply()
+        preferences.edit()
+            .putString(KEY_PREGNANCY_APPOINTMENTS, encodePregnancyAppointments(appointments))
+            .apply()
     }
 
     fun allocatePregnancyAppointmentId(): Long {

@@ -38,6 +38,7 @@ data class PartnerShareSymptoms(
     val date: LocalDate,
     val labels: Set<LogLabel> = emptySet(),
     val customLabels: Set<String> = emptySet(),
+    val isPregnancyDay: Boolean = false,
 )
 
 data class PartnerShareNote(
@@ -88,7 +89,8 @@ fun encodePartnerShare(payload: PartnerSharePayload): String {
         payload.symptoms.forEach { day ->
             lines += "symptom=${day.date}|" +
                 day.labels.joinToString(",") { it.key } + "|" +
-                day.customLabels.joinToString(",") { encodeText(it) }
+                day.customLabels.joinToString(",") { encodeText(it) } +
+                if (day.isPregnancyDay) "|p" else ""
         }
     }
     if (PartnerShareCategory.PREGNANCY_STATUS in payload.categories) {
@@ -174,7 +176,7 @@ fun decodePartnerShare(text: String): PartnerSharePayload? {
     val symptoms = if (PartnerShareCategory.SYMPTOMS in categories) {
         fields["symptom"].orEmpty().take(360).mapNotNull { line ->
             val parts = line.split('|')
-            if (parts.size != 3) return@mapNotNull null
+            if (parts.size != 3 && parts.size != 4) return@mapNotNull null
             val date = parseDate(parts[0]) ?: return@mapNotNull null
             val labels = parts[1].split(',')
                 .mapNotNull(LogLabel::fromKey)
@@ -186,7 +188,7 @@ fun decodePartnerShare(text: String): PartnerSharePayload? {
                 .map { it.take(60) }
                 .take(40)
                 .toSet()
-            PartnerShareSymptoms(date, labels, customLabels)
+            PartnerShareSymptoms(date, labels, customLabels, parts.getOrNull(3) == "p")
         }.sortedBy { it.date }
     } else {
         emptyList()

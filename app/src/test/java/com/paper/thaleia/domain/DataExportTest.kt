@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalTime
 
 class DataExportTest {
 
@@ -315,7 +316,9 @@ class DataExportTest {
 
         val csv = encodeDataCsv(export)
 
-        assertTrue(csv.startsWith("date,isPeriodDay,isPregnancyDay,flow,labels,customLabels,note,weightKg"))
+        val lines = csv.lines()
+        assertTrue(lines[0].startsWith("#thaleia-csv,1,"))
+        assertTrue(lines[1].startsWith("date,isPeriodDay,isPregnancyDay,flow,labels,customLabels,note,weightKg"))
         val result = decodeImportedData(csv) as ExportDecodeResult.Success
         assertEquals(export.dayEntries, result.export.dayEntries)
     }
@@ -387,6 +390,164 @@ class DataExportTest {
             decodeImportedData("date,isPeriodDay\n2025-01-02,true\n2025-01-02,false\n"),
         )
         assertEquals(ExportDecodeResult.InvalidFile, decodeImportedData("foo,bar\n1,2\n"))
+    }
+
+    @Test
+    fun `pregnancy mode state logs and appointments round trip in json`() {
+        val export = ThaleiaExport(
+            exportDate = "2025-03-15T10:30:00Z",
+            dayEntries = listOf(
+                DayEntry(date = date(1, 1), isPregnancyDay = true),
+            ),
+            pregnancyState = PregnancyState(
+                active = true,
+                dueDate = LocalDate.of(2025, 9, 1),
+                startDate = LocalDate.of(2024, 11, 25),
+                termWeeks = 41,
+                startedOn = LocalDate.of(2024, 12, 1),
+                previousPauseTracking = true,
+                babyName = "Sam",
+                autoAdvancePhase = false,
+                manualPhaseIndex = 2,
+                phaseEndWeeks = listOf(9, 13, 20, 26, 31, 35, 40),
+            ),
+            pregnancyLogs = listOf(
+                PregnancyLogEntry(
+                    date = date(1, 2),
+                    symptoms = "tired",
+                    weightKg = 61.5f,
+                    note = "note with \"quotes\"",
+                ),
+                PregnancyLogEntry(date = date(1, 3), note = "no weight"),
+            ),
+            pregnancyAppointments = listOf(
+                PregnancyAppointment(
+                    id = 0L,
+                    title = "Echo",
+                    date = date(1, 10),
+                    time = LocalTime.of(14, 30),
+                    reminder = false,
+                ),
+                PregnancyAppointment(
+                    id = 0L,
+                    title = "Blood test",
+                    date = date(1, 12),
+                ),
+            ),
+        )
+
+        val encoded = encodeDataExport(export)
+        val decoded = decodeDataExport(encoded)
+
+        assertTrue(encoded.contains("\"pregnancyState\""))
+        assertTrue(encoded.contains("\"pregnancyLogs\""))
+        assertTrue(encoded.contains("\"pregnancyAppointments\""))
+        assertEquals(ExportDecodeResult.Success(export), decoded)
+    }
+
+    @Test
+    fun `version seven json without pregnancy mode still decodes`() {
+        val json = """
+            {
+              "formatVersion": 7,
+              "exportDate": "2025-03-15T10:30:00Z",
+              "dayEntries": [
+                {"date": "2025-01-01", "isPeriodDay": false, "isPregnancyDay": true,
+                 "flow": null, "labels": [], "customLabels": [], "note": null, "weightKg": null}
+              ],
+              "pauseTracking": false,
+              "reproductiveEvents": []
+            }
+        """.trimIndent()
+
+        val result = decodeDataExport(json) as ExportDecodeResult.Success
+
+        assertTrue(result.export.dayEntries.single().isPregnancyDay)
+        assertEquals(PregnancyState(), result.export.pregnancyState)
+        assertTrue(result.export.pregnancyLogs.isEmpty())
+        assertTrue(result.export.pregnancyAppointments.isEmpty())
+    }
+
+    @Test
+    fun `settings and custom labels round trip in json and csv`() {
+        val catalog = CustomLogCatalog(
+            categories = listOf(CustomCategory("cc_energy", "Energy")),
+            labels = listOf(
+                CustomLabel("cl_sleep", "Deep sleep", LogCategory.SLEEP.key),
+                CustomLabel("cl_walk", "Long walk", "cc_energy"),
+            ),
+            hiddenBuiltInLabels = setOf(LogLabel.ACNE),
+            hiddenCategoryIds = setOf("cc_energy"),
+            labelOrder = mapOf(LogCategory.SLEEP.key to listOf("cl_sleep")),
+            categoryOrder = listOf(LogCategory.MOOD.key, "cc_energy"),
+        )
+        val settings = BackupSettings(
+            categoryOrder = normalizeCategoryOrder(listOf(LogCategory.MOOD, LogCategory.FLOW)),
+            hiddenCategories = setOf(LogCategory.LIBIDO),
+            customLogCatalog = catalog,
+            cycleDurationSettings = CycleDurationSettings(
+                cycleLengthDays = 30,
+                periodDurationDays = 5,
+                follicularPhaseDays = 10,
+                ovulatoryPhaseDays = 3,
+                lutealPhaseDays = 12,
+            ),
+            showCycleDayNumbers = true,
+            showFertileWindow = false,
+            showPredictions = false,
+            manualCyclePhase = CyclePhase.OVULATORY,
+        )
+        val export = ThaleiaExport(
+            exportDate = "2025-03-15T10:30:00Z",
+            dayEntries = listOf(
+                DayEntry(
+                    date = date(1, 1),
+                    isPeriodDay = true,
+                    isPregnancyDay = false,
+                    flowLevel = FlowLevel.MEDIUM,
+                    labels = setOf(LogLabel.CRAMPS),
+                    customLabels = setOf("cl_sleep", "cl_walk"),
+                    note = "note",
+                ),
+            ),
+            pauseTracking = true,
+            reproductiveEvents = listOf(
+                ReproductiveEvent(
+                    id = 0L,
+                    type = ReproductiveEventType.PERIMENOPAUSE,
+                    startDate = date(2, 1),
+                ),
+            ),
+            pregnancyState = PregnancyState(
+                active = true,
+                startDate = date(1, 1),
+                dueDate = LocalDate.of(2025, 10, 8),
+                babyName = "Sam",
+            ),
+            pregnancyLogs = listOf(PregnancyLogEntry(date = date(1, 2), note = "log")),
+            pregnancyAppointments = listOf(
+                PregnancyAppointment(
+                    id = 0L,
+                    title = "Echo",
+                    date = date(1, 10),
+                    time = LocalTime.of(14, 30),
+                ),
+            ),
+            backupSettings = settings,
+        )
+
+        val json = decodeImportedData(encodeDataExport(export)) as ExportDecodeResult.Success
+        val csv = decodeImportedData(encodeDataCsv(export)) as ExportDecodeResult.Success
+
+        for (decoded in listOf(json.export, csv.export)) {
+            assertEquals(export.backupSettings, decoded.backupSettings)
+            assertEquals(export.pregnancyState, decoded.pregnancyState)
+            assertEquals(export.pregnancyLogs, decoded.pregnancyLogs)
+            assertEquals(export.pregnancyAppointments, decoded.pregnancyAppointments)
+            assertEquals(export.dayEntries, decoded.dayEntries)
+            assertEquals(export.reproductiveEvents, decoded.reproductiveEvents)
+            assertTrue(decoded.pauseTracking)
+        }
     }
 
     @Test
