@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
@@ -32,6 +33,7 @@
         android:textSize="13sp" />
 
     <TextView
+        android:id="@+id/widget_flow_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
@@ -46,6 +48,7 @@
         android:orientation="horizontal">
 
         <LinearLayout
+            android:id="@+id/widget_flow_light_chip"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginEnd="3dp"
@@ -76,6 +79,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/widget_flow_medium_chip"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginEnd="3dp"
@@ -106,6 +110,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/widget_flow_heavy_chip"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

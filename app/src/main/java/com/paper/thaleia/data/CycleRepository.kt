@@ -131,6 +131,7 @@ class CycleRepository(
         isPeriodDay: Boolean,
         flow: FlowLevel? = null,
         labels: Set<LogLabel> = emptySet(),
+        customLabels: Set<String> = emptySet(),
         note: String? = null,
         weightKg: Float? = null,
     ): DayEntry? {
@@ -142,6 +143,7 @@ class CycleRepository(
                     isPeriodDay = isPeriodDay,
                     flow = flow,
                     labels = labels,
+                    customLabels = customLabels,
                     note = note,
                     weightKg = weightKg,
                 ).toEntity(),
@@ -250,6 +252,7 @@ class CycleRepository(
         isPeriodDay = isPeriodDay,
         flowLevel = flowLevel,
         labels = labels,
+        customLabels = customLabels,
         note = note,
         weightKg = weightKg,
     )
@@ -259,6 +262,7 @@ class CycleRepository(
         isPeriodDay = isPeriodDay,
         flowLevel = flowLevel,
         labels = labels,
+        customLabels = customLabels,
         note = note,
         weightKg = weightKg,
     )

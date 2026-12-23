@@ -28,6 +28,7 @@ import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
 import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinCycleProgression
 import com.paper.thaleia.ui.core.SkinCycleRing
@@ -50,6 +51,7 @@ fun BotanicalHomeScreen(
 ) {
     SkinPageScaffold(
         title = stringResource(R.string.app_name),
+        titleBadge = { DebugBadge() },
         kicker = stringResource(R.string.appearance_preview_today),
         subtitle = stringResource(R.string.skin_botanical_tagline),
         actions = {

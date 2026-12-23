@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +39,8 @@ import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
 import com.paper.thaleia.ui.DayLogLabelEditor
 import com.paper.thaleia.ui.LocalCategoryOrder
+import com.paper.thaleia.ui.LocalCustomLogCatalog
+import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.formatWeightKgInput
 import com.paper.thaleia.ui.home.HomeUiState
@@ -54,11 +57,21 @@ fun SkinTodaySummary(
     val skin = LocalAppSkin.current
     val locale = LocalConfiguration.current.locales[0]
     val visibleCategories = LocalCategoryOrder.current
+    val catalog = LocalCustomLogCatalog.current
     val labels = uiState.todayLabels
-        .filter { it.category in visibleCategories }
+        .filter { it.category in visibleCategories && it !in catalog.hiddenBuiltInLabels }
         .sortedBy { it.ordinal }
+    val customLabels = uiState.todayCustomLabels.mapNotNull { catalog.label(it) }.filter { custom ->
+        val builtIn = LogCategory.fromKey(custom.categoryKey)
+        if (builtIn != null) {
+            builtIn in visibleCategories
+        } else {
+            catalog.category(custom.categoryKey) != null &&
+                !catalog.isCategoryHidden(custom.categoryKey)
+        }
+    }
     val showWeight = uiState.todayWeightKg != null && LogCategory.WEIGHT in visibleCategories
-    val hasAnything = uiState.todayIsPeriodDay || labels.isNotEmpty() ||
+    val hasAnything = uiState.todayIsPeriodDay || labels.isNotEmpty() || customLabels.isNotEmpty() ||
         showWeight || uiState.todayNote.isNotBlank()
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -175,6 +188,27 @@ fun SkinTodaySummary(
                     }
                 }
             }
+            if (customLabels.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    customLabels.forEach { customLabel ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
+                            Text(
+                                text = customLabel.name,
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+                }
+            }
             if (showWeight) {
                 uiState.todayWeightKg?.let { weight ->
                     Text(
@@ -206,6 +240,7 @@ fun SkinTodayEditor(
 ) {
     val periodDayLabel = stringResource(R.string.day_edit_period_day)
     val visibleCategories = LocalCategoryOrder.current
+    val catalog = LocalCustomLogCatalog.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -225,10 +260,7 @@ fun SkinTodayEditor(
             )
         }
         if (LogCategory.FLOW in visibleCategories) {
-            Text(
-                text = stringResource(R.string.day_log_flow_label),
-                style = MaterialTheme.typography.titleSmall,
-            )
+            SectionHeader(title = stringResource(R.string.day_log_flow_label))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -249,24 +281,28 @@ fun SkinTodayEditor(
                         },
                     )
                 }
-                SkinChip(
-                    label = stringResource(LogLabel.BLOOD_CLOTS.labelRes()),
-                    selected = LogLabel.BLOOD_CLOTS in uiState.todayDraftLabels,
-                    onClick = { actions.onTodayLabelToggled(LogLabel.BLOOD_CLOTS) },
-                    enabled = uiState.todayDraftIsPeriodDay && !uiState.todaySaving,
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(LogLabel.BLOOD_CLOTS.iconRes()),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                )
+                if (LogLabel.BLOOD_CLOTS !in catalog.hiddenBuiltInLabels) {
+                    SkinChip(
+                        label = stringResource(LogLabel.BLOOD_CLOTS.labelRes()),
+                        selected = LogLabel.BLOOD_CLOTS in uiState.todayDraftLabels,
+                        onClick = { actions.onTodayLabelToggled(LogLabel.BLOOD_CLOTS) },
+                        enabled = uiState.todayDraftIsPeriodDay && !uiState.todaySaving,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(LogLabel.BLOOD_CLOTS.iconRes()),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    )
+                }
             }
         }
         DayLogLabelEditor(
             selectedLabels = uiState.todayDraftLabels,
             onLabelToggled = actions.onTodayLabelToggled,
+            selectedCustomLabels = uiState.todayDraftCustomLabels,
+            onCustomLabelToggled = actions.onTodayCustomLabelToggled,
             weightText = uiState.todayDraftWeightText,
             onWeightChanged = actions.onTodayWeightChanged,
             enabled = !uiState.todaySaving,

@@ -23,10 +23,12 @@ import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.UpdateChecker
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.DayEntry
+import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.DEFAULT_LOG_CATEGORY_ORDER
 import com.paper.thaleia.domain.ExportDecodeResult
 import com.paper.thaleia.domain.LogCategory
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.ReleaseInfo
 import com.paper.thaleia.domain.ThaleiaExport
@@ -78,6 +80,7 @@ data class SettingsUiState(
     val skin: AppSkin = AppSkin.DEFAULT,
     val categoryOrder: List<LogCategory> = DEFAULT_LOG_CATEGORY_ORDER,
     val hiddenCategories: Set<LogCategory> = emptySet(),
+    val customCatalog: CustomLogCatalog = CustomLogCatalog(),
     val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
     val showCycleDayNumbers: Boolean = false,
     val updateChecksEnabled: Boolean = false,
@@ -114,6 +117,7 @@ class SettingsViewModel(
             skin = settingsStore.loadSkin(),
             categoryOrder = settingsStore.loadCategoryOrder(),
             hiddenCategories = settingsStore.loadHiddenCategories(),
+            customCatalog = settingsStore.loadCustomLogCatalog(),
             cycleDurationSettings = settingsStore.loadCycleDurationSettings(),
             showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
             updateChecksEnabled = settingsStore.loadUpdateChecksEnabled(),
@@ -131,6 +135,7 @@ class SettingsViewModel(
         val skin = settingsStore.loadSkin()
         val categoryOrder = settingsStore.loadCategoryOrder()
         val hiddenCategories = settingsStore.loadHiddenCategories()
+        val customCatalog = settingsStore.loadCustomLogCatalog()
         val cycleDurationSettings = settingsStore.loadCycleDurationSettings()
         val showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers()
         val updateChecksEnabled = settingsStore.loadUpdateChecksEnabled()
@@ -141,6 +146,7 @@ class SettingsViewModel(
                 state.skin == skin &&
                 state.categoryOrder == categoryOrder &&
                 state.hiddenCategories == hiddenCategories &&
+                state.customCatalog == customCatalog &&
                 state.cycleDurationSettings == cycleDurationSettings &&
                 state.showCycleDayNumbers == showCycleDayNumbers &&
                 state.updateChecksEnabled == updateChecksEnabled &&
@@ -153,6 +159,7 @@ class SettingsViewModel(
                     skin = skin,
                     categoryOrder = categoryOrder,
                     hiddenCategories = hiddenCategories,
+                    customCatalog = customCatalog,
                     cycleDurationSettings = cycleDurationSettings,
                     showCycleDayNumbers = showCycleDayNumbers,
                     updateChecksEnabled = updateChecksEnabled,
@@ -189,12 +196,55 @@ class SettingsViewModel(
         _uiState.update { it.copy(categoryOrder = normalized) }
     }
 
+    /** Saves the shared order of built-in categories and custom categories. */
+    fun setCategoryKeyOrder(keys: List<String>) {
+        val current = _uiState.value
+        val builtIn = normalizeCategoryOrder(keys.mapNotNull(LogCategory::fromKey))
+        val updatedCatalog = current.customCatalog.withCategoryOrder(keys)
+        if (builtIn != current.categoryOrder) {
+            settingsStore.saveCategoryOrder(builtIn)
+        }
+        if (updatedCatalog != current.customCatalog) {
+            settingsStore.saveCustomLogCatalog(updatedCatalog)
+        }
+        _uiState.update {
+            it.copy(categoryOrder = builtIn, customCatalog = updatedCatalog)
+        }
+    }
+
     fun setCategoryEnabled(category: LogCategory, enabled: Boolean) {
         val hidden = _uiState.value.hiddenCategories
         val updated = if (enabled) hidden - category else hidden + category
         if (updated == hidden) return
         settingsStore.saveHiddenCategories(updated)
         _uiState.update { it.copy(hiddenCategories = updated) }
+    }
+
+    fun addCustomCategory(name: String) = updateCustomCatalog { it.withCategoryAdded(name) }
+
+    fun removeCustomCategory(id: String) = updateCustomCatalog { it.withCategoryRemoved(id) }
+
+    fun addCustomLabel(categoryKey: String, name: String) =
+        updateCustomCatalog { it.withLabelAdded(categoryKey, name) }
+
+    fun removeCustomLabel(id: String) = updateCustomCatalog { it.withLabelRemoved(id) }
+
+    fun setCustomCategoryEnabled(id: String, enabled: Boolean) =
+        updateCustomCatalog { it.withCategoryHidden(id, !enabled) }
+
+
+    fun setLabelOrder(categoryKey: String, orderedIds: List<String>) =
+        updateCustomCatalog { it.withLabelOrder(categoryKey, orderedIds) }
+
+    fun setBuiltInLabelEnabled(label: LogLabel, enabled: Boolean) =
+        updateCustomCatalog { it.withBuiltInLabelHidden(label, !enabled) }
+
+    private fun updateCustomCatalog(transform: (CustomLogCatalog) -> CustomLogCatalog) {
+        val current = _uiState.value.customCatalog
+        val updated = transform(current)
+        if (updated == current) return
+        settingsStore.saveCustomLogCatalog(updated)
+        _uiState.update { it.copy(customCatalog = updated) }
     }
 
     fun setCycleLengthDays(days: Int?) =
@@ -480,6 +530,7 @@ class SettingsViewModel(
                         skin = AppSkin.DEFAULT,
                         categoryOrder = DEFAULT_LOG_CATEGORY_ORDER,
                         hiddenCategories = emptySet(),
+                        customCatalog = CustomLogCatalog(),
                         cycleDurationSettings = CycleDurationSettings(),
                         showCycleDayNumbers = false,
                         updateChecksEnabled = false,

@@ -45,6 +45,7 @@ import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
 import com.paper.thaleia.ui.DayLogLabelEditor
 import com.paper.thaleia.ui.LocalCategoryOrder
+import com.paper.thaleia.ui.LocalCustomLogCatalog
 import com.paper.thaleia.ui.LogLabelChip
 import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.core.SkinChip
@@ -74,6 +75,7 @@ fun DayEditRoute(
         onPeriodDayToggled = viewModel::onPeriodDayToggled,
         onFlowSelected = viewModel::onFlowSelected,
         onLabelToggled = viewModel::onLabelToggled,
+        onCustomLabelToggled = viewModel::onCustomLabelToggled,
         onWeightChanged = viewModel::onWeightChanged,
         onNoteChanged = viewModel::onNoteChanged,
         onSave = viewModel::save,
@@ -95,6 +97,7 @@ fun DayEditScreen(
     onPeriodDayToggled: (Boolean) -> Unit,
     onFlowSelected: (FlowLevel) -> Unit,
     onLabelToggled: (LogLabel) -> Unit,
+    onCustomLabelToggled: (String) -> Unit,
     onWeightChanged: (String) -> Unit,
     onNoteChanged: (String) -> Unit,
     onSave: () -> Unit,
@@ -113,6 +116,7 @@ fun DayEditScreen(
     }
     val periodDayLabel = stringResource(R.string.day_edit_period_day)
     val visibleCategories = LocalCategoryOrder.current
+    val customCatalog = LocalCustomLogCatalog.current
 
     SkinPageScaffold(
         title = stringResource(R.string.day_edit_title),
@@ -205,18 +209,22 @@ fun DayEditScreen(
                                     },
                                 )
                             }
-                            LogLabelChip(
-                                label = LogLabel.BLOOD_CLOTS,
-                                selected = LogLabel.BLOOD_CLOTS in uiState.labels,
-                                enabled = uiState.isPeriodDay,
-                                onToggle = { onLabelToggled(LogLabel.BLOOD_CLOTS) },
-                            )
+                            if (LogLabel.BLOOD_CLOTS !in customCatalog.hiddenBuiltInLabels) {
+                                LogLabelChip(
+                                    label = LogLabel.BLOOD_CLOTS,
+                                    selected = LogLabel.BLOOD_CLOTS in uiState.labels,
+                                    enabled = uiState.isPeriodDay,
+                                    onToggle = { onLabelToggled(LogLabel.BLOOD_CLOTS) },
+                                )
+                            }
                         }
                     }
 
                     DayLogLabelEditor(
                         selectedLabels = uiState.labels,
                         onLabelToggled = onLabelToggled,
+                        selectedCustomLabels = uiState.customLabels,
+                        onCustomLabelToggled = onCustomLabelToggled,
                         weightText = uiState.weightText,
                         onWeightChanged = onWeightChanged,
                         enabled = true,

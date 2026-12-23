@@ -49,6 +49,7 @@ import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.PhaseWarmMessage
 import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinCycleProgression
 import com.paper.thaleia.ui.core.SkinOutlinedButton
@@ -74,6 +75,7 @@ fun AetherHomeScreen(
     val locale = LocalConfiguration.current.locales[0]
     SkinPageScaffold(
         title = stringResource(R.string.app_name),
+        titleBadge = { DebugBadge() },
         kicker = rememberHomeGreeting().uppercase(),
         subtitle = uiState.todayDate?.formatForDisplay(locale),
         actions = {

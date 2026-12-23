@@ -17,4 +17,5 @@ data class DayEntry(
     val labels: Set<LogLabel> = emptySet(),
     val note: String? = null,
     val weightKg: Float? = null,
+    val customLabels: Set<String> = emptySet(),
 ) : java.io.Serializable

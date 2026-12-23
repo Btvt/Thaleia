@@ -88,14 +88,18 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.DailyStatistics
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
+import com.paper.thaleia.domain.LogLabelItem
 import com.paper.thaleia.domain.StatisticsFilter
 import com.paper.thaleia.domain.StatisticsRange
 import com.paper.thaleia.ui.LocalCategoryOrder
+import com.paper.thaleia.ui.LocalCustomLogCatalog
 import com.paper.thaleia.ui.LogLabelChip
+import com.paper.thaleia.ui.combinedCategoryOrderKeys
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinChip
@@ -148,9 +152,56 @@ private val labelColorsDark = listOf(
     Color(0xFF80CBC4),
 )
 
-private fun labelColor(label: LogLabel, darkTheme: Boolean): Color {
+private fun labelColor(label: LogLabel, darkTheme: Boolean): Color =
+    labelColor(label.ordinal, darkTheme)
+
+private fun labelColor(label: LogLabelItem, darkTheme: Boolean): Color = when (label) {
+    is LogLabelItem.BuiltIn -> labelColor(label.label, darkTheme)
+    is LogLabelItem.Custom -> labelColor(kotlin.math.abs(label.id.hashCode()), darkTheme)
+}
+
+private fun labelColor(index: Int, darkTheme: Boolean): Color {
     val colors = if (darkTheme) labelColorsDark else labelColorsLight
-    return colors[label.ordinal % colors.size]
+    return colors[index % colors.size]
+}
+
+private fun visibleLabelItems(catalog: CustomLogCatalog, categoryKey: String): List<LogLabelItem> =
+    catalog.orderedLabelItems(categoryKey).filterNot { item ->
+        item is LogLabelItem.BuiltIn && item.label in catalog.hiddenBuiltInLabels
+    }
+
+@Composable
+private fun labelItemName(item: LogLabelItem): String = when (item) {
+    is LogLabelItem.BuiltIn -> stringResource(item.label.labelRes())
+    is LogLabelItem.Custom -> item.label.name
+}
+
+@Composable
+private fun StatsLabelChip(
+    item: LogLabelItem,
+    selected: Boolean,
+    onToggle: (LogLabelItem) -> Unit,
+) {
+    when (item) {
+        is LogLabelItem.BuiltIn -> LogLabelChip(
+            label = item.label,
+            selected = selected,
+            enabled = true,
+            onToggle = { onToggle(item) },
+        )
+        is LogLabelItem.Custom -> SkinChip(
+            label = item.label.name,
+            selected = selected,
+            onClick = { onToggle(item) },
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_graph),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            },
+        )
+    }
 }
 
 private data class ChartSeries(
@@ -204,14 +255,15 @@ fun StatisticsScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val categoryOrder = LocalCategoryOrder.current
-    val filterGroups = remember(categoryOrder) { calendarFilterGroups(categoryOrder) }
+    val catalog = LocalCustomLogCatalog.current
+    val filterGroups = calendarFilterGroups(categoryOrder, catalog)
     var exporting by remember { mutableStateOf(false) }
     var selectedKeys by rememberSaveable { mutableStateOf("") }
     var viewName by rememberSaveable { mutableStateOf(StatisticsView.GRAPHS.name) }
     var calendarFilterKey by rememberSaveable { mutableStateOf("") }
-    val selectedLabels = selectedKeys
+    val selectedIds = selectedKeys
         .split(',')
-        .mapNotNull(LogLabel::fromKey)
+        .filter { it.isNotBlank() }
         .toSet()
     val view = StatisticsView.entries.firstOrNull { it.name == viewName } ?: StatisticsView.GRAPHS
     val exportErrorMessage = stringResource(R.string.statistics_export_failed)
@@ -251,9 +303,10 @@ fun StatisticsScreen(
                         statistics = statistics,
                         range = uiState.range,
                         view = view,
-                        selectedLabels = selectedLabels,
+                        selectedLabels = selectedIds,
                         selectedFilter = filter,
                         categoryOrder = categoryOrder,
+                        catalog = catalog,
                     )
                 }.getOrNull()
             }
@@ -269,14 +322,14 @@ fun StatisticsScreen(
         }
     }
 
-    fun toggleLabel(label: LogLabel) {
+    fun toggleLabel(item: LogLabelItem) {
         // Read the latest selection from the state so an older callback never uses a stale set.
         val current = selectedKeys
             .split(',')
-            .mapNotNull(LogLabel::fromKey)
+            .filter { it.isNotBlank() }
             .toSet()
-        val next = if (label in current) current - label else current + label
-        selectedKeys = next.sortedBy { it.ordinal }.joinToString(",") { it.key }
+        val next = if (item.id in current) current - item.id else current + item.id
+        selectedKeys = next.sorted().joinToString(",")
     }
 
     SkinPageScaffold(
@@ -398,7 +451,7 @@ fun StatisticsScreen(
                     } else if (view == StatisticsView.GRAPHS) {
                         GraphsView(
                             statistics = statistics,
-                            selectedLabels = selectedLabels,
+                            selectedIds = selectedIds,
                             darkTheme = darkTheme,
                             onToggleLabel = ::toggleLabel,
                             modifier = Modifier
@@ -460,32 +513,52 @@ private fun StatisticsSection(
 @Composable
 private fun GraphsView(
     statistics: DailyStatistics,
-    selectedLabels: Set<LogLabel>,
+    selectedIds: Set<String>,
     darkTheme: Boolean,
-    onToggleLabel: (LogLabel) -> Unit,
+    onToggleLabel: (LogLabelItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val categoryOrder = LocalCategoryOrder.current
+    val catalog = LocalCustomLogCatalog.current
+    val categoryKeys = combinedCategoryOrderKeys(categoryOrder, catalog)
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        categoryOrder.forEach { category ->
-            when (category) {
-                LogCategory.FLOW -> FlowCard(
+        categoryKeys.forEach { categoryKey ->
+            val category = LogCategory.fromKey(categoryKey)
+            when {
+                category == LogCategory.FLOW -> FlowCard(
                     statistics = statistics,
-                    selectedLabels = selectedLabels,
+                    selectedIds = selectedIds,
+                    darkTheme = darkTheme,
+                    onToggleLabel = onToggleLabel,
+                    items = visibleLabelItems(catalog, categoryKey),
+                )
+                category == LogCategory.WEIGHT -> WeightCard(statistics = statistics)
+                category != null -> LabelCategoryCard(
+                    title = stringResource(category.labelRes()),
+                    statistics = statistics,
+                    items = visibleLabelItems(catalog, categoryKey),
+                    selectedIds = selectedIds,
                     darkTheme = darkTheme,
                     onToggleLabel = onToggleLabel,
                 )
-                LogCategory.WEIGHT -> WeightCard(statistics = statistics)
-                else -> LabelCategoryCard(
-                    category = category,
-                    statistics = statistics,
-                    selectedLabels = selectedLabels,
-                    darkTheme = darkTheme,
-                    onToggleLabel = onToggleLabel,
-                )
+                else -> {
+                    val customCategory = catalog.category(categoryKey) ?: return@forEach
+                    if (catalog.isCategoryHidden(categoryKey)) return@forEach
+                    val items = visibleLabelItems(catalog, categoryKey)
+                    if (items.isNotEmpty()) {
+                        LabelCategoryCard(
+                            title = customCategory.name,
+                            statistics = statistics,
+                            items = items,
+                            selectedIds = selectedIds,
+                            darkTheme = darkTheme,
+                            onToggleLabel = onToggleLabel,
+                        )
+                    }
+                }
             }
         }
     }
@@ -497,22 +570,30 @@ private fun NumbersView(
     modifier: Modifier = Modifier,
 ) {
     val categoryOrder = LocalCategoryOrder.current
+    val catalog = LocalCustomLogCatalog.current
+    val categoryKeys = combinedCategoryOrderKeys(categoryOrder, catalog)
     val days = statistics.dates.size
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        categoryOrder.forEach { category ->
+        categoryKeys.forEach { categoryKey ->
+            val category = LogCategory.fromKey(categoryKey)
+            val customCategory = if (category == null) catalog.category(categoryKey) else null
+            if (customCategory != null && catalog.isCategoryHidden(categoryKey)) return@forEach
+            val items = if (category == null) visibleLabelItems(catalog, categoryKey) else emptyList()
+            if (customCategory != null && items.isEmpty()) return@forEach
+            val title = if (category != null) stringResource(category.labelRes()) else customCategory!!.name
             SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = stringResource(category.labelRes()),
+                        text = title,
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    val loggedDays = statistics.categoryLoggedDays(category)
+                    val loggedDays = statistics.categoryLoggedDays(categoryKey, catalog)
                     val notLoggedDays = (days - loggedDays).coerceAtLeast(0)
                     Text(
                         text = pluralStringResource(
@@ -531,11 +612,15 @@ private fun NumbersView(
                             days = days,
                         )
                     } else {
-                        LogLabel.inCategory(category).forEach { label ->
+                        val labelItems = if (category != null) visibleLabelItems(catalog, categoryKey) else items
+                        labelItems.forEach { item ->
                             NumberStatRow(
-                                iconRes = label.iconRes(),
-                                label = stringResource(label.labelRes()),
-                                count = statistics.labelDayCount(label),
+                                iconRes = when (item) {
+                                    is LogLabelItem.BuiltIn -> item.label.iconRes()
+                                    is LogLabelItem.Custom -> R.drawable.ic_graph
+                                },
+                                label = labelItemName(item),
+                                count = statistics.labelDayCount(item.id),
                                 days = days,
                             )
                         }
@@ -589,9 +674,10 @@ private fun NumberStatRow(
 @Composable
 private fun FlowCard(
     statistics: DailyStatistics,
-    selectedLabels: Set<LogLabel>,
+    selectedIds: Set<String>,
     darkTheme: Boolean,
-    onToggleLabel: (LogLabel) -> Unit,
+    onToggleLabel: (LogLabelItem) -> Unit,
+    items: List<LogLabelItem>,
 ) {
     val flowLabels = listOf(
         AxisLabel(0f, ""),
@@ -626,20 +712,19 @@ private fun FlowCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                LogLabel.inCategory(LogCategory.FLOW).forEach { label ->
-                    LogLabelChip(
-                        label = label,
-                        selected = label in selectedLabels,
-                        enabled = true,
-                        onToggle = { onToggleLabel(label) },
+                items.forEach { item ->
+                    StatsLabelChip(
+                        item = item,
+                        selected = item.id in selectedIds,
+                        onToggle = onToggleLabel,
                     )
                 }
             }
-            val flowSelected = LogLabel.inCategory(LogCategory.FLOW).filter { it in selectedLabels }
+            val flowSelected = items.filter { it.id in selectedIds }
             if (flowSelected.isNotEmpty()) {
                 LabelLineChart(
                     statistics = statistics,
-                    labels = flowSelected,
+                    items = flowSelected,
                     darkTheme = darkTheme,
                 )
             }
@@ -650,11 +735,12 @@ private fun FlowCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LabelCategoryCard(
-    category: LogCategory,
+    title: String,
     statistics: DailyStatistics,
-    selectedLabels: Set<LogLabel>,
+    items: List<LogLabelItem>,
+    selectedIds: Set<String>,
     darkTheme: Boolean,
-    onToggleLabel: (LogLabel) -> Unit,
+    onToggleLabel: (LogLabelItem) -> Unit,
 ) {
     SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
@@ -662,7 +748,7 @@ private fun LabelCategoryCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = stringResource(category.labelRes()),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
             )
             FlowRow(
@@ -670,16 +756,15 @@ private fun LabelCategoryCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                LogLabel.inCategory(category).forEach { label ->
-                    LogLabelChip(
-                        label = label,
-                        selected = label in selectedLabels,
-                        enabled = true,
-                        onToggle = { onToggleLabel(label) },
+                items.forEach { item ->
+                    StatsLabelChip(
+                        item = item,
+                        selected = item.id in selectedIds,
+                        onToggle = onToggleLabel,
                     )
                 }
             }
-            val categorySelected = LogLabel.inCategory(category).filter { it in selectedLabels }
+            val categorySelected = items.filter { it.id in selectedIds }
             if (categorySelected.isEmpty()) {
                 Text(
                     text = stringResource(R.string.statistics_select_labels),
@@ -689,7 +774,7 @@ private fun LabelCategoryCard(
             } else {
                 LabelLineChart(
                     statistics = statistics,
-                    labels = categorySelected,
+                    items = categorySelected,
                     darkTheme = darkTheme,
                 )
             }
@@ -700,13 +785,13 @@ private fun LabelCategoryCard(
 @Composable
 private fun LabelLineChart(
     statistics: DailyStatistics,
-    labels: List<LogLabel>,
+    items: List<LogLabelItem>,
     darkTheme: Boolean,
 ) {
-    val series = labels.map { label ->
+    val series = items.map { item ->
         ChartSeries(
-            values = statistics.labelValues(label).map { if (it > 0f) it else null },
-            color = labelColor(label, darkTheme),
+            values = statistics.labelValues(item.id).map { if (it > 0f) it else null },
+            color = labelColor(item, darkTheme),
         )
     }
     DailyLineChart(
@@ -719,31 +804,36 @@ private fun LabelLineChart(
         showLines = false,
         dotLanes = true,
     )
-    FlowRowLegend(labels = labels, darkTheme = darkTheme)
+    FlowRowLegend(items = items, darkTheme = darkTheme)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FlowRowLegend(labels: List<LogLabel>, darkTheme: Boolean) {
-    if (labels.isEmpty()) return
+private fun FlowRowLegend(items: List<LogLabelItem>, darkTheme: Boolean) {
+    if (items.isEmpty()) return
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        labels.forEach { label ->
+        items.forEach { item ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Icon(
-                    painter = painterResource(label.iconRes()),
+                    painter = painterResource(
+                        when (item) {
+                            is LogLabelItem.BuiltIn -> item.label.iconRes()
+                            is LogLabelItem.Custom -> R.drawable.ic_graph
+                        },
+                    ),
                     contentDescription = null,
-                    tint = labelColor(label, darkTheme),
+                    tint = labelColor(item, darkTheme),
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = stringResource(label.labelRes()),
+                    text = labelItemName(item),
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -1023,79 +1113,103 @@ private fun DailyLineChart(
 
 private data class CalendarFilterEntry(
     val key: String,
-    @StringRes val labelRes: Int,
+    val label: String,
     val filter: StatisticsFilter,
     val iconRes: Int? = null,
 )
 
 private data class CalendarFilterGroup(
-    @StringRes val titleRes: Int,
+    val title: String,
     val entries: List<CalendarFilterEntry>,
 )
 
-private fun calendarFilterGroups(categoryOrder: List<LogCategory>): List<CalendarFilterGroup> =
-    categoryOrder.mapNotNull { category ->
-        when (category) {
-            LogCategory.FLOW -> CalendarFilterGroup(
-                titleRes = R.string.log_category_flow,
+@Composable
+private fun calendarFilterGroups(
+    categoryOrder: List<LogCategory>,
+    catalog: CustomLogCatalog,
+): List<CalendarFilterGroup> {
+    val groups = mutableListOf<CalendarFilterGroup>()
+    combinedCategoryOrderKeys(categoryOrder, catalog).forEach { categoryKey ->
+        val category = LogCategory.fromKey(categoryKey)
+        when {
+            category == LogCategory.FLOW -> groups += CalendarFilterGroup(
+                title = stringResource(R.string.log_category_flow),
                 entries = listOf(
                     CalendarFilterEntry(
                         "period",
-                        R.string.statistics_filter_period,
+                        stringResource(R.string.statistics_filter_period),
                         StatisticsFilter.PERIOD_DAY,
                         R.drawable.ic_phase_menstrual,
                     ),
                     CalendarFilterEntry(
                         "flow_light",
-                        R.string.day_log_flow_light,
+                        stringResource(R.string.day_log_flow_light),
                         StatisticsFilter.FLOW_LEVEL(FlowLevel.LIGHT),
                         R.drawable.ic_flow_light,
                     ),
                     CalendarFilterEntry(
                         "flow_medium",
-                        R.string.day_log_flow_medium,
+                        stringResource(R.string.day_log_flow_medium),
                         StatisticsFilter.FLOW_LEVEL(FlowLevel.MEDIUM),
                         R.drawable.ic_flow_medium,
                     ),
                     CalendarFilterEntry(
                         "flow_heavy",
-                        R.string.day_log_flow_heavy,
+                        stringResource(R.string.day_log_flow_heavy),
                         StatisticsFilter.FLOW_LEVEL(FlowLevel.HEAVY),
                         R.drawable.ic_flow_heavy,
                     ),
                 ),
             )
-            LogCategory.WEIGHT -> CalendarFilterGroup(
-                titleRes = R.string.log_category_weight,
+            category == LogCategory.WEIGHT -> groups += CalendarFilterGroup(
+                title = stringResource(R.string.log_category_weight),
                 entries = listOf(
                     CalendarFilterEntry(
                         "weight",
-                        R.string.log_category_weight,
+                        stringResource(R.string.log_category_weight),
                         StatisticsFilter.WEIGHT_LOGGED,
                         R.drawable.ic_graph,
                     ),
                 ),
             )
             else -> {
-                val entries = LogLabel.inCategory(category).map { label ->
+                val customCategory = if (category == null) catalog.category(categoryKey) else null
+                if (category == null && (customCategory == null || catalog.isCategoryHidden(categoryKey))) {
+                    return@forEach
+                }
+                val entries = visibleLabelItems(catalog, categoryKey).map { item ->
+                    val label = when (item) {
+                        is LogLabelItem.BuiltIn -> stringResource(item.label.labelRes())
+                        is LogLabelItem.Custom -> item.label.name
+                    }
                     CalendarFilterEntry(
-                        "label_${label.key}",
-                        label.labelRes(),
-                        StatisticsFilter.LABEL(label),
-                        label.iconRes(),
+                        key = "label_${item.id}",
+                        label = label,
+                        filter = when (item) {
+                            is LogLabelItem.BuiltIn -> StatisticsFilter.LABEL(item.label)
+                            is LogLabelItem.Custom -> StatisticsFilter.CUSTOM_LABEL(item.label.id)
+                        },
+                        iconRes = when (item) {
+                            is LogLabelItem.BuiltIn -> item.label.iconRes()
+                            is LogLabelItem.Custom -> R.drawable.ic_graph
+                        },
                     )
                 }
-                if (entries.isEmpty()) {
-                    null
-                } else {
-                    CalendarFilterGroup(
-                        titleRes = category.labelRes(),
+                if (entries.isNotEmpty()) {
+                    groups += CalendarFilterGroup(
+                        title = if (category != null) {
+                            stringResource(category.labelRes())
+                        } else {
+                            customCategory!!.name
+                        },
                         entries = entries,
                     )
                 }
             }
         }
     }
+    return groups
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1152,7 +1266,7 @@ private fun CalendarBandView(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = stringResource(group.titleRes),
+                            text = group.title,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.sp,
                                 lineHeight = 12.sp,
@@ -1166,7 +1280,7 @@ private fun CalendarBandView(
                         ) {
                             items(group.entries, key = { it.key }) { entry ->
                                 CalendarFilterChip(
-                                    label = stringResource(entry.labelRes),
+                                    label = entry.label,
                                     iconRes = entry.iconRes,
                                     selected = entry.key == selectedKey,
                                     onClick = { onSelectKey(entry.key) },

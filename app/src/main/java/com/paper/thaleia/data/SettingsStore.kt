@@ -2,6 +2,7 @@ package com.paper.thaleia.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.DEFAULT_LOG_CATEGORY_ORDER
 import com.paper.thaleia.domain.DailyReminder
@@ -10,8 +11,10 @@ import com.paper.thaleia.domain.LEGACY_REMINDER_KEYS
 import com.paper.thaleia.domain.ReminderSettings
 import com.paper.thaleia.domain.UpcomingReminder
 import com.paper.thaleia.domain.encodeCategoryOrder
+import com.paper.thaleia.domain.encodeCustomLogCatalog
 import com.paper.thaleia.domain.encodeHiddenCategories
 import com.paper.thaleia.domain.migrateLegacyReminderSettings
+import com.paper.thaleia.domain.parseCustomLogCatalog
 import com.paper.thaleia.domain.normalizeCategoryOrder
 import com.paper.thaleia.domain.parseCategoryOrder
 import com.paper.thaleia.domain.parseHiddenCategories
@@ -37,6 +40,9 @@ class SettingsStore(context: Context) {
     private val _hiddenCategories = MutableStateFlow(readHiddenCategories())
     val hiddenCategories: StateFlow<Set<LogCategory>> = _hiddenCategories.asStateFlow()
 
+    private val _customLogCatalog = MutableStateFlow(readCustomLogCatalog())
+    val customLogCatalog: StateFlow<CustomLogCatalog> = _customLogCatalog.asStateFlow()
+
     private val preferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == KEY_SKIN) {
@@ -47,6 +53,9 @@ class SettingsStore(context: Context) {
             }
             if (key == null || key == KEY_HIDDEN_CATEGORIES) {
                 _hiddenCategories.value = readHiddenCategories()
+            }
+            if (key == null || key == KEY_CUSTOM_LOG_CATALOG) {
+                _customLogCatalog.value = readCustomLogCatalog()
             }
         }
 
@@ -90,6 +99,18 @@ class SettingsStore(context: Context) {
 
     private fun readHiddenCategories(): Set<LogCategory> =
         parseHiddenCategories(preferences.getString(KEY_HIDDEN_CATEGORIES, null))
+
+    fun loadCustomLogCatalog(): CustomLogCatalog = readCustomLogCatalog()
+
+    fun saveCustomLogCatalog(catalog: CustomLogCatalog) {
+        preferences.edit()
+            .putString(KEY_CUSTOM_LOG_CATALOG, encodeCustomLogCatalog(catalog))
+            .apply()
+        _customLogCatalog.value = catalog
+    }
+
+    private fun readCustomLogCatalog(): CustomLogCatalog =
+        parseCustomLogCatalog(preferences.getString(KEY_CUSTOM_LOG_CATALOG, null))
 
     fun hasUpdateCheckConsent(): Boolean = preferences.contains(KEY_UPDATE_CHECKS_ENABLED)
 
@@ -184,6 +205,7 @@ class SettingsStore(context: Context) {
         _skin.value = AppSkin.DEFAULT
         _categoryOrder.value = DEFAULT_LOG_CATEGORY_ORDER
         _hiddenCategories.value = emptySet()
+        _customLogCatalog.value = CustomLogCatalog()
     }
 
     private fun readReminderSettings(): ReminderSettings {
@@ -268,6 +290,7 @@ class SettingsStore(context: Context) {
         const val KEY_SKIN = "app_skin"
         const val KEY_CATEGORY_ORDER = "category_order"
         const val KEY_HIDDEN_CATEGORIES = "hidden_categories"
+        const val KEY_CUSTOM_LOG_CATALOG = "custom_log_catalog"
         const val KEY_UPDATE_CHECKS_ENABLED = "update_checks_enabled"
         const val KEY_LAST_UPDATE_CHECK_DAY = "last_update_check_day"
         const val NOT_CHECKED = -1L

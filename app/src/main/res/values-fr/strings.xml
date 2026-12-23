@@ -15,6 +15,7 @@
     <string name="home_open_statistics">Statistiques</string>
     <string name="home_log_period">Enregistrer une règle</string>
     <string name="home_today_title">Aujourd\'hui</string>
+    <string name="home_debug_badge">debug</string>
     <string name="home_today_tell_me">✨ Parlez-moi de votre journée ✨</string>
     <string name="home_today_nothing_logged">Rien n\'est encore enregistré.</string>
     <string name="home_today_not_period">Pas un jour de règle</string>
@@ -383,12 +384,26 @@
     <string name="skin_solstice_description">Terracotta, abricot et ambre, couchers de soleil, surfaces crème chaudes et tableau de bord invitant à l’heure dorée. Rayonnante et ancrée.</string>
     <string name="skin_solstice_navigation">Terrasse basse chaude aux coins hauts arrondis avec bouton soleil flottant de saisie rapide</string>
     <string name="settings_category_order_title">Ordre des catégories</string>
-    <string name="settings_category_order_help">Utilisez les flèches pour changer l\'ordre des catégories dans les détails du jour, les statistiques, le calendrier et le widget. Désactivez une catégorie pour la masquer dans ces écrans.</string>
+    <string name="settings_category_order_help">Utilisez les flèches pour changer l\'ordre des catégories dans les détails du jour, les statistiques, le calendrier et le widget. Désactivez une catégorie ou un libellé pour le masquer dans ces écrans. Ouvrez Libellés pour ajouter vos propres libellés. Dans Libellés, maintenez une pastille appuyée pour la déplacer.</string>
     <string name="settings_category_move_up">Monter</string>
     <string name="settings_category_move_down">Descendre</string>
     <string name="settings_category_shown">Affichée</string>
     <string name="settings_category_hidden">Masquée</string>
     <string name="settings_category_toggle">Afficher %1$s</string>
+    <string name="settings_tab_customisation">Personnalisation</string>
+    <string name="settings_tab_system">Système</string>
+    <string name="settings_category_labels_title">Libellés</string>
+    <string name="settings_category_add_label">Ajouter un libellé</string>
+    <string name="settings_category_add_label_title">Ajouter un libellé personnalisé</string>
+    <string name="settings_category_add_label_label">Nom du libellé</string>
+    <string name="settings_category_add_category">Ajouter une catégorie</string>
+    <string name="settings_category_add_category_title">Ajouter une catégorie personnalisée</string>
+    <string name="settings_category_add_category_label">Nom de la catégorie</string>
+    <string name="settings_category_remove">Retirer</string>
+    <string name="settings_category_remove_label">Retirer %1$s</string>
+    <string name="settings_category_remove_category">Retirer %1$s</string>
+    <string name="settings_category_remove_confirm_title">Retirer cette catégorie ?</string>
+    <string name="settings_category_remove_confirm_message">Cela retire la catégorie et ses libellés personnalisés. Les jours qui les utilisaient gardent leurs données, mais elles ne seront plus affichées.</string>
     <string name="settings_cycle_duration_title">Durée du cycle</string>
     <string name="settings_cycle_duration_help">Si vous ne définissez pas de durée personnalisée, Thaleia l\'estime à partir de vos cycles précédemment enregistrés.</string>
     <string name="settings_cycle_length_title">Longueur du cycle</string>
@@ -587,7 +602,7 @@
     <string name="help_cycle_day_numbers_body">Dans Paramètres, activez Afficher les numéros de jour du cycle pour afficher une petite bulle du jour du cycle sur chaque jour du calendrier.</string>
     <string name="help_section_about_title">À propos</string>
     <string name="help_open_source_title">Code source</string>
-    <string name="help_open_source_body">Thaleia est open source. Ouvrez le code sur GitHub.</string>
+    <string name="help_open_source_body">Thaleia est open source. \nVous trouverez le code sur GitHub.</string>
     <string name="help_disclaimer_body">Thaleia n\'est pas un appareil médical ni une méthode de contraception. Il ne fournit pas d\'avis médical. Les estimations peuvent être incorrectes.</string>
     <string name="help_private_joke">J\'ai développé cette app surtout pour ma copine. Marre qu\'elle se tapait des pubs, abonnements payants, fuite de données, etc. Gardez toutes vos merdes chez vous. \nJe veux pas de votre argent. Enfin… si, donnez-moi juste des cartes cadeaux Steam.</string>
 

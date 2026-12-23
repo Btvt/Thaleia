@@ -29,6 +29,7 @@ import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
 import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinCycleProgression
 import com.paper.thaleia.ui.core.SkinCycleRing
@@ -51,6 +52,7 @@ fun MinimalistHomeScreen(
 ) {
     SkinPageScaffold(
         title = stringResource(R.string.app_name),
+        titleBadge = { DebugBadge() },
         kicker = stringResource(R.string.appearance_preview_today),
         subtitle = uiState.todayDate?.formatForDisplay(LocalConfiguration.current.locales[0]),
         actions = {

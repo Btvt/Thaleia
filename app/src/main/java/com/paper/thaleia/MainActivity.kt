@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -19,6 +20,7 @@ import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.domain.visibleCategoryOrder
 import com.paper.thaleia.ui.LocalCategoryOrder
+import com.paper.thaleia.ui.LocalCustomLogCatalog
 import com.paper.thaleia.ui.ThaleiaApp
 import com.paper.thaleia.ui.theme.ThaleiaTheme
 import com.paper.thaleia.widget.TodayWidgetProvider
@@ -40,7 +42,12 @@ class MainActivity : AppCompatActivity() {
             val visibleCategories = remember(categoryOrder, hiddenCategories) {
                 visibleCategoryOrder(categoryOrder, hiddenCategories)
             }
-            CompositionLocalProvider(LocalCategoryOrder provides visibleCategories) {
+            val customLogCatalog by settingsStore.customLogCatalog.collectAsState()
+            val darkTheme = isSystemInDarkTheme()
+            CompositionLocalProvider(
+                LocalCategoryOrder provides visibleCategories,
+                LocalCustomLogCatalog provides customLogCatalog,
+            ) {
             ThaleiaTheme(skin = skin) {
                 val reminderRescheduler = remember {
                     ReminderRescheduler(
@@ -67,6 +74,9 @@ class MainActivity : AppCompatActivity() {
                         throw e
                     } catch (_: Exception) {
                     }
+                }
+                LaunchedEffect(skin, darkTheme, visibleCategories, customLogCatalog) {
+                    TodayWidgetProvider.updateAll(context)
                 }
                 ThaleiaApp(
                     repository = repository,

@@ -15,6 +15,7 @@
     <string name="home_open_statistics">Statistics</string>
     <string name="home_log_period">Log period</string>
     <string name="home_today_title">Today</string>
+    <string name="home_debug_badge">debug</string>
     <string name="home_today_tell_me">✨ Tell me about your day ✨</string>
     <string name="home_today_nothing_logged">Nothing logged yet.</string>
     <string name="home_today_not_period">Not a period day</string>
@@ -386,12 +387,26 @@
     <string name="skin_solstice_description">Terracotta, apricot, and amber sunsets, warm cream surfaces, and an inviting golden-hour dashboard. Radiant and grounded.</string>
     <string name="skin_solstice_navigation">Warm top-rounded bottom terrace with a floating quick-log sun button</string>
     <string name="settings_category_order_title">Category order</string>
-    <string name="settings_category_order_help">Use the arrows to change the order of categories in day details, statistics, the calendar, and the widget. Turn a category off to hide it from those screens.</string>
+    <string name="settings_category_order_help">Use the arrows to change the order of categories in day details, statistics, the calendar, and the widget. Turn a category or label off to hide it from those screens. Open Labels to add your own labels. In Labels, long-press a pill to move it.</string>
     <string name="settings_category_move_up">Move up</string>
     <string name="settings_category_move_down">Move down</string>
     <string name="settings_category_shown">Shown</string>
     <string name="settings_category_hidden">Hidden</string>
     <string name="settings_category_toggle">Show %1$s</string>
+    <string name="settings_tab_customisation">Customisation</string>
+    <string name="settings_tab_system">System</string>
+    <string name="settings_category_labels_title">Labels</string>
+    <string name="settings_category_add_label">Add label</string>
+    <string name="settings_category_add_label_title">Add custom label</string>
+    <string name="settings_category_add_label_label">Label name</string>
+    <string name="settings_category_add_category">Add category</string>
+    <string name="settings_category_add_category_title">Add custom category</string>
+    <string name="settings_category_add_category_label">Category name</string>
+    <string name="settings_category_remove">Remove</string>
+    <string name="settings_category_remove_label">Remove %1$s</string>
+    <string name="settings_category_remove_category">Remove %1$s</string>
+    <string name="settings_category_remove_confirm_title">Remove this category?</string>
+    <string name="settings_category_remove_confirm_message">This removes the category and its custom labels. Days that used them keep their data, but it will not be shown.</string>
     <string name="settings_cycle_duration_title">Cycle duration</string>
     <string name="settings_cycle_duration_help">When you do not set a custom duration, Thaleia estimates it from your past logged cycles.</string>
     <string name="settings_cycle_length_title">Cycle length</string>
@@ -590,7 +605,7 @@
     <string name="help_cycle_day_numbers_body">In Settings, turn on Show cycle day numbers to show a small cycle day bubble on each calendar day.</string>
     <string name="help_section_about_title">About</string>
     <string name="help_open_source_title">Open source</string>
-    <string name="help_open_source_body">Thaleia is open source. Open the code on GitHub.</string>
+    <string name="help_open_source_body">Thaleia is open source. You can check on GitHub.</string>
     <string name="help_disclaimer_body">Thaleia is not a medical device or a method of contraception. It does not provide medical advice. Estimates can be wrong.</string>
     <string name="help_private_joke">It was for my gf y\'all. Got fed up she got ads, paywall, data leak and stuff. Keep your shit at home.\nI don\'t need your money. I mean, I do want money, just give me Steam gift cards.</string>
 

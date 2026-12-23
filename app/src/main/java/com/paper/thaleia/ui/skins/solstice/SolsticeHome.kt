@@ -50,6 +50,7 @@ import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
 import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinChip
 import com.paper.thaleia.ui.core.SkinCycleProgression
@@ -77,6 +78,7 @@ fun SolsticeHomeScreen(
     val locale = LocalConfiguration.current.locales[0]
     SkinPageScaffold(
         title = rememberHomeGreeting(),
+        titleBadge = { DebugBadge() },
         kicker = stringResource(R.string.app_name),
         subtitle = uiState.todayDate?.formatForDisplay(locale),
         actions = {

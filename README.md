@@ -1,5 +1,9 @@
 ﻿# Thaleia - A "Menstruation cycle tracking" Android app
 
+[![Latest release](https://img.shields.io/github/v/release/Btvt/Thaleia?label=release&sort=semver)](https://github.com/Btvt/Thaleia/releases/latest)
+[![License](https://img.shields.io/github/license/Btvt/Thaleia?label=license)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/Btvt/Thaleia/total?label=downloads)](https://github.com/Btvt/Thaleia/releases)
+
 | <img src="docs/skin-icons/editorial.png" width="88" alt="Editorial skin icon"> | <img src="docs/skin-icons/botanical.png" width="88" alt="Botanical skin icon"> | <img src="docs/skin-icons/minimalist.png" width="88" alt="Minimalist skin icon"> | <img src="docs/skin-icons/rosewater.png" width="88" alt="Rosewater skin icon"> | <img src="docs/skin-icons/aether.png" width="88" alt="Aether skin icon"> | <img src="docs/skin-icons/solstice.png" width="88" alt="Solstice skin icon"> |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | Editorial | Botanical | Minimalist | Rosewater | Aether | Solstice |
@@ -50,13 +54,16 @@ I don't need your money. I mean, I do want money, just give me Steam gift cards.
 
 ## Install
 
-Download the latest `Thaleia-<version>.apk` from the
-[GitHub Releases](https://github.com/Btvt/Thaleia/releases) page and open it on
-your phone. Android may ask you to allow installs from your browser or file
-manager.
+[![Download the latest APK](https://img.shields.io/badge/Download-Latest%20APK-3F5D4A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Btvt/Thaleia/releases/latest)
 
-A debug build is also available for testing. It installs next to the release
-build as a separate app ("Thaleia Debug", package `com.paper.thaleia.debug`).
+Download the latest `Thaleia-<version>.apk` from the
+[GitHub Releases](https://github.com/Btvt/Thaleia/releases/latest) page and open
+it on your phone. Android may ask you to allow installs from your browser or
+file manager.
+
+A debug build (`Thaleia-<version>-debug.apk`) is also available for testing on
+the same release page. It installs next to the release build as a separate app
+("Thaleia Debug", package `com.paper.thaleia.debug`).
 
 ## Build from source
 
@@ -80,53 +87,6 @@ locally, set these environment variables before running `assembleRelease`:
 
 Without them, the release APK is unsigned and cannot be installed.
 
-## Versioning and releases
-
-The app version is a semantic version `X.Y.Z` (for example `1.2.0`).
-
-- The release tag is `vX.Y.Z`. The update check compares this tag with the app
-  version.
-- The app version is set by the Gradle property `appVersionName` (default
-  `1.0.0`). `versionCode` is computed from it as
-  `major * 10000 + minor * 100 + patch`, so `1.2.3` becomes `10203`. You can
-  override it with `appVersionCode`.
-- Releases are GitHub Releases with the signed APK attached. Users download
-  the APK from there; there is no store listing.
-- A merged pull request creates the next tag and release. Put `(major)` or
-  `(minor)` in the PR title to choose the version increase; with no marker,
-  the patch version increases.
-
-## GitHub Actions (CI and release)
-
-The workflow is in `.github/workflows/android.yml`.
-
-- Branch push and pull request: builds the debug APK and runs unit tests.
-- Merged pull request: creates a new tag and publishes a signed release
-  automatically. The version is increased from the latest `vX.Y.Z` tag:
-  - Add `(major)` in the PR title to increase the major version.
-  - Add `(minor)` in the PR title to increase the minor version.
-  - Otherwise, the patch version increases.
-  - The first release is `v1.0.0` when no tag exists yet.
-- Manual run (`workflow_dispatch`): pick the branch in the GitHub "Use workflow
-  from" selector, enter a version `X.Y.Z`, and keep "Create a GitHub release"
-  on. The workflow runs tests, builds a signed release APK, creates tag
-  `vX.Y.Z`, and publishes a release with `Thaleia-X.Y.Z.apk`.
-- Set the "Create a GitHub release" input to false to only build and test a
-  manual run.
-- The release job needs the `contents: write` permission and the signing
-  secrets below. Secrets are not available to pull requests from forks.
-
-Add these repository secrets under Settings > Secrets and variables > Actions:
-
-- `ANDROID_KEYSTORE_BASE64`: the keystore file encoded with
-  `base64 -w0 release.keystore`
-- `ANDROID_KEYSTORE_PASSWORD`
-- `ANDROID_KEY_ALIAS`
-- `ANDROID_KEY_PASSWORD`
-
-Keep the same keystore for all releases. Android only installs an update over
-an older version when both APKs use the same signing key.
-
 ## Tests
 
 - Unit tests: `./gradlew :app:testDebugUnitTest`
@@ -135,5 +95,10 @@ an older version when both APKs use the same signing key.
 
 ## Licence
 
-No licence file is published in this repository yet. Add a `LICENSE` file
-before you distribute or reuse the code outside this project.
+Thaleia is free and open-source software licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
+You are free to use, study, modify and redistribute Thaleia, including commercially, provided you comply with the licence.
+If you distribute modified versions of Thaleia, you must make their corresponding source code available under the same licence.
+See [LICENSE](LICENSE) for the full licence text.
+
+Thaleia is built with a simple philosophy: no ads, no tracking, no accounts, no subscriptions and no paywalls. Your cycle data stays on your device.
+Forks and modified versions are welcome, but they are independent projects. Please clearly identify modified versions and do not imply that they are official Thaleia releases.

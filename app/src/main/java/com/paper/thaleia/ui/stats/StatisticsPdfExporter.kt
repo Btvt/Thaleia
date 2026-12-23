@@ -12,11 +12,14 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.DailyStatistics
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
+import com.paper.thaleia.domain.LogLabelItem
 import com.paper.thaleia.domain.StatisticsFilter
 import com.paper.thaleia.domain.StatisticsRange
+import com.paper.thaleia.ui.combinedCategoryOrderKeys
 import com.paper.thaleia.ui.labelRes
 import java.io.File
 import java.time.DayOfWeek
@@ -78,9 +81,10 @@ internal object StatisticsPdfExporter {
         statistics: DailyStatistics,
         range: StatisticsRange,
         view: StatisticsView,
-        selectedLabels: Set<LogLabel>,
+        selectedLabels: Set<String>,
         selectedFilter: StatisticsFilter?,
         categoryOrder: List<LogCategory>,
+        catalog: CustomLogCatalog,
     ): File {
         val locale = context.resources.configuration.locales[0]
         val dir = File(context.cacheDir, "statistics")
@@ -103,6 +107,7 @@ internal object StatisticsPdfExporter {
                     locale,
                     selectedLabels,
                     categoryOrder,
+                    catalog,
                 )
                 StatisticsView.NUMBERS -> drawNumbers(
                     writer,
@@ -110,12 +115,14 @@ internal object StatisticsPdfExporter {
                     context,
                     locale,
                     categoryOrder,
+                    catalog,
                 )
                 StatisticsView.CALENDAR -> drawCalendar(
                     writer,
                     statistics,
                     context,
                     selectedFilter,
+                    catalog,
                 )
             }
             writer.finish()
@@ -131,10 +138,12 @@ internal object StatisticsPdfExporter {
         statistics: DailyStatistics,
         context: Context,
         locale: Locale,
-        selectedLabels: Set<LogLabel>,
+        selectedLabels: Set<String>,
         categoryOrder: List<LogCategory>,
+        catalog: CustomLogCatalog,
     ) {
-        categoryOrder.forEach { category ->
+        combinedCategoryOrderKeys(categoryOrder, catalog).forEach { categoryKey ->
+            val category = LogCategory.fromKey(categoryKey)
             when (category) {
                 LogCategory.FLOW -> {
                     writer.ensureSpace(24f)
@@ -156,8 +165,8 @@ internal object StatisticsPdfExporter {
                         lanes = false,
                         locale = locale,
                     )
-                    val flowSelected = LogLabel.inCategory(LogCategory.FLOW)
-                        .filter { it in selectedLabels }
+                    val flowSelected = pdfVisibleItems(catalog, categoryKey)
+                        .filter { it.id in selectedLabels }
                     if (flowSelected.isNotEmpty()) {
                         drawLabelCharts(writer, statistics, flowSelected, context)
                     }
@@ -204,21 +213,37 @@ internal object StatisticsPdfExporter {
                     writer.spacer(8f)
                 }
                 else -> {
-                    writer.ensureSpace(24f)
-                    writer.text(context.getString(category.labelRes()), size = 13f, bold = true)
-                    writer.spacer(2f)
-                    val categorySelected = LogLabel.inCategory(category)
-                        .filter { it in selectedLabels }
-                    if (categorySelected.isEmpty()) {
-                        writer.text(
-                            context.getString(R.string.statistics_select_labels),
-                            size = 9f,
-                            color = MUTED,
-                        )
+                    val items = if (category == null) {
+                        val customCategory = catalog.category(categoryKey)
+                        if (customCategory == null || catalog.isCategoryHidden(categoryKey)) {
+                            emptyList()
+                        } else {
+                            pdfVisibleItems(catalog, categoryKey)
+                        }
                     } else {
-                        drawLabelCharts(writer, statistics, categorySelected, context)
+                        pdfVisibleItems(catalog, categoryKey)
                     }
-                    writer.spacer(8f)
+                    if (category != null || items.isNotEmpty()) {
+                        writer.ensureSpace(24f)
+                        val title = if (category != null) {
+                            context.getString(category.labelRes())
+                        } else {
+                            catalog.category(categoryKey)?.name.orEmpty()
+                        }
+                        writer.text(title, size = 13f, bold = true)
+                        writer.spacer(2f)
+                        val categorySelected = items.filter { it.id in selectedLabels }
+                        if (categorySelected.isEmpty()) {
+                            writer.text(
+                                context.getString(R.string.statistics_select_labels),
+                                size = 9f,
+                                color = MUTED,
+                            )
+                        } else {
+                            drawLabelCharts(writer, statistics, categorySelected, context)
+                        }
+                        writer.spacer(8f)
+                    }
                 }
             }
         }
@@ -227,26 +252,30 @@ internal object StatisticsPdfExporter {
     private fun drawLabelCharts(
         writer: PdfWriter,
         statistics: DailyStatistics,
-        labels: List<LogLabel>,
+        labels: List<LogLabelItem>,
         context: Context,
     ) {
-        labels.forEach { label ->
+        labels.forEach { item ->
             writer.ensureSpace(12f)
             val canvas = writer.canvas ?: return@forEach
-            val color = labelColors[label.ordinal % labelColors.size]
+            val color = pdfLabelColor(item)
             canvas.drawCircle(MARGIN + 3f, writer.y + 6f, 2.5f, fillPaint(color))
             val labelPaint = textPaint(9f, INK)
-            canvas.drawText(context.getString(label.labelRes()), MARGIN + 10f, writer.y + 9f, labelPaint)
+            val name = when (item) {
+                is LogLabelItem.BuiltIn -> context.getString(item.label.labelRes())
+                is LogLabelItem.Custom -> item.label.name
+            }
+            canvas.drawText(name, MARGIN + 10f, writer.y + 9f, labelPaint)
             writer.advance(12f)
         }
         writer.spacer(2f)
         drawChart(
             writer = writer,
             dates = statistics.dates,
-            series = labels.map { label ->
+            series = labels.map { item ->
                 ChartData(
-                    values = statistics.labelValues(label).map { if (it > 0f) 1f else null },
-                    color = labelColors[label.ordinal % labelColors.size],
+                    values = statistics.labelValues(item.id).map { if (it > 0f) 1f else null },
+                    color = pdfLabelColor(item),
                 )
             },
             minValue = 0f,
@@ -263,12 +292,23 @@ internal object StatisticsPdfExporter {
         context: Context,
         locale: Locale,
         categoryOrder: List<LogCategory>,
+        catalog: CustomLogCatalog,
     ) {
         val days = statistics.dates.size
-        categoryOrder.forEach { category ->
+        combinedCategoryOrderKeys(categoryOrder, catalog).forEach { categoryKey ->
+            val category = LogCategory.fromKey(categoryKey)
+            val customCategory = if (category == null) catalog.category(categoryKey) else null
+            if (customCategory != null && catalog.isCategoryHidden(categoryKey)) return@forEach
+            val items = if (category == null) pdfVisibleItems(catalog, categoryKey) else emptyList()
+            if (customCategory != null && items.isEmpty()) return@forEach
+            val title = if (category != null) {
+                context.getString(category.labelRes())
+            } else {
+                customCategory?.name.orEmpty()
+            }
             writer.ensureSpace(40f)
-            writer.text(context.getString(category.labelRes()), size = 13f, bold = true)
-            val loggedDays = statistics.categoryLoggedDays(category)
+            writer.text(title, size = 13f, bold = true)
+            val loggedDays = statistics.categoryLoggedDays(categoryKey, catalog)
             val notLoggedDays = (days - loggedDays).coerceAtLeast(0)
             writer.text(
                 text = context.resources.getQuantityString(
@@ -290,12 +330,17 @@ internal object StatisticsPdfExporter {
                     locale = locale,
                 )
             } else {
-                LogLabel.inCategory(category).forEach { label ->
+                val labelItems = if (category != null) pdfVisibleItems(catalog, categoryKey) else items
+                labelItems.forEach { item ->
+                    val name = when (item) {
+                        is LogLabelItem.BuiltIn -> context.getString(item.label.labelRes())
+                        is LogLabelItem.Custom -> item.label.name
+                    }
                     drawStatRow(
                         writer = writer,
                         context = context,
-                        label = context.getString(label.labelRes()),
-                        count = statistics.labelDayCount(label),
+                        label = name,
+                        count = statistics.labelDayCount(item.id),
                         days = days,
                         locale = locale,
                     )
@@ -340,6 +385,7 @@ internal object StatisticsPdfExporter {
         statistics: DailyStatistics,
         context: Context,
         selectedFilter: StatisticsFilter?,
+        catalog: CustomLogCatalog,
     ) {
         if (selectedFilter == null) {
             writer.text(
@@ -355,6 +401,8 @@ internal object StatisticsPdfExporter {
             StatisticsFilter.WEIGHT_LOGGED -> context.getString(R.string.log_category_weight)
             is StatisticsFilter.FLOW_LEVEL -> context.getString(selectedFilter.level.labelRes())
             is StatisticsFilter.LABEL -> context.getString(selectedFilter.label.labelRes())
+            is StatisticsFilter.CUSTOM_LABEL -> catalog.label(selectedFilter.id)?.name
+                ?: selectedFilter.id
         }
         val matches = statistics.matches(selectedFilter)
         val matchedDates = statistics.dates
@@ -557,6 +605,28 @@ internal object StatisticsPdfExporter {
         writer.advance(chartHeight + topPad + bottomPad + 4f)
     }
 }
+
+private fun pdfVisibleItems(catalog: CustomLogCatalog, categoryKey: String): List<LogLabelItem> =
+    catalog.orderedLabelItems(categoryKey).filterNot { item ->
+        item is LogLabelItem.BuiltIn && item.label in catalog.hiddenBuiltInLabels
+    }
+
+private fun pdfLabelColor(item: LogLabelItem): Int = when (item) {
+    is LogLabelItem.BuiltIn -> pdfLabelColors[item.label.ordinal % pdfLabelColors.size]
+    is LogLabelItem.Custom -> pdfLabelColors[kotlin.math.abs(item.id.hashCode()) % pdfLabelColors.size]
+}
+
+private val pdfLabelColors = listOf(
+    Color.rgb(154, 69, 43),
+    Color.rgb(103, 80, 164),
+    Color.rgb(46, 125, 50),
+    Color.rgb(0, 131, 143),
+    Color.rgb(194, 24, 91),
+    Color.rgb(239, 108, 0),
+    Color.rgb(93, 64, 55),
+    Color.rgb(57, 73, 171),
+    Color.rgb(0, 121, 107),
+)
 
 private data class ChartData(
     val values: List<Float?>,

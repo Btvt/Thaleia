@@ -49,13 +49,16 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.ui.theme.LocalAppSkin
@@ -70,6 +73,7 @@ fun SkinPageScaffold(
     modifier: Modifier = Modifier,
     kicker: String? = null,
     subtitle: String? = null,
+    titleBadge: (@Composable () -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
@@ -94,6 +98,7 @@ fun SkinPageScaffold(
                 title = title,
                 kicker = kicker,
                 subtitle = subtitle,
+                titleBadge = titleBadge,
                 onBack = onBack,
                 applyStatusBarInset = !topConsumed,
                 actions = actions,
@@ -109,6 +114,7 @@ private fun SkinTopBar(
     title: String,
     kicker: String?,
     subtitle: String?,
+    titleBadge: (@Composable () -> Unit)?,
     onBack: (() -> Unit)?,
     applyStatusBarInset: Boolean,
     actions: @Composable RowScope.() -> Unit,
@@ -139,12 +145,15 @@ private fun SkinTopBar(
                 Spacer(Modifier.weight(1f))
                 actions()
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 40.sp),
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 40.sp),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                titleBadge?.invoke()
+            }
             if (subtitle != null) {
                 Text(
                     text = subtitle,
@@ -202,12 +211,15 @@ private fun SkinTopBar(
                             .background(MaterialTheme.colorScheme.secondary),
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        titleBadge?.invoke()
+                    }
                 }
                 if (subtitle != null) {
                     Text(
@@ -249,13 +261,16 @@ private fun SkinTopBar(
                             color = MaterialTheme.colorScheme.tertiary,
                         )
                     }
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        titleBadge?.invoke()
+                    }
                 }
                 actions()
             }
@@ -304,13 +319,16 @@ private fun SkinTopBar(
                 Spacer(Modifier.weight(1f))
                 actions()
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                titleBadge?.invoke()
+            }
             if (subtitle != null) {
                 Text(
                     text = subtitle,
@@ -344,14 +362,17 @@ private fun SkinTopBar(
                 Spacer(Modifier.weight(1f))
                 actions()
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .semantics { heading() },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .semantics { heading() },
+                )
+                titleBadge?.invoke()
+            }
             if (subtitle != null) {
                 Text(
                     text = subtitle,
@@ -412,12 +433,15 @@ private fun SkinTopBar(
                 Spacer(Modifier.weight(1f))
                 actions()
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                titleBadge?.invoke()
+            }
             if (subtitle != null) {
                 Text(
                     text = subtitle,
@@ -516,18 +540,23 @@ fun SkinSectionTitle(
     title: String,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
+    titleBadge: (@Composable () -> Unit)? = null,
 ) {
     val skin = LocalAppSkin.current
     when (skin) {
         AppSkin.EDITORIAL -> Column(modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    titleBadge?.invoke()
+                }
                 trailing?.invoke()
             }
             HorizontalDivider(
@@ -547,13 +576,17 @@ fun SkinSectionTitle(
                     .background(MaterialTheme.colorScheme.secondary),
             )
             Spacer(Modifier.width(10.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() },
+                )
+                titleBadge?.invoke()
+            }
             trailing?.invoke()
         }
 
@@ -561,15 +594,19 @@ fun SkinSectionTitle(
             modifier = modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                titleBadge?.invoke()
+            }
             trailing?.invoke()
         }
 
@@ -584,15 +621,19 @@ fun SkinSectionTitle(
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.secondary),
             )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                titleBadge?.invoke()
+            }
             trailing?.invoke()
         }
 
@@ -600,27 +641,35 @@ fun SkinSectionTitle(
             modifier = modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                titleBadge?.invoke()
+            }
             trailing?.invoke()
         }
 
         AppSkin.SOLSTICE -> Column(modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    titleBadge?.invoke()
+                }
                 trailing?.invoke()
             }
             Box(
@@ -636,13 +685,28 @@ fun SkinSectionTitle(
 }
 
 @Composable
+fun DebugBadge(modifier: Modifier = Modifier) {
+    if (!BuildConfig.DEBUG) return
+    Text(
+        text = stringResource(R.string.home_debug_badge),
+        style = MaterialTheme.typography.labelSmall.copy(fontStyle = FontStyle.Italic),
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.error,
+        modifier = modifier.padding(start = 6.dp),
+    )
+}
+
+@Composable
 fun SkinChip(
     label: String,
     selected: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    onTrailingClick: (() -> Unit)? = null,
+    trailingContentDescription: String? = null,
 ) {
     val skin = LocalAppSkin.current
     val shape = when (skin) {
@@ -673,7 +737,13 @@ fun SkinChip(
             .clip(shape)
             .background(container)
             .border(1.dp, borderColor, shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = if (skin == AppSkin.MINIMALIST) 12.dp else 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -690,6 +760,28 @@ fun SkinChip(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        trailingIcon?.let { icon ->
+            if (onTrailingClick != null) {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onTrailingClick)
+                        .then(
+                            if (trailingContentDescription != null) {
+                                Modifier.semantics { contentDescription = trailingContentDescription }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    icon()
+                }
+            } else {
+                icon()
+            }
+        }
     }
 }
 

@@ -38,6 +38,7 @@ data class DayEditUiState(
     val isPeriodDay: Boolean = true,
     val flow: FlowLevel = FlowLevel.MEDIUM,
     val labels: Set<LogLabel> = emptySet(),
+    val customLabels: Set<String> = emptySet(),
     val weightText: String = "",
     val note: String = "",
     val hasExistingEntry: Boolean = false,
@@ -78,6 +79,7 @@ class DayEditViewModel(
                             flow == FlowLevel.NONE
                         } ?: FlowLevel.MEDIUM,
                         labels = defaults.labels,
+                        customLabels = defaults.customLabels,
                         weightText = defaults.weightKg?.let(::formatWeightKgInput).orEmpty(),
                         note = defaults.note.orEmpty(),
                         hasExistingEntry = existing != null,
@@ -104,6 +106,16 @@ class DayEditViewModel(
         _uiState.update { state ->
             state.copy(
                 labels = toggleLogLabel(state.labels, label),
+                error = null,
+            )
+        }
+    }
+
+    fun onCustomLabelToggled(labelId: String) {
+        _uiState.update { state ->
+            val selected = state.customLabels
+            state.copy(
+                customLabels = if (labelId in selected) selected - labelId else selected + labelId,
                 error = null,
             )
         }
@@ -203,6 +215,7 @@ class DayEditViewModel(
             isPeriodDay = state.isPeriodDay,
             selectedFlow = state.flow,
             labels = state.labels,
+            customLabels = state.customLabels,
             note = state.note,
             weightKg = parseWeightKg(state.weightText),
             existing = loaded?.toValues(),
@@ -220,6 +233,7 @@ class DayEditViewModel(
                     isPeriodDay = values.isPeriodDay,
                     flow = values.flowLevel,
                     labels = values.labels,
+                    customLabels = values.customLabels,
                     note = values.note,
                     weightKg = values.weightKg,
                 ) ?: loaded
@@ -262,6 +276,7 @@ private fun DayEntry.toValues(): DayEntryValues = DayEntryValues(
     isPeriodDay = isPeriodDay,
     flowLevel = flowLevel,
     labels = labels,
+    customLabels = customLabels,
     note = note,
     weightKg = weightKg,
 )

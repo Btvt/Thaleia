@@ -7,6 +7,7 @@ data class DayEntryValues(
     val isPeriodDay: Boolean = false,
     val flowLevel: FlowLevel? = null,
     val labels: Set<LogLabel> = emptySet(),
+    val customLabels: Set<String> = emptySet(),
     val note: String? = null,
     val weightKg: Float? = null,
 )
@@ -48,6 +49,7 @@ fun unmarkPeriodDayValues(existing: DayEntryValues?): DayEntryValues? {
     if (existing == null) return null
     val unmarked = existing.copy(isPeriodDay = false, flowLevel = null)
     val hasDetails = unmarked.labels.isNotEmpty() ||
+        unmarked.customLabels.isNotEmpty() ||
         !unmarked.note.isNullOrBlank() ||
         unmarked.weightKg != null
     return if (hasDetails) unmarked else null
@@ -68,6 +70,7 @@ fun saveDayEntryValues(
     isPeriodDay: Boolean,
     flow: FlowLevel? = null,
     labels: Set<LogLabel> = emptySet(),
+    customLabels: Set<String> = emptySet(),
     note: String? = null,
     weightKg: Float? = null,
 ): DayEntryValues {
@@ -78,6 +81,7 @@ fun saveDayEntryValues(
         isPeriodDay = isPeriodDay,
         flowLevel = finalFlow,
         labels = labels,
+        customLabels = customLabels.filter { it.isNotBlank() }.toSet(),
         note = normalizeDayEntryNote(note),
         weightKg = normalizeWeightKg(weightKg),
     )
@@ -88,6 +92,7 @@ fun saveDayEditValues(
     isPeriodDay: Boolean,
     selectedFlow: FlowLevel,
     labels: Set<LogLabel>,
+    customLabels: Set<String> = emptySet(),
     note: String?,
     existing: DayEntryValues?,
     weightKg: Float? = null,
@@ -102,6 +107,7 @@ fun saveDayEditValues(
         isPeriodDay = isPeriodDay,
         flow = flow,
         labels = labels,
+        customLabels = customLabels,
         note = note,
         weightKg = weightKg,
     )

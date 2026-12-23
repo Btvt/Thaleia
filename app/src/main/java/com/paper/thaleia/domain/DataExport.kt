@@ -5,9 +5,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-const val DATA_EXPORT_FORMAT_VERSION = 4
+const val DATA_EXPORT_FORMAT_VERSION = 5
 private const val FIRST_DAY_ENTRY_EXPORT_VERSION = 3
 private const val FIRST_LABEL_EXPORT_VERSION = 4
+private const val FIRST_CUSTOM_LABEL_EXPORT_VERSION = 5
 
 data class ThaleiaExport(
     val formatVersion: Int = DATA_EXPORT_FORMAT_VERSION,
@@ -27,6 +28,7 @@ data class ThaleiaExport(
     val dayLogCount: Int
         get() = dayEntries.count { entry ->
             entry.labels.isNotEmpty() ||
+                entry.customLabels.isNotEmpty() ||
                 entry.note != null ||
                 entry.weightKg != null ||
                 (entry.flowLevel != null &&
@@ -65,6 +67,12 @@ fun encodeDataExport(export: ThaleiaExport): String {
             entry.labels.sortedBy { it.key }.forEachIndexed { labelIndex, label ->
                 if (labelIndex > 0) json.append(", ")
                 json.appendJsonString(label.key)
+            }
+            json.append("],\n")
+            json.append("      \"customLabels\": [")
+            entry.customLabels.sorted().forEachIndexed { labelIndex, label ->
+                if (labelIndex > 0) json.append(", ")
+                json.appendJsonString(label)
             }
             json.append("],\n")
             json.append("      \"note\": ")
@@ -166,6 +174,11 @@ private fun decodeDayEntryBackup(
             ),
             note = parseNote(entry),
             weightKg = if (hasLabelsField) parseWeightKg(entry) else null,
+            customLabels = if (version >= FIRST_CUSTOM_LABEL_EXPORT_VERSION) {
+                parseCustomLabels(entry)
+            } else {
+                emptySet()
+            },
         )
     }
     return ThaleiaExport(
@@ -248,6 +261,17 @@ private fun parseLabels(entry: JsonValue.ObjectValue, field: String): Set<LogLab
     }
 }
 
+private fun parseCustomLabels(entry: JsonValue.ObjectValue): Set<String> {
+    val labelsArray = entry.fields["customLabels"] as? JsonValue.ArrayValue
+        ?: throw InvalidBackupException()
+    return labelsArray.items.mapTo(mutableSetOf()) { labelValue ->
+        val key = (labelValue as? JsonValue.StringValue)?.value
+            ?: throw InvalidBackupException()
+        if (!CUSTOM_LABEL_KEY_PATTERN.matches(key)) throw InvalidBackupException()
+        key
+    }
+}
+
 private fun parseWeightKg(entry: JsonValue.ObjectValue): Float? =
     when (val weightValue = entry.fields["weightKg"]) {
         null, JsonValue.NullValue -> null
@@ -300,6 +324,7 @@ private fun StringBuilder.appendJsonString(value: String): StringBuilder {
 }
 
 private val INTEGER_PATTERN = Regex("-?(0|[1-9][0-9]*)")
+private val CUSTOM_LABEL_KEY_PATTERN = Regex("[A-Za-z0-9_-]{1,64}")
 private const val MAX_JSON_DEPTH = 64
 
 private class InvalidBackupException : Exception()

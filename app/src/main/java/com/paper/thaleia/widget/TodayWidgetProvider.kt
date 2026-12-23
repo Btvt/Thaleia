@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -19,6 +20,7 @@ import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.data.local.ThaleiaDatabase
+import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.DayEntryValues
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogCategory
@@ -51,6 +53,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             action == ACTION_TOGGLE_PERIOD ||
             action == ACTION_SET_FLOW ||
             action == ACTION_TOGGLE_SYMPTOM ||
+            action == ACTION_TOGGLE_LABEL_ITEM ||
             action == ACTION_CATEGORY_PAGE
         if (!shouldRefresh) {
             super.onReceive(context, intent)
@@ -78,6 +81,14 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 today = today,
                 key = intent.getStringExtra(EXTRA_SYMPTOM),
             )
+            ACTION_TOGGLE_LABEL_ITEM -> {
+                val customId = intent.getStringExtra(EXTRA_CUSTOM_LABEL)
+                if (customId != null) {
+                    toggleCustomLabel(context, today, customId)
+                } else {
+                    toggleSymptom(context, today, intent.getStringExtra(EXTRA_SYMPTOM))
+                }
+            }
             ACTION_CATEGORY_PAGE -> cycleCategoryPage(context, intent)
         }
         updateAll(context)
@@ -114,6 +125,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                     isPeriodDay = updated.isPeriodDay,
                     flow = updated.flowLevel,
                     labels = updated.labels,
+                    customLabels = updated.customLabels,
                     note = updated.note,
                     weightKg = updated.weightKg,
                 )
@@ -142,6 +154,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             isPeriodDay = true,
             flow = flow,
             labels = existing.labels,
+            customLabels = existing.customLabels,
             note = existing.note,
             weightKg = existing.weightKg,
         )
@@ -152,10 +165,13 @@ class TodayWidgetProvider : AppWidgetProvider() {
         val repository = createRepository(context)
         val existing = repository.getDayEntry(today)
         val labels = toggleLogLabel(existing?.labels.orEmpty(), label)
+        val customLabels = existing?.customLabels.orEmpty()
         val isPeriodDay = existing?.isPeriodDay == true
         val note = existing?.note
         val weightKg = existing?.weightKg
-        if (!isPeriodDay && labels.isEmpty() && note.isNullOrBlank() && weightKg == null) {
+        if (!isPeriodDay && labels.isEmpty() && customLabels.isEmpty() &&
+            note.isNullOrBlank() && weightKg == null
+        ) {
             repository.deleteDayDetails(today)
         } else {
             repository.saveDayDetails(
@@ -163,6 +179,34 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 isPeriodDay = isPeriodDay,
                 flow = existing?.flowLevel,
                 labels = labels,
+                customLabels = customLabels,
+                note = note,
+                weightKg = weightKg,
+            )
+        }
+    }
+
+    private suspend fun toggleCustomLabel(context: Context, today: LocalDate, id: String) {
+        if (id.isBlank()) return
+        val repository = createRepository(context)
+        val existing = repository.getDayEntry(today)
+        val labels = existing?.labels.orEmpty()
+        val currentCustom = existing?.customLabels.orEmpty()
+        val customLabels = if (id in currentCustom) currentCustom - id else currentCustom + id
+        val isPeriodDay = existing?.isPeriodDay == true
+        val note = existing?.note
+        val weightKg = existing?.weightKg
+        if (!isPeriodDay && labels.isEmpty() && customLabels.isEmpty() &&
+            note.isNullOrBlank() && weightKg == null
+        ) {
+            repository.deleteDayDetails(today)
+        } else {
+            repository.saveDayDetails(
+                date = today,
+                isPeriodDay = isPeriodDay,
+                flow = existing?.flowLevel,
+                labels = labels,
+                customLabels = customLabels,
                 note = note,
                 weightKg = weightKg,
             )
@@ -174,6 +218,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
         isPeriodDay = isPeriodDay,
         flowLevel = flowLevel,
         labels = labels,
+        customLabels = customLabels,
         note = note,
         weightKg = weightKg,
     )
@@ -182,9 +227,11 @@ class TodayWidgetProvider : AppWidgetProvider() {
         const val ACTION_TOGGLE_PERIOD = "com.paper.thaleia.action.WIDGET_TOGGLE_PERIOD"
         const val ACTION_SET_FLOW = "com.paper.thaleia.action.WIDGET_SET_FLOW"
         const val ACTION_TOGGLE_SYMPTOM = "com.paper.thaleia.action.WIDGET_TOGGLE_SYMPTOM"
+        const val ACTION_TOGGLE_LABEL_ITEM = "com.paper.thaleia.action.WIDGET_TOGGLE_LABEL_ITEM"
         const val ACTION_CATEGORY_PAGE = "com.paper.thaleia.action.WIDGET_CATEGORY_PAGE"
         const val EXTRA_FLOW = "flow"
         const val EXTRA_SYMPTOM = "symptom"
+        const val EXTRA_CUSTOM_LABEL = "customLabel"
         const val EXTRA_CATEGORY = "category"
         const val EXTRA_WIDGET_ID = "widgetId"
 
@@ -196,18 +243,37 @@ class TodayWidgetProvider : AppWidgetProvider() {
             )
             if (ids.isEmpty()) return
             val today = LocalDate.now()
-            val entry = createRepository(appContext).getDayEntry(today)
-            val categoryOrder = SettingsStore(appContext).loadVisibleCategoryOrder()
+            val repository = createRepository(appContext)
+            val entry = repository.getDayEntry(today)
+            val settingsStore = SettingsStore(appContext)
+            val catalog = settingsStore.loadCustomLogCatalog()
+            val categoryOrder = settingsStore.loadVisibleCategoryOrder()
+            val style = widgetStyleFor(settingsStore.loadSkin(), isNightTheme(appContext))
             ids.forEach { widgetId ->
                 val options = manager.getAppWidgetOptions(widgetId)
                 manager.updateAppWidget(
                     widgetId,
-                    buildRemoteViews(appContext, options, today, entry, categoryOrder, widgetId),
+                    buildRemoteViews(
+                        context = appContext,
+                        options = options,
+                        today = today,
+                        entry = entry,
+                        categoryOrder = categoryOrder,
+                        catalog = catalog,
+                        widgetId = widgetId,
+                        style = style,
+                    ),
                 )
+            }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                val listId = appContext.resources.getIdentifier("widget_list", "id", appContext.packageName)
+                if (listId != 0) {
+                    manager.notifyAppWidgetViewDataChanged(ids, listId)
+                }
             }
         }
 
-        private fun createRepository(context: Context): CycleRepository {
+        internal fun createRepository(context: Context): CycleRepository {
             val appContext = context.applicationContext
             val settingsStore = SettingsStore(appContext)
             val reminderRescheduler = ReminderRescheduler(
@@ -231,25 +297,35 @@ class TodayWidgetProvider : AppWidgetProvider() {
             today: LocalDate,
             entry: DayEntry?,
             categoryOrder: List<LogCategory>,
+            catalog: CustomLogCatalog,
             widgetId: Int,
+            style: WidgetStyle,
         ): RemoteViews {
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
             return when {
                 minWidth >= 109 && minHeight >= TALL_MIN_HEIGHT_DP ->
-                    buildTall(context, today, entry, minWidth, minHeight, categoryOrder, widgetId)
+                    buildTall(context, today, entry, categoryOrder, catalog, widgetId, style)
                 minWidth >= 109 && minHeight >= MEDIUM_MIN_HEIGHT_DP -> buildMedium(
                     context,
                     today,
                     entry,
                     showFlow = LogCategory.FLOW in categoryOrder,
+                    style = style,
                 )
-                else -> buildSmall(context, today, entry)
+                else -> buildSmall(context, today, entry, style)
             }
         }
 
-        private fun buildSmall(context: Context, today: LocalDate, entry: DayEntry?): RemoteViews {
+        private fun buildSmall(
+            context: Context,
+            today: LocalDate,
+            entry: DayEntry?,
+            style: WidgetStyle,
+        ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_small)
+            applyRootChrome(views, style)
+            views.setInt(R.id.widget_period_toggle, "setBackgroundResource", style.chipRes)
             val isPeriod = entry?.isPeriodDay == true
             val dayText = if (isPeriod) {
                 "✓ ${today.dayOfMonth}"
@@ -259,7 +335,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_period_toggle, dayText)
             views.setTextColor(
                 R.id.widget_period_toggle,
-                context.getColor(if (isPeriod) R.color.widget_accent else R.color.widget_text),
+                if (isPeriod) style.accent else style.text,
             )
             val status = context.getString(
                 if (isPeriod) R.string.widget_period_status_on else R.string.widget_period_status_off,
@@ -281,12 +357,16 @@ class TodayWidgetProvider : AppWidgetProvider() {
             today: LocalDate,
             entry: DayEntry?,
             showFlow: Boolean,
+            style: WidgetStyle,
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_medium)
-            bindHeader(views, context, today, entry)
+            applyRootChrome(views, style)
+            applyCommonChrome(views, style)
+            bindHeader(views, context, today, entry, style)
             if (showFlow) {
-                bindFlow(views, context, entry)
+                bindFlow(views, context, entry, style)
             }
+            views.setTextColor(R.id.widget_edit_details, style.accent)
             views.setOnClickPendingIntent(
                 R.id.widget_date,
                 openTodayDetailsPendingIntent(context, REQUEST_OPEN_DATE),
@@ -302,26 +382,68 @@ class TodayWidgetProvider : AppWidgetProvider() {
             context: Context,
             today: LocalDate,
             entry: DayEntry?,
-            minWidth: Int,
-            minHeight: Int,
             categoryOrder: List<LogCategory>,
+            catalog: CustomLogCatalog,
             widgetId: Int,
+            style: WidgetStyle,
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_tall)
-            bindHeader(views, context, today, entry)
+            applyRootChrome(views, style)
+            applyCommonChrome(views, style)
+            bindHeader(views, context, today, entry, style)
             if (LogCategory.FLOW in categoryOrder) {
-                bindFlow(views, context, entry)
+                bindFlow(views, context, entry, style)
             }
-            bindLabelSlots(views, context, entry, minWidth, minHeight, categoryOrder, widgetId)
+            views.setPendingIntentTemplate(
+                R.id.widget_list,
+                broadcastPendingIntent(
+                    context = context,
+                    requestCode = REQUEST_LABEL_ITEM,
+                    action = ACTION_TOGGLE_LABEL_ITEM,
+                    mutable = true,
+                ),
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val rows = buildWidgetRows(context, entry, categoryOrder, catalog)
+                val items = RemoteViews.RemoteCollectionItems.Builder()
+                    .setHasStableIds(true)
+                    .setViewTypeCount(2)
+                rows.forEachIndexed { index, row ->
+                    when (row) {
+                        is WidgetRow.Header -> items.addItem(
+                            index.toLong(),
+                            widgetHeaderViews(context, row.title, style),
+                        )
+                        is WidgetRow.Label -> items.addItem(
+                            index.toLong(),
+                            widgetLabelViews(context, row, style).apply {
+                                setOnClickFillInIntent(R.id.widget_list_item, labelFillInIntent(row))
+                            },
+                        )
+                    }
+                }
+                views.setRemoteAdapter(R.id.widget_list, items.build())
+            } else {
+                views.setRemoteAdapter(R.id.widget_list, Intent(context, TodayWidgetService::class.java))
+            }
             views.setOnClickPendingIntent(
                 R.id.widget_date,
                 openTodayDetailsPendingIntent(context, REQUEST_OPEN_DATE),
             )
-            views.setOnClickPendingIntent(
-                R.id.widget_edit_details,
-                openTodayDetailsPendingIntent(context, REQUEST_OPEN_EDIT),
-            )
             return views
+        }
+
+        private fun applyRootChrome(views: RemoteViews, style: WidgetStyle) {
+            views.setInt(R.id.widget_root, "setBackgroundResource", style.backgroundRes)
+        }
+
+        private fun applyCommonChrome(views: RemoteViews, style: WidgetStyle) {
+            views.setTextColor(R.id.widget_date, style.text)
+            views.setInt(R.id.widget_period_toggle, "setBackgroundResource", style.chipRes)
+            views.setTextColor(R.id.widget_flow_label, style.muted)
+            views.setInt(R.id.widget_flow_light_chip, "setBackgroundResource", style.chipRes)
+            views.setInt(R.id.widget_flow_medium_chip, "setBackgroundResource", style.chipRes)
+            views.setInt(R.id.widget_flow_heavy_chip, "setBackgroundResource", style.chipRes)
         }
 
         private fun bindLabelSlots(
@@ -472,6 +594,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             context: Context,
             today: LocalDate,
             entry: DayEntry?,
+            style: WidgetStyle,
         ) {
             val locale = context.resources.configuration.locales[0]
             views.setTextViewText(R.id.widget_date, today.formatForDisplay(locale))
@@ -484,7 +607,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             )
             views.setTextColor(
                 R.id.widget_period_toggle,
-                context.getColor(if (isPeriod) R.color.widget_accent else R.color.widget_text),
+                if (isPeriod) style.accent else style.text,
             )
             views.setContentDescription(
                 R.id.widget_period_toggle,
@@ -498,7 +621,12 @@ class TodayWidgetProvider : AppWidgetProvider() {
             )
         }
 
-        private fun bindFlow(views: RemoteViews, context: Context, entry: DayEntry?) {
+        private fun bindFlow(
+            views: RemoteViews,
+            context: Context,
+            entry: DayEntry?,
+            style: WidgetStyle,
+        ) {
             val isPeriod = entry?.isPeriodDay == true
             val flowOptions = listOf(
                 Triple(FlowLevel.LIGHT, R.id.widget_flow_light, REQUEST_FLOW_LIGHT),
@@ -511,13 +639,11 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(viewId, if (selected) "✓ $label" else label)
                 views.setTextColor(
                     viewId,
-                    context.getColor(
-                        when {
-                            !isPeriod -> R.color.widget_muted
-                            selected -> R.color.widget_accent
-                            else -> R.color.widget_text
-                        },
-                    ),
+                    when {
+                        !isPeriod -> style.muted
+                        selected -> style.accent
+                        else -> style.text
+                    },
                 )
                 views.setOnClickPendingIntent(
                     viewId,
@@ -538,16 +664,19 @@ class TodayWidgetProvider : AppWidgetProvider() {
             action: String,
             extraKey: String? = null,
             extraValue: String? = null,
+            mutable: Boolean = false,
         ): PendingIntent {
             val intent = Intent(context, TodayWidgetProvider::class.java).setAction(action)
             if (extraKey != null && extraValue != null) {
                 intent.putExtra(extraKey, extraValue)
             }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
             return PendingIntent.getBroadcast(
                 context,
                 requestCode,
                 intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                flags,
             )
         }
 
@@ -576,6 +705,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
         private const val REQUEST_OPEN_EDIT = 101
         private const val REQUEST_LABEL_BASE = 1000
         private const val REQUEST_CATEGORY_PAGE_BASE = 2000
+        private const val REQUEST_LABEL_ITEM = 3000
         private const val TALL_MIN_HEIGHT_DP = 160
         private const val MEDIUM_MIN_HEIGHT_DP = 130
         private const val SLOT_COUNT = 20

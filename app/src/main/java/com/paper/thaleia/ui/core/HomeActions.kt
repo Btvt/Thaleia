@@ -17,6 +17,7 @@ data class HomeActions(
     val onTodayPeriodDayChanged: (Boolean) -> Unit,
     val onTodayFlowSelected: (FlowLevel) -> Unit,
     val onTodayLabelToggled: (LogLabel) -> Unit,
+    val onTodayCustomLabelToggled: (String) -> Unit = {},
     val onTodayWeightChanged: (String) -> Unit,
     val onTodayNoteChanged: (String) -> Unit,
     val onSaveToday: () -> Unit,

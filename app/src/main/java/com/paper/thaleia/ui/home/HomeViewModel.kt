@@ -73,11 +73,13 @@ data class HomeUiState(
     val todayIsPeriodDay: Boolean = false,
     val todayFlow: FlowLevel = FlowLevel.MEDIUM,
     val todayLabels: Set<LogLabel> = emptySet(),
+    val todayCustomLabels: Set<String> = emptySet(),
     val todayWeightKg: Float? = null,
     val todayNote: String = "",
     val todayDraftIsPeriodDay: Boolean = false,
     val todayDraftFlow: FlowLevel = FlowLevel.MEDIUM,
     val todayDraftLabels: Set<LogLabel> = emptySet(),
+    val todayDraftCustomLabels: Set<String> = emptySet(),
     val todayDraftWeightText: String = "",
     val todayDraftNote: String = "",
     val todayExpanded: Boolean = false,
@@ -108,6 +110,7 @@ fun homeUiState(
     val savedIsPeriodDay = todayEntry?.isPeriodDay == true
     val savedFlow = todayEntry?.flowLevel?.takeUnless { it == FlowLevel.NONE } ?: FlowLevel.MEDIUM
     val savedLabels = todayEntry?.labels.orEmpty()
+    val savedCustomLabels = todayEntry?.customLabels.orEmpty()
     val savedWeight = todayEntry?.weightKg
     val savedNote = todayEntry?.note.orEmpty()
     return HomeUiState(
@@ -152,11 +155,13 @@ fun homeUiState(
         todayIsPeriodDay = savedIsPeriodDay,
         todayFlow = savedFlow,
         todayLabels = savedLabels,
+        todayCustomLabels = savedCustomLabels,
         todayWeightKg = savedWeight,
         todayNote = savedNote,
         todayDraftIsPeriodDay = savedIsPeriodDay,
         todayDraftFlow = savedFlow,
         todayDraftLabels = savedLabels,
+        todayDraftCustomLabels = savedCustomLabels,
         todayDraftWeightText = savedWeight?.let(::formatWeightKgInput).orEmpty(),
         todayDraftNote = savedNote,
     )
@@ -198,6 +203,7 @@ class HomeViewModel(
                 todayDraftIsPeriodDay = it.todayIsPeriodDay,
                 todayDraftFlow = it.todayFlow,
                 todayDraftLabels = it.todayLabels,
+                todayDraftCustomLabels = it.todayCustomLabels,
                 todayDraftWeightText = it.todayWeightKg?.let(::formatWeightKgInput).orEmpty(),
                 todayDraftNote = it.todayNote,
                 todayError = false,
@@ -229,6 +235,18 @@ class HomeViewModel(
         }
     }
 
+    fun onTodayCustomLabelToggled(labelId: String) {
+        val state = _uiState.value
+        if (state.todaySaving || state.todayDate == null) return
+        _uiState.update {
+            val selected = it.todayDraftCustomLabels
+            it.copy(
+                todayDraftCustomLabels = if (labelId in selected) selected - labelId else selected + labelId,
+                todayError = false,
+            )
+        }
+    }
+
     fun onTodayWeightChanged(text: String) {
         val state = _uiState.value
         if (state.todaySaving || state.todayDate == null) return
@@ -249,13 +267,16 @@ class HomeViewModel(
         val isPeriodDay = state.todayDraftIsPeriodDay
         val flow = state.todayDraftFlow
         val labels = state.todayDraftLabels
+        val customLabels = state.todayDraftCustomLabels
         val weightKg = parseWeightKg(state.todayDraftWeightText)
         val note = state.todayDraftNote
         val today = state.todayDate
         _uiState.update { it.copy(todaySaving = true, todayError = false) }
         viewModelScope.launch {
             try {
-                if (!isPeriodDay && labels.isEmpty() && note.isBlank() && weightKg == null) {
+                if (!isPeriodDay && labels.isEmpty() && customLabels.isEmpty() &&
+                    note.isBlank() && weightKg == null
+                ) {
                     repository.deleteDayDetails(today)
                 } else {
                     repository.saveDayDetails(
@@ -263,6 +284,7 @@ class HomeViewModel(
                         isPeriodDay = isPeriodDay,
                         flow = if (isPeriodDay) flow else null,
                         labels = labels,
+                        customLabels = customLabels,
                         note = note,
                         weightKg = weightKg,
                     )

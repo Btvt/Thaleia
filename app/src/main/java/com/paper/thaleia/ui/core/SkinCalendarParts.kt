@@ -436,6 +436,14 @@ fun SkinCalendarCell(
         AppSkin.BOTANICAL, AppSkin.MINIMALIST -> 8.dp
         else -> 3.dp
     }
+    val cycleBubbleInset = when (skin) {
+        AppSkin.BOTANICAL -> 6.dp
+        else -> markerInset
+    }
+    val cycleBubbleSize = when (skin) {
+        AppSkin.BOTANICAL -> 13.dp
+        else -> 15.dp
+    }
 
     Box(
         modifier = Modifier
@@ -459,8 +467,8 @@ fun SkinCalendarCell(
             Box(
                 modifier = Modifier
                     .align(markerAlignment)
-                    .padding(top = markerInset, start = if (circleCell) 0.dp else markerInset)
-                    .size(15.dp)
+                    .padding(top = cycleBubbleInset, start = if (circleCell) 0.dp else cycleBubbleInset)
+                    .size(cycleBubbleSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surface)
                     .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),

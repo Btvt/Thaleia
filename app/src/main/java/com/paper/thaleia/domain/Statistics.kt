@@ -20,8 +20,18 @@ data class DailyStatistics(
     val weightValues: List<Float?>,
     val hasAnyData: Boolean,
 ) {
-    fun labelValues(label: LogLabel): List<Float> =
-        dates.map { date -> if (label in entriesByDate[date]?.labels.orEmpty()) 1f else 0f }
+    fun labelValues(label: LogLabel): List<Float> = labelValues(label.key)
+
+    /** [key] is a built-in label key or a custom label id. */
+    fun labelValues(key: String): List<Float> = dates.map { date ->
+        val entry = entriesByDate[date]
+        val logged = if (LogLabel.fromKey(key) != null) {
+            entry?.labels.orEmpty().any { it.key == key }
+        } else {
+            key in entry?.customLabels.orEmpty()
+        }
+        if (logged) 1f else 0f
+    }
 
     fun periodValues(): List<Float> =
         dates.map { date -> if (entriesByDate[date]?.isPeriodDay == true) 1f else 0f }
@@ -33,19 +43,27 @@ data class DailyStatistics(
         if (entry?.isPeriodDay == true && flow == level && level != FlowLevel.NONE) 1f else 0f
     }
 
-    fun labelDayCount(label: LogLabel): Int =
-        labelValues(label).count { it > 0f }
+    fun labelDayCount(label: LogLabel): Int = labelDayCount(label.key)
 
-    fun categoryLoggedDays(category: LogCategory): Int = when (category) {
-        LogCategory.WEIGHT -> weightValues.count { it != null }
-        LogCategory.FLOW -> dates.count { date ->
-            val entry = entriesByDate[date]
-            entry?.isPeriodDay == true ||
-                entry?.flowLevel?.let { it != FlowLevel.NONE } == true ||
-                LogLabel.BLOOD_CLOTS in entry?.labels.orEmpty()
-        }
-        else -> dates.count { date ->
-            entriesByDate[date]?.labels.orEmpty().any { it.category == category }
+    fun labelDayCount(key: String): Int = labelValues(key).count { it > 0f }
+
+    fun categoryLoggedDays(category: LogCategory): Int = categoryLoggedDays(category.key, null)
+
+    /** Counts days with a built-in category key or a custom category id. */
+    fun categoryLoggedDays(categoryKey: String, catalog: CustomLogCatalog? = null): Int {
+        val category = LogCategory.fromKey(categoryKey)
+        if (category == LogCategory.WEIGHT) return weightValues.count { it != null }
+        val customIds = catalog?.labelsFor(categoryKey)?.map { it.id }?.toSet().orEmpty()
+        return dates.count { date ->
+            val entry = entriesByDate[date] ?: return@count false
+            val builtInLogged = when (category) {
+                LogCategory.FLOW -> entry.isPeriodDay ||
+                    entry.flowLevel?.let { it != FlowLevel.NONE } == true ||
+                    LogLabel.BLOOD_CLOTS in entry.labels
+                null -> false
+                else -> entry.labels.any { it.category == category }
+            }
+            builtInLogged || entry.customLabels.any { it in customIds }
         }
     }
 
@@ -60,6 +78,7 @@ data class DailyStatistics(
                 entry?.isPeriodDay == true && flow == filter.level && filter.level != FlowLevel.NONE
             }
             is StatisticsFilter.LABEL -> filter.label in entry?.labels.orEmpty()
+            is StatisticsFilter.CUSTOM_LABEL -> filter.id in entry?.customLabels.orEmpty()
         }
     }
 }
@@ -69,6 +88,7 @@ sealed interface StatisticsFilter {
     data object WEIGHT_LOGGED : StatisticsFilter
     data class FLOW_LEVEL(val level: FlowLevel) : StatisticsFilter
     data class LABEL(val label: LogLabel) : StatisticsFilter
+    data class CUSTOM_LABEL(val id: String) : StatisticsFilter
 }
 
 private fun FlowLevel.weight(): Int = when (this) {
@@ -105,7 +125,8 @@ fun dailyStatistics(
     }
     val weightValues = dates.map { day -> byDate[day]?.weightKg }
     val hasData = byDate.values.any { entry ->
-        entry.isPeriodDay || entry.labels.isNotEmpty() || entry.weightKg != null
+        entry.isPeriodDay || entry.labels.isNotEmpty() ||
+            entry.customLabels.isNotEmpty() || entry.weightKg != null
     }
     return DailyStatistics(
         startDate = startDate,

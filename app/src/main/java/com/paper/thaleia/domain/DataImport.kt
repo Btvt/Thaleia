@@ -96,6 +96,7 @@ private fun mergeDayEntries(
 private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
     val isPeriodDay = existing.isPeriodDay || incoming.isPeriodDay
     val incomingHasDetails = incoming.labels.isNotEmpty() ||
+        incoming.customLabels.isNotEmpty() ||
         incoming.note != null ||
         incoming.weightKg != null ||
         (incoming.flowLevel != null &&
@@ -108,6 +109,7 @@ private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
         )
     }
     val existingHasDetails = existing.labels.isNotEmpty() ||
+        existing.customLabels.isNotEmpty() ||
         existing.note != null ||
         existing.weightKg != null ||
         (existing.flowLevel != null &&
@@ -117,7 +119,7 @@ private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
         return incoming.copy(isPeriodDay = isPeriodDay)
     }
     if (incoming.isPeriodDay && incoming.labels.isEmpty() &&
-        incoming.note == null && incoming.weightKg == null &&
+        incoming.customLabels.isEmpty() && incoming.note == null && incoming.weightKg == null &&
         (incoming.flowLevel == null || incoming.flowLevel == FlowLevel.MEDIUM) &&
         existingHasDetails
     ) {
