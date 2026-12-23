@@ -78,7 +78,7 @@ fun UpdatePrompts(settingsStore: SettingsStore) {
             release = release,
             onDismiss = { availableUpdate = null },
             onUpdate = {
-                openUrl(context, updateDownloadUrl(release))
+                openUrl(context, updateDownloadUrl(release, BuildConfig.DEBUG))
                 availableUpdate = null
             },
         )

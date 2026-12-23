@@ -4,9 +4,11 @@ data class ReleaseInfo(
     val tagName: String,
     val releaseUrl: String,
     val apkUrl: String? = null,
+    val debugApkUrl: String? = null,
 )
 
-fun updateDownloadUrl(release: ReleaseInfo): String = release.apkUrl ?: release.releaseUrl
+fun updateDownloadUrl(release: ReleaseInfo, isDebug: Boolean = false): String =
+    (if (isDebug) release.debugApkUrl else release.apkUrl) ?: release.releaseUrl
 
 /**
  * Returns true when [latestTag] is a newer version than [currentVersion].

@@ -39,4 +39,22 @@ class UpdateCheckTest {
         assertTrue(updateDownloadUrl(withApk) == "https://example/app.apk")
         assertTrue(updateDownloadUrl(withoutApk) == "https://example/release")
     }
+
+    @Test
+    fun `debug build downloads debug apk`() {
+        val release = ReleaseInfo(
+            "v1.1",
+            "https://example/release",
+            apkUrl = "https://example/app.apk",
+            debugApkUrl = "https://example/app-debug.apk",
+        )
+        assertTrue(updateDownloadUrl(release, isDebug = false) == "https://example/app.apk")
+        assertTrue(updateDownloadUrl(release, isDebug = true) == "https://example/app-debug.apk")
+    }
+
+    @Test
+    fun `debug build falls back to release page without debug apk`() {
+        val release = ReleaseInfo("v1.1", "https://example/release", "https://example/app.apk")
+        assertTrue(updateDownloadUrl(release, isDebug = true) == "https://example/release")
+    }
 }

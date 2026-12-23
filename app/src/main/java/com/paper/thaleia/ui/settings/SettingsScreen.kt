@@ -1101,7 +1101,7 @@ fun SettingsScreen(
             release = release,
             onDismiss = onDismissUpdateDialog,
             onUpdate = {
-                openUrl(context, updateDownloadUrl(release))
+                openUrl(context, updateDownloadUrl(release, BuildConfig.DEBUG))
                 onDismissUpdateDialog()
             },
         )
