@@ -508,6 +508,12 @@
     <string name="settings_update_checks_title">Check for updates automatically</string>
     <string name="settings_update_checks_help">Thaleia contacts GitHub once a day to look for a new release. No cycle data is sent. Turn this off to stop all network use.</string>
     <string name="settings_check_updates_action">Check for updates</string>
+    <string name="patch_notes_open_action">Patch notes</string>
+    <string name="patch_notes_title">Patch notes</string>
+    <string name="patch_notes_body_021">• Botanical is now the default skin.\n• Shorter calendar day cells give the selected day panel more room.\n• Removed the + button on Botanical and Solstice and the Log period button on all home pages.\n• Removed the Back button on Calendar, Statistics and Settings.\n• Calendar day shapes no longer cut the cycle day bubble and markers.\n• The GitHub link is now inside the About card on Help.\n• Fixed the Home cycle day when you log a future period start.\n• Added a small personal note at the end of Help.</string>
+    <string name="patch_notes_body_020">• Six skins: Editorial, Botanical, Minimalist, Rosewater, Aether and Solstice.\n• New Aether and Solstice home pages.\n• A launcher icon for each skin.\n• Reorder log categories in Settings, or turn a category off.\n• Light and dark colors that follow the system theme.\n• Fixed two Home messages with percent signs that could crash the app.</string>
+    <string name="patch_notes_body_010">• Statistics graphs for flow, mood, symptoms, vaginal discharge, digestion, contraception and weight.\n• Numbers view with totals and occurrence counts for each label.\n• Calendar statistics with filter rows.\n• PDF reports from the statistics view.\n• More logging labels: mood, symptoms, vaginal discharge, digestion and stools, contraception and weight.\n• Calendar improvements: centered day numbers, clearer icons, month and year jump, better cycle day bubbles, and top-bar buttons for Notifications and Graphs.\n• Widget improvements: responsive layouts, paged category rows and larger icons.\n• Settings and display: category order, smaller section gaps, better dark-mode colors and an updated Help page.</string>
+    <string name="patch_notes_body_001">• Log period days, flow, symptoms and notes.\n• Month calendar with drag to log period ranges.\n• Home page with quick update, cycle progression, phases and fertile window.\n• Next period estimate, late-cycle count and phase descriptions.\n• Daily check-in and custom reminders.\n• Notifications screen with reminder settings.\n• Home-screen widget.\n• Pause tracking.\n• Launcher shortcuts to log a period day.\n• Export and import a JSON backup, and delete all data.\n• English and French, with a language setting and offline Help.\n• Optional GitHub update check, off until you allow it.</string>
     <string name="settings_checking_updates">Checking for updates…</string>
     <string name="settings_up_to_date">You are on the latest version.</string>
     <string name="settings_update_check_failed_title">Update check failed</string>
@@ -571,6 +577,7 @@
     <string name="help_open_source_title">Open source</string>
     <string name="help_open_source_body">Thaleia is open source. Open the code on GitHub.</string>
     <string name="help_disclaimer_body">Thaleia is not a medical device or a method of contraception. It does not provide medical advice. Estimates can be wrong.</string>
+    <string name="help_private_joke">It was for my gf y\'all. Got fed up she got ads, paywall, data leak and stuff. Keep your shit at home.\nI don\'t need your money. I mean, I do want money, just give me Steam gift cards.</string>
 
     <string name="settings_reminders_pause_tracking_title">Pause tracking</string>
     <string name="settings_reminders_pause_tracking_help">When enabled, all reminders are disabled and no new periods will be tracked.</string>

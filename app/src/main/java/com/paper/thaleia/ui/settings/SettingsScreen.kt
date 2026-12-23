@@ -90,6 +90,7 @@ fun SettingsRoute(
     viewModel: SettingsViewModel,
     onOpenHelp: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenPatchNotes: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val exportLauncher = rememberLauncherForActivityResult(
@@ -149,6 +150,7 @@ fun SettingsRoute(
         onCategoryOrderChanged = viewModel::setCategoryOrder,
         onCategoryEnabledChanged = viewModel::setCategoryEnabled,
         onOpenHelp = onOpenHelp,
+        onOpenPatchNotes = onOpenPatchNotes,
         onExport = { exportLauncher.launch(exportFileName) },
         onImport = { importLauncher.launch(arrayOf("*/*")) },
         onConfirmImport = viewModel::confirmImport,
@@ -185,6 +187,7 @@ fun SettingsScreen(
       onCategoryOrderChanged: (List<LogCategory>) -> Unit,
       onCategoryEnabledChanged: (LogCategory, Boolean) -> Unit = { _, _ -> },
       onOpenHelp: () -> Unit,
+      onOpenPatchNotes: () -> Unit = {},
       onExport: () -> Unit,
       onImport: () -> Unit,
       onConfirmImport: (ImportMode) -> Unit,
@@ -591,6 +594,12 @@ fun SettingsScreen(
                         },
                     ),
                 )
+            }
+            SkinOutlinedButton(
+                onClick = onOpenPatchNotes,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.patch_notes_open_action))
             }
         }
     }

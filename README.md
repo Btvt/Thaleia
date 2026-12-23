@@ -7,8 +7,12 @@
 ## What it is
 
 Thaleia is a local Android app to log periods, review them on a calendar, and
-see estimates for the next period and cycle phases. Estimates are not medical
-advice and not a method of contraception.
+see estimates for the next period and cycle phases. Privacy by design is the
+goal. Unlike most similar apps, it has [no ads, no account, no tracking, no
+paywall and no subscription](https://www.youtube.com/shorts/VuwK-THpFow), and there never will be. Your data stays on your phone.
+
+<sub>*It was for my gf y'all. Got fed up she got ads, paywall, data leak and stuff. Keep your shit at home.
+I don't need your money. I mean, I do want money, just give me Steam gift cards.*</sub>
 
 ![The six Thaleia home pages fanned out like a hand of cards](docs/home-previews.png)
 

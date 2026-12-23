@@ -55,6 +55,7 @@ private object Routes {
     const val SETTINGS = "settings"
     const val APPEARANCE = "appearance"
     const val HELP = "help"
+    const val PATCH_NOTES = "patch_notes"
     const val NOTIFICATIONS = "notifications"
     const val STATISTICS = "statistics"
     const val CYCLE_PHASES = "cycle_phases"
@@ -155,6 +156,7 @@ fun ThaleiaApp(
                     viewModel = viewModel,
                     onOpenHelp = { navController.navigate(Routes.HELP) },
                     onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
+                    onOpenPatchNotes = { navController.navigate(Routes.PATCH_NOTES) },
                 )
             }
 
@@ -171,6 +173,10 @@ fun ThaleiaApp(
 
             composable(Routes.HELP) {
                 HelpRoute(onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.PATCH_NOTES) {
+                PatchNotesRoute(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.NOTIFICATIONS) {
