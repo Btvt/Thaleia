@@ -1142,6 +1142,12 @@ private fun calendarFilterGroups(
                         R.drawable.ic_phase_menstrual,
                     ),
                     CalendarFilterEntry(
+                        "pregnancy",
+                        stringResource(R.string.statistics_filter_pregnancy),
+                        StatisticsFilter.PREGNANCY_DAY,
+                        R.drawable.ic_baby,
+                    ),
+                    CalendarFilterEntry(
                         "flow_light",
                         stringResource(R.string.day_log_flow_light),
                         StatisticsFilter.FLOW_LEVEL(FlowLevel.LIGHT),

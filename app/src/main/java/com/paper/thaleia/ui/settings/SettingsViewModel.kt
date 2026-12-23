@@ -83,6 +83,7 @@ data class SettingsUiState(
     val customCatalog: CustomLogCatalog = CustomLogCatalog(),
     val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
     val showCycleDayNumbers: Boolean = false,
+    val showFertileWindow: Boolean = true,
     val updateChecksEnabled: Boolean = false,
     val notificationsAllowed: Boolean = true,
     val isBusy: Boolean = false,
@@ -120,6 +121,7 @@ class SettingsViewModel(
             customCatalog = settingsStore.loadCustomLogCatalog(),
             cycleDurationSettings = settingsStore.loadCycleDurationSettings(),
             showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
+            showFertileWindow = settingsStore.loadShowFertileWindow(),
             updateChecksEnabled = settingsStore.loadUpdateChecksEnabled(),
             notificationsAllowed = notificationPermission.isAllowed(),
             debugSampleActive = readDebugSampleActive(),
@@ -138,6 +140,7 @@ class SettingsViewModel(
         val customCatalog = settingsStore.loadCustomLogCatalog()
         val cycleDurationSettings = settingsStore.loadCycleDurationSettings()
         val showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers()
+        val showFertileWindow = settingsStore.loadShowFertileWindow()
         val updateChecksEnabled = settingsStore.loadUpdateChecksEnabled()
         val notificationsAllowed = notificationPermission.isAllowed()
         val debugSampleActive = readDebugSampleActive()
@@ -149,6 +152,7 @@ class SettingsViewModel(
                 state.customCatalog == customCatalog &&
                 state.cycleDurationSettings == cycleDurationSettings &&
                 state.showCycleDayNumbers == showCycleDayNumbers &&
+                state.showFertileWindow == showFertileWindow &&
                 state.updateChecksEnabled == updateChecksEnabled &&
                 state.notificationsAllowed == notificationsAllowed &&
                 state.debugSampleActive == debugSampleActive
@@ -162,6 +166,7 @@ class SettingsViewModel(
                     customCatalog = customCatalog,
                     cycleDurationSettings = cycleDurationSettings,
                     showCycleDayNumbers = showCycleDayNumbers,
+                    showFertileWindow = showFertileWindow,
                     updateChecksEnabled = updateChecksEnabled,
                     notificationsAllowed = notificationsAllowed,
                     debugSampleActive = debugSampleActive,
@@ -266,6 +271,12 @@ class SettingsViewModel(
         if (_uiState.value.showCycleDayNumbers == enabled) return
         settingsStore.saveShowCycleDayNumbers(enabled)
         _uiState.update { it.copy(showCycleDayNumbers = enabled) }
+    }
+
+    fun setShowFertileWindow(enabled: Boolean) {
+        if (_uiState.value.showFertileWindow == enabled) return
+        settingsStore.saveShowFertileWindow(enabled)
+        _uiState.update { it.copy(showFertileWindow = enabled) }
     }
 
     private fun updateCycleDurations(
@@ -533,6 +544,7 @@ class SettingsViewModel(
                         customCatalog = CustomLogCatalog(),
                         cycleDurationSettings = CycleDurationSettings(),
                         showCycleDayNumbers = false,
+                        showFertileWindow = true,
                         updateChecksEnabled = false,
                         notificationsAllowed = notificationPermission.isAllowed(),
                         availableUpdate = null,

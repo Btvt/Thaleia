@@ -5,6 +5,7 @@ import java.time.LocalDate
 data class DayEntryValues(
     val date: LocalDate,
     val isPeriodDay: Boolean = false,
+    val isPregnancyDay: Boolean = false,
     val flowLevel: FlowLevel? = null,
     val labels: Set<LogLabel> = emptySet(),
     val customLabels: Set<String> = emptySet(),
@@ -41,6 +42,7 @@ fun markPeriodDayValues(
     return (existing ?: DayEntryValues(date = date)).copy(
         date = date,
         isPeriodDay = true,
+        isPregnancyDay = false,
         flowLevel = nextFlow,
     )
 }
@@ -48,7 +50,8 @@ fun markPeriodDayValues(
 fun unmarkPeriodDayValues(existing: DayEntryValues?): DayEntryValues? {
     if (existing == null) return null
     val unmarked = existing.copy(isPeriodDay = false, flowLevel = null)
-    val hasDetails = unmarked.labels.isNotEmpty() ||
+    val hasDetails = unmarked.isPregnancyDay ||
+        unmarked.labels.isNotEmpty() ||
         unmarked.customLabels.isNotEmpty() ||
         !unmarked.note.isNullOrBlank() ||
         unmarked.weightKg != null
@@ -65,20 +68,56 @@ fun togglePeriodDayValues(
     unmarkPeriodDayValues(existing)
 }
 
+fun markPregnancyDayValues(
+    existing: DayEntryValues?,
+    date: LocalDate,
+): DayEntryValues =
+    (existing ?: DayEntryValues(date = date)).copy(
+        date = date,
+        isPeriodDay = false,
+        isPregnancyDay = true,
+        flowLevel = null,
+    )
+
+fun unmarkPregnancyDayValues(existing: DayEntryValues?): DayEntryValues? {
+    if (existing == null) return null
+    val unmarked = existing.copy(isPregnancyDay = false)
+    val hasDetails = unmarked.isPeriodDay ||
+        unmarked.labels.isNotEmpty() ||
+        unmarked.customLabels.isNotEmpty() ||
+        !unmarked.note.isNullOrBlank() ||
+        unmarked.weightKg != null
+    return if (hasDetails) unmarked else null
+}
+
+fun togglePregnancyDayValues(
+    existing: DayEntryValues?,
+    date: LocalDate,
+    isPregnancyDay: Boolean,
+): DayEntryValues? = if (isPregnancyDay) {
+    markPregnancyDayValues(existing, date)
+} else {
+    unmarkPregnancyDayValues(existing)
+}
+
 fun saveDayEntryValues(
     date: LocalDate,
     isPeriodDay: Boolean,
+    isPregnancyDay: Boolean = false,
     flow: FlowLevel? = null,
     labels: Set<LogLabel> = emptySet(),
     customLabels: Set<String> = emptySet(),
     note: String? = null,
     weightKg: Float? = null,
 ): DayEntryValues {
+    // Period days and pregnancy days are mutually exclusive; both can still be off.
+    val finalPeriod = isPeriodDay && !isPregnancyDay
     val normalizedFlow = flow?.takeUnless { it == FlowLevel.NONE }
-    val finalFlow = if (isPeriodDay) normalizedFlow ?: FlowLevel.MEDIUM else normalizedFlow
+    val finalFlow = if (finalPeriod) normalizedFlow ?: FlowLevel.MEDIUM else normalizedFlow
     return DayEntryValues(
         date = date,
-        isPeriodDay = isPeriodDay,
+        isPeriodDay = finalPeriod,
+        isPregnancyDay = isPregnancyDay,
         flowLevel = finalFlow,
         labels = labels,
         customLabels = customLabels.filter { it.isNotBlank() }.toSet(),
@@ -90,6 +129,7 @@ fun saveDayEntryValues(
 fun saveDayEditValues(
     date: LocalDate,
     isPeriodDay: Boolean,
+    isPregnancyDay: Boolean = false,
     selectedFlow: FlowLevel,
     labels: Set<LogLabel>,
     customLabels: Set<String> = emptySet(),
@@ -105,6 +145,7 @@ fun saveDayEditValues(
     return saveDayEntryValues(
         date = date,
         isPeriodDay = isPeriodDay,
+        isPregnancyDay = isPregnancyDay,
         flow = flow,
         labels = labels,
         customLabels = customLabels,

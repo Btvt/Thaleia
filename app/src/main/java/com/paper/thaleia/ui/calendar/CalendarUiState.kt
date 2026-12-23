@@ -5,7 +5,9 @@ import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.CalendarRangeSelection
 import com.paper.thaleia.domain.CalendarSelectionState
 import com.paper.thaleia.domain.CycleDurationSettings
+import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleRecord
+import com.paper.thaleia.domain.PregnancyState
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -38,12 +40,18 @@ data class CalendarUiState(
     val estimatedNextStart: LocalDate? = null,
     val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
     val showCycleDayNumbers: Boolean = false,
+    val showFertileWindow: Boolean = true,
     val selectedDate: LocalDate? = null,
     val rangeSelection: CalendarRangeSelection? = null,
     val highlightRange: CalendarDateRange? = null,
     val isPaused: Boolean = false,
+    val pregnancyActive: Boolean = false,
+    val pregnancyRange: ClosedRange<LocalDate>? = null,
+    val pregnancyState: PregnancyState = PregnancyState(),
+    val manualCyclePhase: CyclePhase? = null,
     val dialog: CalendarDialog? = null,
     val message: CalendarMessage? = null,
+    val savedConfirmation: Boolean = false,
     val isLoading: Boolean = true,
     val hasError: Boolean = false,
 ) {

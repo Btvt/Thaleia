@@ -30,9 +30,11 @@ import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.ui.PhaseDescriptionText
+import com.paper.thaleia.ui.PregnancyPhaseDescriptionText
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.descriptionRes
 import com.paper.thaleia.ui.labelRes
+import com.paper.thaleia.ui.pregnancyPhaseTitleRes
 import com.paper.thaleia.ui.skins.aether.AetherHomeScreen
 import com.paper.thaleia.ui.skins.botanical.BotanicalHomeScreen
 import com.paper.thaleia.ui.skins.editorial.EditorialHomeScreen
@@ -51,6 +53,9 @@ fun HomeRoute(
     onOpenNotifications: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenCyclePhases: () -> Unit,
+    onOpenPregnancy: () -> Unit,
+    onOpenJournal: () -> Unit = {},
+    onOpenPregnancyPhases: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -63,8 +68,12 @@ fun HomeRoute(
         onOpenNotifications = onOpenNotifications,
         onOpenStatistics = onOpenStatistics,
         onOpenCyclePhases = onOpenCyclePhases,
+        onOpenPregnancy = onOpenPregnancy,
+        onOpenJournal = onOpenJournal,
+        onOpenPregnancyPhases = onOpenPregnancyPhases,
         onExpandToday = viewModel::expandToday,
         onTodayPeriodDayChanged = viewModel::onTodayPeriodDayChanged,
+        onTodayPregnancyDayChanged = viewModel::onTodayPregnancyDayChanged,
         onTodayFlowSelected = viewModel::onTodayFlowSelected,
         onTodayLabelToggled = viewModel::onTodayLabelToggled,
         onTodayCustomLabelToggled = viewModel::onTodayCustomLabelToggled,
@@ -94,8 +103,12 @@ fun HomeScreen(
     onOpenNotifications: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenCyclePhases: () -> Unit,
+    onOpenPregnancy: () -> Unit = {},
+    onOpenJournal: () -> Unit = {},
+    onOpenPregnancyPhases: () -> Unit = {},
     onExpandToday: () -> Unit,
     onTodayPeriodDayChanged: (Boolean) -> Unit,
+    onTodayPregnancyDayChanged: (Boolean) -> Unit = {},
     onTodayFlowSelected: (FlowLevel) -> Unit,
     onTodayLabelToggled: (LogLabel) -> Unit,
     onTodayCustomLabelToggled: (String) -> Unit = {},
@@ -114,6 +127,7 @@ fun HomeScreen(
     onDismissBackupError: () -> Unit = {},
 ) {
     var showPhaseInfo by rememberSaveable { mutableStateOf(false) }
+    var showPregnancyInfo by rememberSaveable { mutableStateOf(false) }
     var backupPassphrase by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(uiState.foundBackupPassphrasePrompt) {
         if (!uiState.foundBackupPassphrasePrompt) {
@@ -138,8 +152,11 @@ fun HomeScreen(
         onOpenNotifications = onOpenNotifications,
         onOpenStatistics = onOpenStatistics,
         onOpenCyclePhases = onOpenCyclePhases,
+        onOpenPregnancy = onOpenPregnancy,
+        onOpenJournal = onOpenJournal,
         onExpandToday = onExpandToday,
         onTodayPeriodDayChanged = onTodayPeriodDayChanged,
+        onTodayPregnancyDayChanged = onTodayPregnancyDayChanged,
         onTodayFlowSelected = onTodayFlowSelected,
         onTodayLabelToggled = onTodayLabelToggled,
         onTodayCustomLabelToggled = onTodayCustomLabelToggled,
@@ -148,6 +165,7 @@ fun HomeScreen(
         onSaveToday = onSaveToday,
         onRetry = onRetry,
         onShowPhaseInfo = { showPhaseInfo = true },
+        onShowPregnancyInfo = { showPregnancyInfo = true },
     )
 
     when (LocalAppSkin.current) {
@@ -285,6 +303,37 @@ fun HomeScreen(
             text = { Text(stringResource(R.string.backup_error_message)) },
             confirmButton = {
                 TextButton(onClick = onDismissBackupError) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+        )
+    }
+
+    val pregnancyPhaseIndex = uiState.pregnancyProgress?.phaseIndex
+    if (showPregnancyInfo && pregnancyPhaseIndex != null) {
+        AlertDialog(
+            onDismissRequest = { showPregnancyInfo = false },
+            title = { Text(stringResource(pregnancyPhaseTitleRes(pregnancyPhaseIndex))) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PregnancyPhaseDescriptionText(
+                        phaseIndex = pregnancyPhaseIndex,
+                        endWeeks = uiState.pregnancyPhaseEndWeeks,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPregnancyInfo = false
+                        onOpenPregnancyPhases()
+                    },
+                ) {
+                    Text(stringResource(R.string.pregnancy_phases_title))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPregnancyInfo = false }) {
                     Text(stringResource(R.string.action_ok))
                 }
             },

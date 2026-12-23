@@ -36,6 +36,9 @@ data class DailyStatistics(
     fun periodValues(): List<Float> =
         dates.map { date -> if (entriesByDate[date]?.isPeriodDay == true) 1f else 0f }
 
+    fun pregnancyValues(): List<Float> =
+        dates.map { date -> if (entriesByDate[date]?.isPregnancyDay == true) 1f else 0f }
+
     fun flowLevelValues(level: FlowLevel): List<Float> = dates.map { date ->
         val entry = entriesByDate[date]
         val flow = entry?.flowLevel?.takeUnless { it == FlowLevel.NONE }
@@ -71,6 +74,7 @@ data class DailyStatistics(
         val entry = entriesByDate[date]
         when (filter) {
             StatisticsFilter.PERIOD_DAY -> entry?.isPeriodDay == true
+            StatisticsFilter.PREGNANCY_DAY -> entry?.isPregnancyDay == true
             StatisticsFilter.WEIGHT_LOGGED -> entry?.weightKg != null
             is StatisticsFilter.FLOW_LEVEL -> {
                 val flow = entry?.flowLevel?.takeUnless { it == FlowLevel.NONE }
@@ -85,6 +89,7 @@ data class DailyStatistics(
 
 sealed interface StatisticsFilter {
     data object PERIOD_DAY : StatisticsFilter
+    data object PREGNANCY_DAY : StatisticsFilter
     data object WEIGHT_LOGGED : StatisticsFilter
     data class FLOW_LEVEL(val level: FlowLevel) : StatisticsFilter
     data class LABEL(val label: LogLabel) : StatisticsFilter
@@ -125,7 +130,7 @@ fun dailyStatistics(
     }
     val weightValues = dates.map { day -> byDate[day]?.weightKg }
     val hasData = byDate.values.any { entry ->
-        entry.isPeriodDay || entry.labels.isNotEmpty() ||
+        entry.isPeriodDay || entry.isPregnancyDay || entry.labels.isNotEmpty() ||
             entry.customLabels.isNotEmpty() || entry.weightKg != null
     }
     return DailyStatistics(

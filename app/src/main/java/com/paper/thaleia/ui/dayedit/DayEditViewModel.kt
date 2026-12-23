@@ -36,6 +36,8 @@ data class DayEditUiState(
     val isLoading: Boolean = true,
     val loadError: Boolean = false,
     val isPeriodDay: Boolean = true,
+    val isPregnancyDay: Boolean = false,
+    val pregnancyActive: Boolean = false,
     val flow: FlowLevel = FlowLevel.MEDIUM,
     val labels: Set<LogLabel> = emptySet(),
     val customLabels: Set<String> = emptySet(),
@@ -68,6 +70,7 @@ class DayEditViewModel(
         viewModelScope.launch {
             try {
                 val existing = repository.getDayEntry(date)
+                val pregnancyActive = repository.isPregnancyActive()
                 existingEntry = existing
                 val defaults = defaultDayEditValues(date, existing?.toValues())
                 _uiState.update {
@@ -75,6 +78,8 @@ class DayEditViewModel(
                         isLoading = false,
                         loadError = false,
                         isPeriodDay = defaults.isPeriodDay,
+                        isPregnancyDay = defaults.isPregnancyDay,
+                        pregnancyActive = pregnancyActive,
                         flow = defaults.flowLevel?.takeUnless { flow ->
                             flow == FlowLevel.NONE
                         } ?: FlowLevel.MEDIUM,
@@ -94,7 +99,23 @@ class DayEditViewModel(
     }
 
     fun onPeriodDayToggled(isPeriodDay: Boolean) {
-        _uiState.update { it.copy(isPeriodDay = isPeriodDay, error = null) }
+        _uiState.update { state ->
+            state.copy(
+                isPeriodDay = isPeriodDay,
+                isPregnancyDay = if (isPeriodDay) false else state.isPregnancyDay,
+                error = null,
+            )
+        }
+    }
+
+    fun onPregnancyDayToggled(isPregnancyDay: Boolean) {
+        _uiState.update { state ->
+            state.copy(
+                isPregnancyDay = isPregnancyDay,
+                isPeriodDay = if (isPregnancyDay) false else state.isPeriodDay,
+                error = null,
+            )
+        }
     }
 
     fun onFlowSelected(flow: FlowLevel) {
@@ -213,6 +234,7 @@ class DayEditViewModel(
         val values = saveDayEditValues(
             date = date,
             isPeriodDay = state.isPeriodDay,
+            isPregnancyDay = state.isPregnancyDay,
             selectedFlow = state.flow,
             labels = state.labels,
             customLabels = state.customLabels,
@@ -231,6 +253,7 @@ class DayEditViewModel(
                 val previous = repository.saveDayDetails(
                     date = values.date,
                     isPeriodDay = values.isPeriodDay,
+                    isPregnancyDay = values.isPregnancyDay,
                     flow = values.flowLevel,
                     labels = values.labels,
                     customLabels = values.customLabels,
@@ -274,6 +297,7 @@ class DayEditViewModel(
 private fun DayEntry.toValues(): DayEntryValues = DayEntryValues(
     date = date,
     isPeriodDay = isPeriodDay,
+    isPregnancyDay = isPregnancyDay,
     flowLevel = flowLevel,
     labels = labels,
     customLabels = customLabels,

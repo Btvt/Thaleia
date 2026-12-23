@@ -26,6 +26,10 @@ import com.paper.thaleia.domain.HomeHighlightRanges
 import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.LateCycleStatus
 import com.paper.thaleia.domain.LogLabel
+import com.paper.thaleia.domain.DEFAULT_PREGNANCY_PHASE_END_WEEKS
+import com.paper.thaleia.domain.PregnancyProgress
+import com.paper.thaleia.domain.PregnancyState
+import com.paper.thaleia.domain.pregnancyProgress
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
 import com.paper.thaleia.domain.currentCycleDay
 import com.paper.thaleia.domain.cyclePhaseForDate
@@ -71,12 +75,14 @@ data class HomeUiState(
     val progression: CycleProgression? = null,
     val todayDate: LocalDate? = null,
     val todayIsPeriodDay: Boolean = false,
+    val todayIsPregnancyDay: Boolean = false,
     val todayFlow: FlowLevel = FlowLevel.MEDIUM,
     val todayLabels: Set<LogLabel> = emptySet(),
     val todayCustomLabels: Set<String> = emptySet(),
     val todayWeightKg: Float? = null,
     val todayNote: String = "",
     val todayDraftIsPeriodDay: Boolean = false,
+    val todayDraftIsPregnancyDay: Boolean = false,
     val todayDraftFlow: FlowLevel = FlowLevel.MEDIUM,
     val todayDraftLabels: Set<LogLabel> = emptySet(),
     val todayDraftCustomLabels: Set<String> = emptySet(),
@@ -91,6 +97,12 @@ data class HomeUiState(
     val backupError: Boolean = false,
     val foundBackupPassphrasePrompt: Boolean = false,
     val foundBackupPassphraseError: Boolean = false,
+    val pregnancyActive: Boolean = false,
+    val pregnancyProgress: PregnancyProgress? = null,
+    val pregnancyDueDate: LocalDate? = null,
+    val pregnancyPhaseEndWeeks: List<Int> = DEFAULT_PREGNANCY_PHASE_END_WEEKS,
+    val pregnancyBabyName: String = "",
+    val showFertileWindow: Boolean = true,
 )
 
 fun homeUiState(
@@ -101,13 +113,19 @@ fun homeUiState(
     paused: Boolean = false,
     settings: CycleDurationSettings = CycleDurationSettings(),
     todayEntry: DayEntry? = null,
+    pregnancy: PregnancyState? = null,
+    showFertileWindow: Boolean = true,
+    manualCyclePhase: CyclePhase? = null,
 ): HomeUiState {
     val sanitized = settings.sanitized()
+    val pregnancyActive = pregnancy?.active == true
+    val effectivePaused = paused || pregnancyActive
     val cycleLength = effectiveCycleLength(cycles, sanitized) ?: averageCycleLengthDays
     val periodDuration = effectivePeriodDuration(cycles, sanitized)
     val fertileWindowResult = fertileWindow(cycles, today, sanitized)
     val lastCycle = cycles.maxByOrNull { it.startDate }
     val savedIsPeriodDay = todayEntry?.isPeriodDay == true
+    val savedIsPregnancyDay = todayEntry?.isPregnancyDay == true
     val savedFlow = todayEntry?.flowLevel?.takeUnless { it == FlowLevel.NONE } ?: FlowLevel.MEDIUM
     val savedLabels = todayEntry?.labels.orEmpty()
     val savedCustomLabels = todayEntry?.customLabels.orEmpty()
@@ -116,49 +134,62 @@ fun homeUiState(
     return HomeUiState(
         isLoading = false,
         hasCycles = cycles.isNotEmpty(),
-        estimateDate = estimateDate,
+        estimateDate = if (pregnancyActive) null else estimateDate,
         averageCycleLengthDays = cycleLength,
         averagePeriodDurationDays = periodDuration,
         cyclesInAverage = if (sanitized.hasCustomCycleLength) 0 else recentCycleLengths(cycles).size,
         usesCustomCycleLength = sanitized.hasCustomCycleLength,
-        cycleDay = currentCycleDay(cycles, today),
-        currentPhase = cyclePhaseForDate(
-            cycles = cycles,
-            averageCycleLengthDays = cycleLength,
-            averagePeriodDurationDays = periodDuration,
-            date = today,
-            settings = sanitized,
-        ),
-        lateCycleStatus = computeLateCycleStatus(cycles, today, sanitized),
-        fertileWindow = fertileWindowResult.fertileWindow,
-        fertileWindowReason = fertileWindowResult.reason,
-        paused = paused,
+        cycleDay = if (pregnancyActive) null else currentCycleDay(cycles, today),
+        currentPhase = if (pregnancyActive) null else {
+            manualCyclePhase ?: cyclePhaseForDate(
+                cycles = cycles,
+                averageCycleLengthDays = cycleLength,
+                averagePeriodDurationDays = periodDuration,
+                date = today,
+                settings = sanitized,
+            )
+        },
+        lateCycleStatus = if (pregnancyActive) null else computeLateCycleStatus(cycles, today, sanitized),
+        fertileWindow = if (pregnancyActive || !showFertileWindow) null else fertileWindowResult.fertileWindow,
+        fertileWindowReason = if (pregnancyActive || !showFertileWindow) null else fertileWindowResult.reason,
+        paused = effectivePaused,
         lastCycleStart = lastCycle?.startDate,
         lastCycleEnd = lastCycle?.endDate,
-        highlights = homeHighlightRanges(
+        highlights = if (pregnancyActive) HomeHighlightRanges() else homeHighlightRanges(
             cycles = cycles,
             averageCycleLengthDays = cycleLength,
             averagePeriodDurationDays = periodDuration,
             today = today,
-            paused = paused,
+            paused = effectivePaused,
             settings = sanitized,
-        ),
-        progression = cycleProgression(
+        ).let {
+            val base = if (showFertileWindow) it else it.copy(fertileWindow = null)
+            if (manualCyclePhase != null) base.copy(phase = null) else base
+        },
+        progression = if (pregnancyActive) null else cycleProgression(
             cycles = cycles,
             averageCycleLengthDays = cycleLength,
             averagePeriodDurationDays = periodDuration,
             today = today,
-            paused = paused,
+            paused = effectivePaused,
             settings = sanitized,
         ),
+        pregnancyActive = pregnancyActive,
+        pregnancyProgress = pregnancy?.let { pregnancyProgress(it, today) },
+        pregnancyDueDate = pregnancy?.dueDate,
+        pregnancyPhaseEndWeeks = pregnancy?.phaseEndWeeks ?: DEFAULT_PREGNANCY_PHASE_END_WEEKS,
+        pregnancyBabyName = pregnancy?.babyName.orEmpty(),
+        showFertileWindow = showFertileWindow,
         todayDate = today,
         todayIsPeriodDay = savedIsPeriodDay,
+        todayIsPregnancyDay = savedIsPregnancyDay,
         todayFlow = savedFlow,
         todayLabels = savedLabels,
         todayCustomLabels = savedCustomLabels,
         todayWeightKg = savedWeight,
         todayNote = savedNote,
         todayDraftIsPeriodDay = savedIsPeriodDay,
+        todayDraftIsPregnancyDay = savedIsPregnancyDay,
         todayDraftFlow = savedFlow,
         todayDraftLabels = savedLabels,
         todayDraftCustomLabels = savedCustomLabels,
@@ -201,6 +232,7 @@ class HomeViewModel(
             it.copy(
                 todayExpanded = true,
                 todayDraftIsPeriodDay = it.todayIsPeriodDay,
+                todayDraftIsPregnancyDay = it.todayIsPregnancyDay,
                 todayDraftFlow = it.todayFlow,
                 todayDraftLabels = it.todayLabels,
                 todayDraftCustomLabels = it.todayCustomLabels,
@@ -214,7 +246,25 @@ class HomeViewModel(
     fun onTodayPeriodDayChanged(isPeriodDay: Boolean) {
         val state = _uiState.value
         if (state.todaySaving || state.todayDate == null) return
-        _uiState.update { it.copy(todayDraftIsPeriodDay = isPeriodDay, todayError = false) }
+        _uiState.update {
+            it.copy(
+                todayDraftIsPeriodDay = isPeriodDay,
+                todayDraftIsPregnancyDay = if (isPeriodDay) false else it.todayDraftIsPregnancyDay,
+                todayError = false,
+            )
+        }
+    }
+
+    fun onTodayPregnancyDayChanged(isPregnancyDay: Boolean) {
+        val state = _uiState.value
+        if (state.todaySaving || state.todayDate == null) return
+        _uiState.update {
+            it.copy(
+                todayDraftIsPregnancyDay = isPregnancyDay,
+                todayDraftIsPeriodDay = if (isPregnancyDay) false else it.todayDraftIsPeriodDay,
+                todayError = false,
+            )
+        }
     }
 
     fun onTodayFlowSelected(flow: FlowLevel) {
@@ -265,6 +315,7 @@ class HomeViewModel(
         val state = _uiState.value
         if (state.todaySaving || state.todayDate == null || !state.todayExpanded) return
         val isPeriodDay = state.todayDraftIsPeriodDay
+        val isPregnancyDay = state.todayDraftIsPregnancyDay
         val flow = state.todayDraftFlow
         val labels = state.todayDraftLabels
         val customLabels = state.todayDraftCustomLabels
@@ -274,7 +325,7 @@ class HomeViewModel(
         _uiState.update { it.copy(todaySaving = true, todayError = false) }
         viewModelScope.launch {
             try {
-                if (!isPeriodDay && labels.isEmpty() && customLabels.isEmpty() &&
+                if (!isPeriodDay && !isPregnancyDay && labels.isEmpty() && customLabels.isEmpty() &&
                     note.isBlank() && weightKg == null
                 ) {
                     repository.deleteDayDetails(today)
@@ -282,6 +333,7 @@ class HomeViewModel(
                     repository.saveDayDetails(
                         date = today,
                         isPeriodDay = isPeriodDay,
+                        isPregnancyDay = isPregnancyDay,
                         flow = if (isPeriodDay) flow else null,
                         labels = labels,
                         customLabels = customLabels,
@@ -529,6 +581,9 @@ class HomeViewModel(
         val estimate = repository.getEstimatedNextStart()
         val average = repository.getAverageCycleLength()
         val paused = repository.isPauseTracking()
+        val pregnancy = repository.getPregnancyState()
+        val manualCyclePhase = repository.getManualCyclePhase()
+        val showFertileWindow = repository.isShowFertileWindow()
         val entry = repository.getDayEntry(today)
         if (!backupPromptChecked && backupDiscovery != null) {
             backupPromptChecked = true
@@ -546,6 +601,9 @@ class HomeViewModel(
             paused = paused,
             settings = settings,
             todayEntry = entry,
+            pregnancy = pregnancy,
+            showFertileWindow = showFertileWindow,
+            manualCyclePhase = manualCyclePhase,
         ).copy(
             foundBackup = pendingFoundBackup,
             showRestorePrompt = pendingFoundBackup == null && restorePromptPending,

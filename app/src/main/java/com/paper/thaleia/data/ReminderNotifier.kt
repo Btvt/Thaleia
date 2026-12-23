@@ -20,6 +20,9 @@ object ReminderNotifier {
     fun upcomingNotificationId(reminderId: Long): Int =
         UPCOMING_NOTIFICATION_BASE_ID + (reminderId % UPCOMING_NOTIFICATION_MODULO).toInt()
 
+    fun pregnancyAppointmentNotificationId(appointmentId: Long): Int =
+        3000 + (appointmentId % UPCOMING_NOTIFICATION_MODULO).toInt()
+
     fun canPostNotifications(context: Context): Boolean =
         AndroidNotificationPermissionChecker(context).isAllowed()
 

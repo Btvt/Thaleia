@@ -102,6 +102,8 @@ fun SettingsRoute(
     onOpenHelp: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenPatchNotes: () -> Unit,
+    onOpenPregnancy: () -> Unit = {},
+    onOpenJournal: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var pendingExportPassphrase by remember { mutableStateOf("") }
@@ -171,6 +173,8 @@ fun SettingsRoute(
         onBuiltInLabelEnabledChanged = viewModel::setBuiltInLabelEnabled,
         onOpenHelp = onOpenHelp,
         onOpenPatchNotes = onOpenPatchNotes,
+        onOpenPregnancy = onOpenPregnancy,
+        onOpenJournal = onOpenJournal,
         onExport = { passphrase ->
             pendingExportPassphrase = passphrase
             val extension = if (passphrase.isEmpty()) "json" else "thaleia"
@@ -196,6 +200,7 @@ fun SettingsRoute(
         onOvulatoryPhaseDaysChanged = viewModel::setOvulatoryPhaseDays,
         onLutealPhaseDaysChanged = viewModel::setLutealPhaseDays,
         onShowCycleDayNumbersChanged = viewModel::setShowCycleDayNumbers,
+        onShowFertileWindowChanged = viewModel::setShowFertileWindow,
         onOpenNotificationSettings = { openNotificationSettings(context) },
         onLoadSampleData = viewModel::loadSampleData,
         onRestoreOriginalData = viewModel::restoreOriginalData,
@@ -221,6 +226,8 @@ fun SettingsScreen(
       onBuiltInLabelEnabledChanged: (LogLabel, Boolean) -> Unit = { _, _ -> },
       onOpenHelp: () -> Unit,
       onOpenPatchNotes: () -> Unit = {},
+      onOpenPregnancy: () -> Unit = {},
+      onOpenJournal: () -> Unit = {},
       onExport: (String) -> Unit,
       onImport: () -> Unit,
       onSubmitImportPassphrase: (String) -> Unit = {},
@@ -242,6 +249,7 @@ fun SettingsScreen(
       onOvulatoryPhaseDaysChanged: (Int?) -> Unit,
       onLutealPhaseDaysChanged: (Int?) -> Unit,
       onShowCycleDayNumbersChanged: (Boolean) -> Unit,
+      onShowFertileWindowChanged: (Boolean) -> Unit = {},
       onOpenNotificationSettings: () -> Unit,
       onLoadSampleData: () -> Unit,
       onRestoreOriginalData: () -> Unit,
@@ -596,6 +604,53 @@ fun SettingsScreen(
                     checked = uiState.showCycleDayNumbers,
                     onCheckedChange = onShowCycleDayNumbersChanged,
                 )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_show_fertile_window_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_show_fertile_window_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = uiState.showFertileWindow,
+                    onCheckedChange = onShowFertileWindowChanged,
+                )
+            }
+
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_pregnancy_title))
+                Text(
+                    text = stringResource(R.string.settings_pregnancy_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkinOutlinedButton(
+                    onClick = onOpenPregnancy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_pregnancy_open))
+                }
+                SkinOutlinedButton(
+                    onClick = onOpenJournal,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.journal_open))
+                }
             }
 
             } else {

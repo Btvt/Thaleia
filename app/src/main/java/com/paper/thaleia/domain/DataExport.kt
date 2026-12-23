@@ -5,10 +5,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-const val DATA_EXPORT_FORMAT_VERSION = 5
+const val DATA_EXPORT_FORMAT_VERSION = 6
 private const val FIRST_DAY_ENTRY_EXPORT_VERSION = 3
 private const val FIRST_LABEL_EXPORT_VERSION = 4
 private const val FIRST_CUSTOM_LABEL_EXPORT_VERSION = 5
+private const val FIRST_PREGNANCY_DAY_EXPORT_VERSION = 6
 
 data class ThaleiaExport(
     val formatVersion: Int = DATA_EXPORT_FORMAT_VERSION,
@@ -27,6 +28,7 @@ data class ThaleiaExport(
 
     val dayLogCount: Int
         get() = dayEntries.count { entry ->
+            entry.isPregnancyDay ||
             entry.labels.isNotEmpty() ||
                 entry.customLabels.isNotEmpty() ||
                 entry.note != null ||
@@ -56,6 +58,7 @@ fun encodeDataExport(export: ThaleiaExport): String {
             json.append("    {\n")
             json.append("      \"date\": ").appendJsonString(entry.date.toString()).append(",\n")
             json.append("      \"isPeriodDay\": ").append(entry.isPeriodDay).append(",\n")
+            json.append("      \"isPregnancyDay\": ").append(entry.isPregnancyDay).append(",\n")
             json.append("      \"flow\": ")
             if (entry.flowLevel == null) {
                 json.append("null")
@@ -167,6 +170,12 @@ private fun decodeDayEntryBackup(
         DayEntry(
             date = date,
             isPeriodDay = isPeriodDay,
+            isPregnancyDay = if (version >= FIRST_PREGNANCY_DAY_EXPORT_VERSION) {
+                (entry.fields["isPregnancyDay"] as? JsonValue.BooleanValue)?.value
+                    ?: throw InvalidBackupException()
+            } else {
+                false
+            },
             flowLevel = flow,
             labels = parseLabels(
                 entry = entry,

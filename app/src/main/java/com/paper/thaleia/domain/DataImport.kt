@@ -95,7 +95,8 @@ private fun mergeDayEntries(
 
 private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
     val isPeriodDay = existing.isPeriodDay || incoming.isPeriodDay
-    val incomingHasDetails = incoming.labels.isNotEmpty() ||
+    val isPregnancyDay = existing.isPregnancyDay || incoming.isPregnancyDay
+    val incomingHasDetails = incoming.isPregnancyDay || incoming.labels.isNotEmpty() ||
         incoming.customLabels.isNotEmpty() ||
         incoming.note != null ||
         incoming.weightKg != null ||
@@ -105,10 +106,11 @@ private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
     if (!incomingHasDetails) {
         return existing.copy(
             isPeriodDay = isPeriodDay,
+            isPregnancyDay = isPregnancyDay,
             flowLevel = existing.flowLevel ?: incoming.flowLevel,
         )
     }
-    val existingHasDetails = existing.labels.isNotEmpty() ||
+    val existingHasDetails = existing.isPregnancyDay || existing.labels.isNotEmpty() ||
         existing.customLabels.isNotEmpty() ||
         existing.note != null ||
         existing.weightKg != null ||
@@ -116,16 +118,16 @@ private fun mergeDayEntry(existing: DayEntry, incoming: DayEntry): DayEntry {
             existing.flowLevel != FlowLevel.NONE &&
             !(existing.isPeriodDay && existing.flowLevel == FlowLevel.MEDIUM))
     if (incoming.isPeriodDay && !existingHasDetails) {
-        return incoming.copy(isPeriodDay = isPeriodDay)
+        return incoming.copy(isPeriodDay = isPeriodDay, isPregnancyDay = isPregnancyDay)
     }
     if (incoming.isPeriodDay && incoming.labels.isEmpty() &&
         incoming.customLabels.isEmpty() && incoming.note == null && incoming.weightKg == null &&
         (incoming.flowLevel == null || incoming.flowLevel == FlowLevel.MEDIUM) &&
         existingHasDetails
     ) {
-        return existing.copy(isPeriodDay = isPeriodDay)
+        return existing.copy(isPeriodDay = isPeriodDay, isPregnancyDay = isPregnancyDay)
     }
-    return incoming.copy(isPeriodDay = isPeriodDay)
+    return incoming.copy(isPeriodDay = isPeriodDay, isPregnancyDay = isPregnancyDay)
 }
 
 fun planDataImport(

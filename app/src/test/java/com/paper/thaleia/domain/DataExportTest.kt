@@ -49,7 +49,7 @@ class DataExportTest {
         val encoded = encodeDataExport(export)
         val decoded = decodeDataExport(encoded)
 
-        assertTrue(encoded.contains("\"formatVersion\": 5"))
+        assertTrue(encoded.contains("\"formatVersion\": $DATA_EXPORT_FORMAT_VERSION"))
         assertTrue(encoded.contains("\"labels\""))
         assertTrue(encoded.contains("\"weightKg\""))
         assertTrue(encoded.contains("\"exportDate\": \"2025-03-15T10:30:00Z\""))
@@ -112,7 +112,7 @@ class DataExportTest {
         assertEquals(
             ExportDecodeResult.Success(
                 ThaleiaExport(
-                    formatVersion = 5,
+                    formatVersion = DATA_EXPORT_FORMAT_VERSION,
                     exportDate = "2025-03-15T10:30:00Z",
                     periods = listOf(
                         Cycle(date(1, 1), date(1, 3)),

@@ -27,6 +27,8 @@ import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
+import com.paper.thaleia.ui.core.PregnancyHomeCard
+import com.paper.thaleia.ui.core.PregnancyHomeActions
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
@@ -110,7 +112,14 @@ fun BotanicalHomeScreen(
                             }
                         }
                     }
-                    if (uiState.hasCycles) {
+                    if (uiState.pregnancyActive) {
+                        PregnancyHomeCard(
+                            uiState = uiState,
+                            onOpenPregnancy = actions.onOpenPregnancy,
+                            onOpenJournal = actions.onOpenJournal,
+                            onShowInfo = actions.onShowPregnancyInfo,
+                        )
+                    } else if (uiState.hasCycles) {
                         uiState.fertileWindow?.let { fertile ->
                             val range = uiState.highlights.fertileWindow
                             SkinCard(
@@ -123,6 +132,11 @@ fun BotanicalHomeScreen(
                                 uiState.fertileWindowReason?.let { reason ->
                                     Text(reason, style = MaterialTheme.typography.bodyMedium)
                                 }
+                                PregnancyHomeActions(
+                                    onOpenPregnancy = actions.onOpenPregnancy,
+                                    onOpenJournal = actions.onOpenJournal,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                         val estimate = uiState.estimateDate

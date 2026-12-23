@@ -26,6 +26,4 @@ keystore.properties
 .agents/
 AGENTS.md
 SPEC.md
-PROMPTS_CLOUD.md
-PROMPTS_LOCAL.md
 handoff.md

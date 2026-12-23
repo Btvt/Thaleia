@@ -18,3 +18,14 @@ fun LocalDate.formatForDisplay(locale: Locale = Locale.getDefault()): String =
 
 fun LocalDate.formatShortForDisplay(locale: Locale = Locale.getDefault()): String =
     DateTimeFormatter.ofPattern("d MMM", locale).format(this)
+
+/** Day-first date used by the pregnancy date fields: DD-MM-YYYY. */
+fun LocalDate.formatDdMmYyyy(): String = DateTimeFormatter.ofPattern("dd-MM-uuuu").format(this)
+
+/** Parses a DD-MM-YYYY date and returns null when the text is not a valid date. */
+fun parseDdMmYyyy(text: String): LocalDate? =
+    runCatching { LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern("dd-MM-uuuu")) }.getOrNull()
+
+/** Accepts the DD-MM-YYYY input format, and ISO dates for older saved values. */
+fun parseDateInput(text: String): LocalDate? =
+    parseDdMmYyyy(text) ?: runCatching { LocalDate.parse(text.trim()) }.getOrNull()

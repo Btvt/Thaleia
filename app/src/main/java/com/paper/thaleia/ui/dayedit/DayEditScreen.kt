@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -73,6 +74,7 @@ fun DayEditRoute(
         onBack = onBack,
         onRetry = viewModel::load,
         onPeriodDayToggled = viewModel::onPeriodDayToggled,
+        onPregnancyDayToggled = viewModel::onPregnancyDayToggled,
         onFlowSelected = viewModel::onFlowSelected,
         onLabelToggled = viewModel::onLabelToggled,
         onCustomLabelToggled = viewModel::onCustomLabelToggled,
@@ -95,6 +97,7 @@ fun DayEditScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onPeriodDayToggled: (Boolean) -> Unit,
+    onPregnancyDayToggled: (Boolean) -> Unit = {},
     onFlowSelected: (FlowLevel) -> Unit,
     onLabelToggled: (LogLabel) -> Unit,
     onCustomLabelToggled: (String) -> Unit,
@@ -115,6 +118,7 @@ fun DayEditScreen(
         null -> null
     }
     val periodDayLabel = stringResource(R.string.day_edit_period_day)
+    val pregnancyDayLabel = stringResource(R.string.calendar_day_pregnancy)
     val visibleCategories = LocalCategoryOrder.current
     val customCatalog = LocalCustomLogCatalog.current
 
@@ -174,9 +178,17 @@ fun DayEditScreen(
                         style = MaterialTheme.typography.titleMedium,
                     )
 
-                    SectionHeader(
-                        title = periodDayLabel,
-                        trailing = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = periodDayLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
                             Switch(
                                 checked = uiState.isPeriodDay,
                                 onCheckedChange = onPeriodDayToggled,
@@ -184,8 +196,28 @@ fun DayEditScreen(
                                     contentDescription = periodDayLabel
                                 },
                             )
-                        },
-                    )
+                        }
+                        if (uiState.pregnancyActive) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(
+                                    text = pregnancyDayLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Switch(
+                                    checked = uiState.isPregnancyDay,
+                                    onCheckedChange = onPregnancyDayToggled,
+                                    modifier = Modifier.semantics {
+                                        contentDescription = pregnancyDayLabel
+                                    },
+                                )
+                            }
+                        }
+                    }
 
                     if (LogCategory.FLOW in visibleCategories) {
                         SectionHeader(title = stringResource(R.string.day_log_flow_label))

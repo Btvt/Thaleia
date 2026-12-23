@@ -323,6 +323,7 @@ fun SkinCalendarCell(
     cycleDayNumber: Int?,
     showCycleDayNumber: Boolean,
     isHighlighted: Boolean,
+    isPregnancyDay: Boolean = false,
     inRange: Boolean,
     isSelected: Boolean,
     display: CalendarDayDisplay,
@@ -347,6 +348,7 @@ fun SkinCalendarCell(
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
             isSelected -> MaterialTheme.colorScheme.secondaryContainer
             isHighlighted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+            isPregnancyDay -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.primaryContainer
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
             phase != null -> phaseColor(phase)
@@ -356,6 +358,7 @@ fun SkinCalendarCell(
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
             isSelected -> MaterialTheme.colorScheme.secondaryContainer
             isHighlighted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+            isPregnancyDay -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
             isPredicted -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
             phase != null -> phaseColor(phase).copy(alpha = 0.7f)
@@ -365,6 +368,7 @@ fun SkinCalendarCell(
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
             isSelected -> MaterialTheme.colorScheme.primaryContainer
             isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            isPregnancyDay -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.primary
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
             phase != null -> phaseColor(phase).copy(alpha = 0.55f)
@@ -374,6 +378,7 @@ fun SkinCalendarCell(
             isSelected -> MaterialTheme.colorScheme.primary
             inRange -> MaterialTheme.colorScheme.secondaryContainer
             isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            isPregnancyDay -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.secondary
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
             phase != null -> phaseColor(phase).copy(alpha = 0.9f)
@@ -383,6 +388,7 @@ fun SkinCalendarCell(
             isSelected -> MaterialTheme.colorScheme.primary
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
             isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+            isPregnancyDay -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.secondary
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
             phase != null -> phaseColor(phase).copy(alpha = 0.9f)
@@ -392,6 +398,7 @@ fun SkinCalendarCell(
             isSelected -> MaterialTheme.colorScheme.primary
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
             isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+            isPregnancyDay -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.secondary
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
             phase != null -> phaseColor(phase).copy(alpha = 0.9f)
@@ -417,7 +424,11 @@ fun SkinCalendarCell(
             MaterialTheme.colorScheme.onSecondary
         else -> null
     }
-    val dateColor = filled ?: MaterialTheme.colorScheme.onSurface
+    val dateColor = filled ?: if (isPregnancyDay) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
     val markerTint = filled ?: MaterialTheme.colorScheme.onSurfaceVariant
     val dateLabel = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
     val phaseCode = phase?.let { stringResource(it.codeRes()) }

@@ -635,6 +635,7 @@
     <string name="statistics_select_labels">Sélectionnez des libellés pour afficher des points.</string>
     <string name="statistics_select_filter">Sélectionnez un libellé pour colorer les jours.</string>
     <string name="statistics_filter_period">Jour de règle</string>
+    <string name="statistics_filter_pregnancy">Jour de grossesse</string>
     <string name="statistics_weight_empty">Aucun poids enregistré sur cette période.</string>
     <string name="statistics_empty">Aucune donnée enregistrée sur cette période.</string>
     <string name="statistics_error">Impossible de charger vos données. Veuillez réessayer.</string>
@@ -675,6 +676,10 @@
     <string name="widget_title">Aujourd\'hui</string>
     <string name="widget_description">Enregistrer la règle, le flux, les libellés et la note d\'aujourd\'hui.</string>
     <string name="widget_period_on">✓ Jour de règle</string>
+    <string name="widget_pregnancy_on">✓ Jour de grossesse</string>
+    <string name="widget_pregnancy_off">Jour de grossesse</string>
+    <string name="widget_pregnancy_status_on">Jour de grossesse : oui</string>
+    <string name="widget_pregnancy_status_off">Jour de grossesse : non</string>
     <string name="widget_period_off">Jour de règle</string>
     <string name="widget_period_status_on">Jour de règle : oui</string>
     <string name="widget_period_status_off">Jour de règle : non</string>
@@ -698,4 +703,270 @@
     <string name="shortcut_period_already_marked">Aujourd\'hui est déjà marqué comme jour de règle.</string>
     <string name="shortcut_period_unmarked">Aujourd\'hui retiré comme jour de règle.</string>
     <string name="shortcut_period_not_marked">Aujourd\'hui n\'est pas marqué comme jour de règle.</string>
+
+    <string name="settings_show_fertile_window_title">Afficher la fenêtre fertile</string>
+    <string name="settings_show_fertile_window_help">Afficher les estimations de fenêtre fertile sur l\'accueil et le calendrier.</string>
+    <string name="settings_pregnancy_title">Mode grossesse</string>
+    <string name="settings_pregnancy_help">Suivre une grossesse et mettre en pause le suivi des règles.</string>
+    <string name="settings_pregnancy_open">Ouvrir le mode grossesse</string>
+    <string name="home_open_pregnancy">Ouvrir le mode grossesse</string>
+    <string name="home_pregnancy_title">Grossesse</string>
+    <string name="home_pregnancy_week">Semaine %1$d</string>
+    <string name="home_pregnancy_week_day">Semaine %1$d + %2$d jours</string>
+    <string name="home_pregnancy_due">Prévue le %1$s</string>
+    <string name="home_pregnancy_trimester">Trimestre %1$d</string>
+    <string name="home_pregnancy_tracking_paused">Le suivi des règles est en pause.</string>
+    <string name="pregnancy_title">Grossesse</string>
+    <string name="pregnancy_kicker">Mode grossesse</string>
+    <string name="pregnancy_mode_toggle">Mode grossesse</string>
+    <string name="pregnancy_mode_on_help">Le suivi des règles et les estimations sont en pause.</string>
+    <string name="pregnancy_mode_off_help">Activez pour mettre le suivi des règles en pause et suivre la grossesse.</string>
+    <string name="pregnancy_progress_title">Résumé de grossesse</string>
+    <string name="pregnancy_week_summary">Semaine %1$d + %2$d jours</string>
+    <string name="pregnancy_due_summary">Date prévue : %1$s</string>
+    <string name="pregnancy_days_left">Dans %1$d jours</string>
+    <string name="pregnancy_days_over">%1$d jours après la date prévue</string>
+    <string name="pregnancy_trimester">Trimestre %1$d</string>
+    <string name="pregnancy_details_title">Dates de grossesse</string>
+    <string name="pregnancy_due_date_label">Date prévue (JJ-MM-AAAA)</string>
+    <string name="pregnancy_lmp_label">Premier jour des dernières règles (JJ-MM-AAAA)</string>
+    <string name="pregnancy_start_date_label">Date de début de grossesse (JJ-MM-AAAA)</string>
+    <string name="pregnancy_use_start_date">Définir le début de grossesse</string>
+    <string name="pregnancy_use_due">Définir la date prévue</string>
+    <string name="pregnancy_use_lmp">Calculer depuis les dernières règles</string>
+    <string name="pregnancy_term_title">Durée du terme</string>
+    <string name="pregnancy_term_france">41 semaines (France, aménorrhée)</string>
+    <string name="pregnancy_term_standard">40 semaines (standard)</string>
+    <string name="pregnancy_saved">Enregistré.</string>
+    <string name="pregnancy_invalid_date">Entrez une date valide.</string>
+    <string name="pregnancy_invalid_time">Entrez une heure valide.</string>
+    <string name="pregnancy_log_title">Journal du jour</string>
+    <string name="pregnancy_symptoms_label">Symptômes</string>
+    <string name="pregnancy_weight_label">Poids (kg)</string>
+    <string name="pregnancy_note_label">Notes</string>
+    <string name="pregnancy_save_log">Enregistrer</string>
+    <string name="pregnancy_logs_title">Journaux récents</string>
+    <string name="pregnancy_no_logs">Aucun journal de grossesse.</string>
+    <string name="pregnancy_appointments_title">Rendez-vous</string>
+    <string name="pregnancy_appointment_title_label">Titre</string>
+    <string name="pregnancy_appointment_date_label">Date (JJ-MM-AAAA)</string>
+    <string name="pregnancy_appointment_time_label">Heure (HH:MM)</string>
+    <string name="pregnancy_appointment_reminder">Rappel</string>
+    <string name="pregnancy_add_appointment">Ajouter un rendez-vous</string>
+    <string name="pregnancy_no_appointments">Aucun rendez-vous.</string>
+    <string name="pregnancy_appointment_remove">Retirer</string>
+    <string name="pregnancy_appointment_reminder_title">Rendez-vous de grossesse</string>
+    <string name="pregnancy_appointment_reminder_text">Vous avez un rendez-vous aujourd\'hui.</string>
+    <string name="pregnancy_disclaimer">Cette application ne donne pas de conseil médical. Pour toute question ou signe inhabituel, contactez votre sage-femme ou votre médecin.</string>
+    <string name="pregnancy_end_action">Quitter ce mode</string>
+    <string name="pregnancy_end_title">Quitter le mode grossesse ?</string>
+    <string name="pregnancy_end_message">Cela masque tout le contenu de grossesse et arrête les rappels. Le suivi des règles reprend.</string>
+    <string name="pregnancy_end_confirm">Quitter le mode</string>
+
+    <string name="journal_title">Journal</string>
+    <string name="journal_kicker">Jour après jour</string>
+    <string name="journal_open">Ouvrir le journal</string>
+    <string name="journal_empty">Rien n\'est enregistré pour ce jour.</string>
+    <string name="journal_edit_day">Modifier ce jour</string>
+    <string name="journal_swipe_hint">Glissez à gauche ou à droite pour changer de jour.</string>
+    <string name="journal_add_details">Ajouter des détails</string>
+    <string name="journal_today">Aujourd\'hui</string>
+
+    <string name="calendar_day_pregnancy">Jour de grossesse</string>
+    <string name="calendar_legend_pregnancy">Jour de grossesse</string>
+
+    <string name="pregnancy_emergency_label">En cas d\'urgence, appelez le</string>
+    <string name="pregnancy_emergency_or">ou</string>
+    <string name="pregnancy_call_number">Appeler le %1$s</string>
+    <string name="quick_toast_close">Fermer</string>
+    <string name="pregnancy_pick_date">Choisir une date</string>
+    <string name="toast_saved">Enregistré.</string>
+    <string name="journal_phase_label">Phase : %1$s</string>
+    <string name="cycle_phase_current_title">Phase actuelle</string>
+    <string name="cycle_phase_current_auto">Estimation automatique</string>
+    <string name="cycle_phase_current_help">Indiquez vous-même la phase que vous vivez actuellement.</string>
+    <string name="pregnancy_week_label_short">semaine</string>
+
+    <string name="pregnancy_phase_first">Premier trimestre</string>
+    <string name="pregnancy_phase_second">Deuxième trimestre</string>
+    <string name="pregnancy_phase_third">Troisième trimestre</string>
+    <string name="pregnancy_phase_about">À propos de cette phase</string>
+    <string name="pregnancy_phases_title">Phases de grossesse</string>
+    <string name="pregnancy_phases_kicker">Trimestre après trimestre</string>
+    <string name="pregnancy_phases_disclaimer">Les phases de grossesse sont un guide simple basé sur les semaines. Ces informations sont éducatives et ne remplacent pas un avis médical. Parlez-en à votre sage-femme ou à votre médecin pour des soins adaptés.</string>
+    <string name="pregnancy_phase_title_0">Le grand secret</string>
+    <string name="pregnancy_phase_title_1">La première écho</string>
+    <string name="pregnancy_phase_title_2">Le répit</string>
+    <string name="pregnancy_phase_title_3">Ça bouge</string>
+    <string name="pregnancy_phase_title_4">L’installation</string>
+    <string name="pregnancy_phase_title_5">Mode XXL</string>
+    <string name="pregnancy_phase_title_6">La ligne d’arrivée</string>
+    <string name="pregnancy_phase_title_7">Les prolongations</string>
+    <!-- TODO: verify: factual pregnancy phase texts against a named official source (HAS, NHS or equivalent). -->
+    <string name="pregnancy_phase_desc_0">Début de la grossesse : l\'embryon se développe et le cœur commence à battre. La fatigue et les nausées sont fréquentes. Beaucoup de personnes préfèrent garder la nouvelle pour elles.</string>
+    <string name="pregnancy_phase_desc_1">Fin du premier trimestre : les nausées diminuent souvent et l\'énergie revient peu à peu. L\'échographie du premier trimestre aide à dater la grossesse.</string>
+    <string name="pregnancy_phase_desc_2">Début du deuxième trimestre : le bébé grandit et le ventre commence à s\'arrondir. La grossesse devient plus visible et l\'énergie est souvent meilleure.</string>
+    <string name="pregnancy_phase_desc_3">Le bébé grandit vite. Les mouvements deviennent souvent perceptibles. L\'échographie morphologique a généralement lieu autour de 20 à 22 semaines d\'aménorrhée.</string>
+    <string name="pregnancy_phase_desc_4">Le troisième trimestre approche : le ventre s\'installe et le sommeil peut devenir plus difficile. Les préparatifs de l\'arrivée du bébé s\'organisent.</string>
+    <string name="pregnancy_phase_desc_5">Fin de grossesse : le bébé prend du poids. L\'inconfort et la fatigue sont courants. La valise de maternité et le projet de naissance se préparent.</string>
+    <string name="pregnancy_phase_desc_6">À terme : la naissance peut survenir à tout moment. Les rendez-vous de suivi se rapprochent. Il reste possible de se reposer et de demander du soutien.</string>
+    <string name="pregnancy_phase_desc_7">Après le terme prévu : la naissance est proche et le suivi médical est renforcé. Contactez la maternité pour toute question ou signe inhabituel.</string>
+    <string name="pregnancy_phase_weeks_range">Semaines %1$d–%2$d</string>
+    <string name="pregnancy_phase_week_one">Semaine %1$d</string>
+    <string name="pregnancy_phase_weeks_from">À partir de la semaine %1$d</string>
+    <string name="pregnancy_phase_option_range">Trimestre %1$d, semaines %2$d-%3$d</string>
+    <string name="pregnancy_phase_option_one">Trimestre %1$d, semaine %2$d</string>
+    <string name="pregnancy_phase_option_from">Trimestre %1$d, à partir de la semaine %2$d</string>
+    <string name="pregnancy_phase_display_title">Affichage de la phase</string>
+    <string name="pregnancy_phase_auto">Suivre les semaines automatiquement</string>
+    <string name="pregnancy_phase_auto_help">L’application affiche la phase correspondant à votre semaine.</string>
+    <string name="pregnancy_phase_manual_help">Choisissez vous-même la phase de grossesse en cours.</string>
+    <string name="pregnancy_phase_previous">Précédente</string>
+    <string name="pregnancy_phase_next">Suivante</string>
+    <string name="pregnancy_phase_ends_at">Se termine à la semaine %1$d</string>
+    <string name="pregnancy_phase_ends_open">Jusqu’à l’accouchement et après</string>
+    <string name="pregnancy_phase_reset">Réinitialiser les semaines</string>
+    <string name="pregnancy_baby_name_label">Prénom du bébé (facultatif)</string>
+    <string name="pregnancy_baby_name_save">Enregistrer le prénom</string>
+    <string name="pregnancy_name_fallback">toi</string>
+
+    <string-array name="pregnancy_messages_transversal">
+        <item>Tu fabriques un être humain. Les gens qui ont “eu une grosse journée” peuvent s’asseoir.</item>
+        <item>Pleurer devant une pub pour du fromage est une réponse tout à fait recevable.</item>
+        <item>Tout le monde a un conseil. Tu as le droit de hocher la tête et de n’en retenir aucun.</item>
+        <item>Aujourd’hui tu as le droit d’être ravie, terrifiée et agacée. En même temps. Multitâche.</item>
+        <item>Tu n’as pas besoin d’adorer chaque minute pour aimer ce bébé.</item>
+        <item>La sieste n’est pas une faiblesse. C’est un chantier de nuit effectué de jour.</item>
+        <item>Une question “bête” pour ta sage-femme ? Pose-la. Elle en a entendu de bien pires avant 9 h.</item>
+        <item>Demander de l’aide, c’est de la délégation. Très chic. Très direction générale.</item>
+        <item>{prénom}, rappel officiel : tu n’es pas un incubateur. Tu es aussi une personne, avec des opinions.</item>
+        <item>Si on te raconte un accouchement d’horreur sans que tu aies rien demandé, tu as le droit de partir en plein milieu.</item>
+        <item>Ta to-do list peut attendre. Elle n’a même pas de système nerveux.</item>
+        <item>Ce n’est pas “les hormones” à chaque fois. Parfois, les gens sont juste pénibles.</item>
+        <item>Tu as fait une seule chose aujourd’hui ? Faux. Tu en as fait une, plus un bébé.</item>
+        <item>Comparer ta grossesse à celle d’une autre : sport inutile, aucune médaille.</item>
+        <item>Les forums à 3 h du matin ne sont pas un diplôme. Ferme l’onglet, {prénom}.</item>
+        <item>Tu peux dire “non” sans présenter de dossier justificatif.</item>
+        <item>Si tu as peur, ça ne veut pas dire que tu seras une mauvaise mère. Ça veut dire que tu prends ça au sérieux.</item>
+        <item>Bois un verre d’eau. Oui, encore. Ta vessie portera plainte plus tard.</item>
+        <item>La maman parfaite d’Instagram a un panier de linge hors champ. Énorme.</item>
+        <item>Personne ne sait vraiment comment faire. Certains ont juste une meilleure façade.</item>
+        <item>Ton humeur a changé quatre fois depuis ce matin. Belle amplitude, grande artiste.</item>
+        <item>Rire, pleurer, puis rire d’avoir pleuré : enchaînement parfaitement exécuté.</item>
+        <item>Tu as le droit de parler d’autre chose que du bébé. De dragons. D’impôts. De ragots.</item>
+        <item>Un petit truc rien que pour toi aujourd’hui. Ordre de la direction.</item>
+        <item>Tu n’es pas en retard sur la préparation. Il n’y a pas de classement général.</item>
+        <item>Si le moral reste bas plusieurs jours d’affilée, parles-en à ta sage-femme. Tu mérites du renfort, pas un sourire forcé.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_0">
+        <item>Personne ne sait, et toi tu négocies avec une odeur de café. Agente secrète.</item>
+        <item>Dîner : trois biscottes à 17 h. La gastronomie reprendra plus tard.</item>
+        <item>Épuisée sans avoir rien fait ? Rien, à part lancer la construction d’un placenta. Feignasse.</item>
+        <item>Ton nez a été mis à jour sans ton accord. Il détecte désormais le frigo du voisin.</item>
+        <item>Mentir sur la raison de ton verre de jus de pomme : niveau espionnage international.</item>
+        <item>S’endormir à 20 h n’est pas triste. C’est avant-gardiste.</item>
+        <item>Pas de nausées ? Profite. Des nausées ? Courage. Aucune des deux options n’est un bulletin de notes.</item>
+        <item>“Nausées matinales”. Le marketing était mensonger, elles font aussi l’après-midi.</item>
+        <item>Ton bébé est minuscule et mobilise déjà toute la logistique. Un vrai chef de projet.</item>
+        <item>Tu peux être heureuse et pas encore réaliser. Le cerveau charge. 12 %…</item>
+        <item>Une réunion, une envie de vomir, un sourire poli. Donnez-lui un Oscar.</item>
+        <item>S’inquiéter est courant au début. Tu n’as pas à porter ça seule, choisis une personne de confiance.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_1">
+        <item>Première écho : un haricot en noir et blanc, et te voilà fan absolue.</item>
+        <item>Annoncer ou attendre ? C’est ton scoop, tu choisis la date de diffusion.</item>
+        <item>Ton jean a déposé un préavis. Respecte sa décision.</item>
+        <item>Tu vas montrer l’échographie à des gens qui n’y verront rien. Fais-le quand même.</item>
+        <item>“On voit rien mais il est magnifique.” Bienvenue dans la parentalité.</item>
+        <item>L’élastique sur le bouton du pantalon : ingénierie de pointe.</item>
+        <item>Première photo de ton bébé et elle est déjà floue. Ça promet pour les suivantes.</item>
+        <item>Déclaration de grossesse : même les miracles ont leur paperasse.</item>
+        <item>Stressée avant l’écho ? Normal. Respire, et note tes questions pour ne pas les oublier sur la table.</item>
+        <item>Ta boss va apprendre qu’il existe quelque chose de plus urgent que son “petit point”.</item>
+        <item>Les premiers “tu vas voir, profite de dormir”. Souris. Archive. Oublie.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_2">
+        <item>Il paraît que c’est le trimestre de l’énergie. Si la tienne s’est perdue en route, on lance un avis de recherche.</item>
+        <item>Ton ventre devient public. Tes limites restent privées : “on ne touche pas” est une phrase complète.</item>
+        <item>Les prénoms : le moment de découvrir que ton entourage a des goûts très discutables.</item>
+        <item>Tu remanges. Les biscottes sont priées de quitter la scène.</item>
+        <item>“C’est un ventre ou un bon déjeuner ?” La question n’a plus lieu d’être. Victoire.</item>
+        <item>Une envie de cornichons à la fraise n’a pas à être défendue devant un tribunal.</item>
+        <item>Le pantalon à bandeau élastique. Une fois essayé, pourquoi revenir en arrière ?</item>
+        <item>Tu as de l’énergie et tu veux repeindre un plafond. Non. Délègue le plafond.</item>
+        <item>Liste de naissance : tu n’as pas besoin d’un chauffe-lingettes connecté. Probablement.</item>
+        <item>Quelqu’un dit “ton ventre est petit/gros” : réponds “et ta remarque est inutile”. Avec grâce.</item>
+        <item>Fille, garçon ou surprise : la seule certitude, c’est que quelqu’un aura un avis.</item>
+        <item>Tu as le droit de te trouver canon. Parce que, franchement.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_3">
+        <item>Un coup de pied. Ou des gaz. La science du salon reste partagée.</item>
+        <item>Ton locataire a découvert la danse. Aucun sens des horaires.</item>
+        <item>Tu as oublié pourquoi tu es entrée dans la cuisine. La cuisine comprend.</item>
+        <item>Tu parles à ton ventre en pleine rue. Très bien. Les autres n’ont qu’à pas écouter.</item>
+        <item>Il bouge dès que tu t’allonges. Sens du timing : impeccable.</item>
+        <item>“Mets ta main, là !” Il s’arrête net. Bébé 1, témoin 0.</item>
+        <item>Échographie morphologique : on compte les doigts, et toi tu retiens ton souffle. Expire.</item>
+        <item>Ton centre de gravité a déménagé sans laisser d’adresse.</item>
+        <item>Faire tomber un objet, le regarder, décider qu’il habite là désormais.</item>
+        <item>Ton bébé entend des sons. Choisis bien entre ton podcast et tes jurons. Ou pas.</item>
+        <item>Le sommeil sur le côté : un art que les oreillers maîtrisent avec toi.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_4">
+        <item>Trier des bodys par taille à 23 h est une activité parfaitement normale. Continue, cheffe.</item>
+        <item>Sept oreillers dans le lit. Ce n’est plus un couchage, c’est une architecture.</item>
+        <item>Mettre tes chaussettes : épreuve olympique. Le jury salue l’effort.</item>
+        <item>Tu nettoies les plinthes. Qui es-tu et qu’as-tu fait de {prénom} ?</item>
+        <item>La poussette a une notice de 48 pages. Ce n’est pas toi le problème.</item>
+        <item>Te retourner dans le lit demande désormais un plan et un bip de recul.</item>
+        <item>Brûlures d’estomac : ton dîner a décidé de faire un rappel.</item>
+        <item>Monter la commode n’est pas ta mission. Ta mission, c’est superviser avec sévérité.</item>
+        <item>Les cours de préparation : respirer, on croyait savoir. Spoiler, il y a des niveaux.</item>
+        <item>Congé maternité en vue. Ton message d’absence peut être très, très court.</item>
+        <item>Réveillée à 4 h à penser aux prises électriques ? Note-le et retourne te coucher.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_5">
+        <item>La valise de maternité : 4 % d’essentiel, 96 % de “et si jamais”.</item>
+        <item>Ta vessie a désormais la capacité d’un dé à coudre. Repère les toilettes comme une pro.</item>
+        <item>Tu n’as pas à être prête à tout. Personne ne l’est, certains ont juste un classeur.</item>
+        <item>Tes pieds : disparus. Dernière apparition signalée au deuxième trimestre.</item>
+        <item>Tu ne marches plus, tu avances avec autorité et balancement.</item>
+        <item>Se relever du canapé avec un bruit de vieux bûcheron : autorisé.</item>
+        <item>Tu es en avance ? Bravo. Rien n’est prêt ? Le bébé n’inspecte pas la déco.</item>
+        <item>Ton ventre sert maintenant de table basse. Enfin un avantage mobilier.</item>
+        <item>“Tu vas exploser !” Merci Michel, quelle précision médicale.</item>
+        <item>Plan du soir : pieds en l’air, dignité en option.</item>
+        <item>Prépare aussi un truc pour toi dans la valise. Tu fais partie de la naissance, figure-toi.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_6">
+        <item>“Alors, toujours pas ?” Réponse autorisée : un long regard silencieux.</item>
+        <item>Bébé n’a pas reçu ton planning. Aucun respect pour Google Agenda.</item>
+        <item>Ton plan de naissance est une boussole, pas un contrat. Changer d’avis, ce n’est pas rater.</item>
+        <item>Chaque sensation : “C’est maintenant ?” Ta maternité préfère que tu demandes plutôt que tu devines.</item>
+        <item>Péridurale, sans péridurale, césarienne : aucune n’est la version “triche”.</item>
+        <item>Ton téléphone est chargé à 100 %. Pour la première fois de son existence.</item>
+        <item>Tu peux filtrer les appels. Le service communication est fermé.</item>
+        <item>Regarder une série entière d’une traite : préparation psychologique officielle.</item>
+        <item>Avoir hâte et avoir le trac, les deux tiennent dans le même ventre.</item>
+        <item>Tu as porté tout ça pendant des mois. {prénom}, sérieusement, chapeau.</item>
+        <item>Bientôt quelqu’un de très petit va débarquer et ne rien connaître de tes habitudes. Prépare le règlement intérieur.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_7">
+        <item>Ton bébé fait la grasse matinée. Profite, c’est peut-être la dernière de la maison.</item>
+        <item>Tu as le droit de mettre ton téléphone en mode avion. La famille survivra.</item>
+        <item>Date prévue dépassée : ce bébé a déjà une notion très personnelle de la ponctualité.</item>
+        <item>Tu en as marre ? C’est tout à fait dit, noté et validé.</item>
+        <item>Si un message commence par “toujours rien ?”, il peut mourir en “non lu”.</item>
+        <item>Garde tes rendez-vous de surveillance. Toi et ton retardataire avez droit à un suivi VIP.</item>
+        <item>On ne t’a pas oubliée dans la file d’attente. Ton équipe suit, et tu peux lui poser toutes tes questions.</item>
+        <item>Activité du jour : exister, soupirer, manger quelque chose de bon.</item>
+    </string-array>
 </resources>

@@ -38,6 +38,9 @@ import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
+import com.paper.thaleia.ui.core.JournalPillButton
+import com.paper.thaleia.ui.core.PregnancyHomeCard
+import com.paper.thaleia.ui.core.PregnancyPillButton
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
@@ -125,7 +128,14 @@ fun EditorialHomeScreen(
                         }
                     }
 
-                    if (uiState.hasCycles) {
+                    if (uiState.pregnancyActive) {
+                        PregnancyHomeCard(
+                            uiState = uiState,
+                            onOpenPregnancy = actions.onOpenPregnancy,
+                            onOpenJournal = actions.onOpenJournal,
+                            onShowInfo = actions.onShowPregnancyInfo,
+                        )
+                    } else if (uiState.hasCycles) {
                         EditorialForecast(uiState, actions)
                         uiState.cycleDay?.let { day ->
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -344,10 +354,16 @@ private fun EditorialForecast(uiState: HomeUiState, actions: HomeActions) {
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                EditorialIndexLabel(
-                    index = "04",
-                    title = stringResource(R.string.home_fertile_window_title),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    EditorialIndexLabel(
+                        index = "04",
+                        title = stringResource(R.string.home_fertile_window_title),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -372,6 +388,16 @@ private fun EditorialForecast(uiState: HomeUiState, actions: HomeActions) {
                     )
                     uiState.fertileWindowReason?.let { reason ->
                         Text(text = reason, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        JournalPillButton(
+                            onClick = actions.onOpenJournal,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        PregnancyPillButton(
+                            onClick = actions.onOpenPregnancy,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }

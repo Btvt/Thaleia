@@ -28,6 +28,8 @@ import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
+import com.paper.thaleia.ui.core.PregnancyHomeCard
+import com.paper.thaleia.ui.core.PregnancyHomeActions
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
@@ -90,7 +92,14 @@ fun MinimalistHomeScreen(
                     SkinOutlinedButton(onClick = actions.onRetry) { Text(stringResource(R.string.home_retry)) }
                 }
                 else -> {
-                    if (uiState.hasCycles) {
+                    if (uiState.pregnancyActive) {
+                        PregnancyHomeCard(
+                            uiState = uiState,
+                            onOpenPregnancy = actions.onOpenPregnancy,
+                            onOpenJournal = actions.onOpenJournal,
+                            onShowInfo = actions.onShowPregnancyInfo,
+                        )
+                    } else if (uiState.hasCycles) {
                         MinimalistCycleCard(uiState, actions)
                         SkinCard(modifier = Modifier.fillMaxWidth()) {
                             val estimate = uiState.estimateDate
@@ -139,6 +148,11 @@ fun MinimalistHomeScreen(
                                 uiState.fertileWindowReason?.let { reason ->
                                     Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                                PregnancyHomeActions(
+                                    onOpenPregnancy = actions.onOpenPregnancy,
+                                    onOpenJournal = actions.onOpenJournal,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                     } else {
@@ -177,7 +191,7 @@ fun MinimalistHomeScreen(
                             }
                         }
                     }
-                    if (uiState.hasCycles) {
+                    if (uiState.hasCycles && !uiState.pregnancyActive) {
                         uiState.cycleDay?.let { day ->
                             SkinCard(modifier = Modifier.fillMaxWidth()) {
                                 SkinSectionTitle(title = stringResource(R.string.home_cycle_day, day))

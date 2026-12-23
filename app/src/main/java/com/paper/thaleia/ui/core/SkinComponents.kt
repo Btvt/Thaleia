@@ -64,6 +64,22 @@ import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.ui.theme.LocalAppSkin
 import com.paper.thaleia.ui.theme.LocalSkin
 
+/** Compact icon-only back action shared by every skin top bar. */
+@Composable
+private fun SkinBackButton(onBack: () -> Unit) {
+    IconButton(
+        onClick = onBack,
+        modifier = Modifier.size(48.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_arrow_back),
+            contentDescription = stringResource(R.string.action_back),
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
 val LocalTopInsetConsumed = staticCompositionLocalOf { false }
 val LocalBottomInsetConsumed = staticCompositionLocalOf { false }
 
@@ -130,9 +146,7 @@ private fun SkinTopBar(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                        Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
-                    }
+                    SkinBackButton(onBack)
                 }
                 if (kicker != null) {
                     Text(
@@ -189,9 +203,7 @@ private fun SkinTopBar(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (onBack != null) {
-                        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                            Text(stringResource(R.string.action_back))
-                        }
+                        SkinBackButton(onBack)
                     }
                     if (kicker != null) {
                         Text(
@@ -245,13 +257,7 @@ private fun SkinTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
-                    TextButton(
-                        onClick = onBack,
-                        contentPadding = PaddingValues(horizontal = 4.dp),
-                        modifier = Modifier.padding(end = 6.dp),
-                    ) {
-                        Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
-                    }
+                    SkinBackButton(onBack)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     if (kicker != null) {
@@ -293,9 +299,7 @@ private fun SkinTopBar(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                        Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
-                    }
+                    SkinBackButton(onBack)
                 }
                 if (kicker != null) {
                     Row(
@@ -346,9 +350,7 @@ private fun SkinTopBar(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                        Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
-                    }
+                    SkinBackButton(onBack)
                 }
                 if (kicker != null) {
                     Text(
@@ -407,9 +409,7 @@ private fun SkinTopBar(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                        Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
-                    }
+                    SkinBackButton(onBack)
                 }
                 if (kicker != null) {
                     Row(

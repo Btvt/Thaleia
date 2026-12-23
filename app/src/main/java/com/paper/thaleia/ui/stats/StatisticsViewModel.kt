@@ -57,6 +57,7 @@ class StatisticsViewModel(private val repository: CycleRepository) : ViewModel()
             DayEntryValues(
                 date = entry.date,
                 isPeriodDay = entry.isPeriodDay,
+                isPregnancyDay = entry.isPregnancyDay,
                 flowLevel = entry.flowLevel,
                 labels = entry.labels,
                 customLabels = entry.customLabels,

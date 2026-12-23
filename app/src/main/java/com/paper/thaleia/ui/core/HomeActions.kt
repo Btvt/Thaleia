@@ -13,8 +13,11 @@ data class HomeActions(
     val onOpenNotifications: () -> Unit,
     val onOpenStatistics: () -> Unit,
     val onOpenCyclePhases: () -> Unit,
+    val onOpenPregnancy: () -> Unit = {},
+    val onOpenJournal: () -> Unit = {},
     val onExpandToday: () -> Unit,
     val onTodayPeriodDayChanged: (Boolean) -> Unit,
+    val onTodayPregnancyDayChanged: (Boolean) -> Unit = {},
     val onTodayFlowSelected: (FlowLevel) -> Unit,
     val onTodayLabelToggled: (LogLabel) -> Unit,
     val onTodayCustomLabelToggled: (String) -> Unit = {},
@@ -23,4 +26,5 @@ data class HomeActions(
     val onSaveToday: () -> Unit,
     val onRetry: () -> Unit,
     val onShowPhaseInfo: () -> Unit,
+    val onShowPregnancyInfo: () -> Unit = {},
 )

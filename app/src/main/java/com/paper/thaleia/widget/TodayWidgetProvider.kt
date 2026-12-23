@@ -26,8 +26,10 @@ import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.markPeriodDayValues
+import com.paper.thaleia.domain.markPregnancyDayValues
 import com.paper.thaleia.domain.toggleLogLabel
 import com.paper.thaleia.domain.unmarkPeriodDayValues
+import com.paper.thaleia.domain.unmarkPregnancyDayValues
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
@@ -51,6 +53,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
         val shouldRefresh = action == AppWidgetManager.ACTION_APPWIDGET_UPDATE ||
             action == AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED ||
             action == ACTION_TOGGLE_PERIOD ||
+            action == ACTION_TOGGLE_PREGNANCY ||
             action == ACTION_SET_FLOW ||
             action == ACTION_TOGGLE_SYMPTOM ||
             action == ACTION_TOGGLE_LABEL_ITEM ||
@@ -75,6 +78,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
         val today = LocalDate.now()
         when (intent.action) {
             ACTION_TOGGLE_PERIOD -> togglePeriod(context, today)
+            ACTION_TOGGLE_PREGNANCY -> togglePregnancy(context, today)
             ACTION_SET_FLOW -> setFlow(context, today, intent.getStringExtra(EXTRA_FLOW))
             ACTION_TOGGLE_SYMPTOM -> toggleSymptom(
                 context = context,
@@ -123,6 +127,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 repository.saveDayDetails(
                     date = today,
                     isPeriodDay = updated.isPeriodDay,
+                    isPregnancyDay = updated.isPregnancyDay,
                     flow = updated.flowLevel,
                     labels = updated.labels,
                     customLabels = updated.customLabels,
@@ -135,8 +140,45 @@ class TodayWidgetProvider : AppWidgetProvider() {
             repository.saveDayDetails(
                 date = today,
                 isPeriodDay = updated.isPeriodDay,
+                isPregnancyDay = updated.isPregnancyDay,
                 flow = updated.flowLevel,
                 labels = updated.labels,
+                customLabels = updated.customLabels,
+                note = updated.note,
+                weightKg = updated.weightKg,
+            )
+        }
+    }
+
+    private suspend fun togglePregnancy(context: Context, today: LocalDate) {
+        val repository = createRepository(context)
+        val existing = repository.getDayEntry(today)
+        val current = existing?.toValues()
+        if (existing?.isPregnancyDay == true) {
+            val updated = unmarkPregnancyDayValues(current)
+            if (updated == null) {
+                repository.deleteDayDetails(today)
+            } else {
+                repository.saveDayDetails(
+                    date = today,
+                    isPeriodDay = updated.isPeriodDay,
+                    isPregnancyDay = updated.isPregnancyDay,
+                    flow = updated.flowLevel,
+                    labels = updated.labels,
+                    customLabels = updated.customLabels,
+                    note = updated.note,
+                    weightKg = updated.weightKg,
+                )
+            }
+        } else {
+            val updated = markPregnancyDayValues(current, today)
+            repository.saveDayDetails(
+                date = today,
+                isPeriodDay = updated.isPeriodDay,
+                isPregnancyDay = updated.isPregnancyDay,
+                flow = updated.flowLevel,
+                labels = updated.labels,
+                customLabels = updated.customLabels,
                 note = updated.note,
                 weightKg = updated.weightKg,
             )
@@ -152,6 +194,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
         repository.saveDayDetails(
             date = today,
             isPeriodDay = true,
+            isPregnancyDay = existing.isPregnancyDay,
             flow = flow,
             labels = existing.labels,
             customLabels = existing.customLabels,
@@ -167,9 +210,10 @@ class TodayWidgetProvider : AppWidgetProvider() {
         val labels = toggleLogLabel(existing?.labels.orEmpty(), label)
         val customLabels = existing?.customLabels.orEmpty()
         val isPeriodDay = existing?.isPeriodDay == true
+        val isPregnancyDay = existing?.isPregnancyDay == true
         val note = existing?.note
         val weightKg = existing?.weightKg
-        if (!isPeriodDay && labels.isEmpty() && customLabels.isEmpty() &&
+        if (!isPeriodDay && !isPregnancyDay && labels.isEmpty() && customLabels.isEmpty() &&
             note.isNullOrBlank() && weightKg == null
         ) {
             repository.deleteDayDetails(today)
@@ -177,6 +221,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             repository.saveDayDetails(
                 date = today,
                 isPeriodDay = isPeriodDay,
+                isPregnancyDay = isPregnancyDay,
                 flow = existing?.flowLevel,
                 labels = labels,
                 customLabels = customLabels,
@@ -194,9 +239,10 @@ class TodayWidgetProvider : AppWidgetProvider() {
         val currentCustom = existing?.customLabels.orEmpty()
         val customLabels = if (id in currentCustom) currentCustom - id else currentCustom + id
         val isPeriodDay = existing?.isPeriodDay == true
+        val isPregnancyDay = existing?.isPregnancyDay == true
         val note = existing?.note
         val weightKg = existing?.weightKg
-        if (!isPeriodDay && labels.isEmpty() && customLabels.isEmpty() &&
+        if (!isPeriodDay && !isPregnancyDay && labels.isEmpty() && customLabels.isEmpty() &&
             note.isNullOrBlank() && weightKg == null
         ) {
             repository.deleteDayDetails(today)
@@ -204,6 +250,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             repository.saveDayDetails(
                 date = today,
                 isPeriodDay = isPeriodDay,
+                isPregnancyDay = isPregnancyDay,
                 flow = existing?.flowLevel,
                 labels = labels,
                 customLabels = customLabels,
@@ -216,6 +263,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
     private fun DayEntry.toValues(): DayEntryValues = DayEntryValues(
         date = date,
         isPeriodDay = isPeriodDay,
+        isPregnancyDay = isPregnancyDay,
         flowLevel = flowLevel,
         labels = labels,
         customLabels = customLabels,
@@ -225,6 +273,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_TOGGLE_PERIOD = "com.paper.thaleia.action.WIDGET_TOGGLE_PERIOD"
+        const val ACTION_TOGGLE_PREGNANCY = "com.paper.thaleia.action.WIDGET_TOGGLE_PREGNANCY"
         const val ACTION_SET_FLOW = "com.paper.thaleia.action.WIDGET_SET_FLOW"
         const val ACTION_TOGGLE_SYMPTOM = "com.paper.thaleia.action.WIDGET_TOGGLE_SYMPTOM"
         const val ACTION_TOGGLE_LABEL_ITEM = "com.paper.thaleia.action.WIDGET_TOGGLE_LABEL_ITEM"
@@ -249,6 +298,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val catalog = settingsStore.loadCustomLogCatalog()
             val categoryOrder = settingsStore.loadVisibleCategoryOrder()
             val style = widgetStyleFor(settingsStore.loadSkin(), isNightTheme(appContext))
+            val pregnancyActive = settingsStore.loadPregnancyState().active
             ids.forEach { widgetId ->
                 val options = manager.getAppWidgetOptions(widgetId)
                 manager.updateAppWidget(
@@ -262,6 +312,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                         catalog = catalog,
                         widgetId = widgetId,
                         style = style,
+                        pregnancyActive = pregnancyActive,
                     ),
                 )
             }
@@ -300,18 +351,29 @@ class TodayWidgetProvider : AppWidgetProvider() {
             catalog: CustomLogCatalog,
             widgetId: Int,
             style: WidgetStyle,
+            pregnancyActive: Boolean,
         ): RemoteViews {
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
             return when {
                 minWidth >= 109 && minHeight >= TALL_MIN_HEIGHT_DP ->
-                    buildTall(context, today, entry, categoryOrder, catalog, widgetId, style)
+                    buildTall(
+                        context,
+                        today,
+                        entry,
+                        categoryOrder,
+                        catalog,
+                        widgetId,
+                        style,
+                        pregnancyActive,
+                    )
                 minWidth >= 109 && minHeight >= MEDIUM_MIN_HEIGHT_DP -> buildMedium(
                     context,
                     today,
                     entry,
                     showFlow = LogCategory.FLOW in categoryOrder,
                     style = style,
+                    pregnancyActive = pregnancyActive,
                 )
                 else -> buildSmall(context, today, entry, style)
             }
@@ -358,11 +420,12 @@ class TodayWidgetProvider : AppWidgetProvider() {
             entry: DayEntry?,
             showFlow: Boolean,
             style: WidgetStyle,
+            pregnancyActive: Boolean,
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_medium)
             applyRootChrome(views, style)
             applyCommonChrome(views, style)
-            bindHeader(views, context, today, entry, style)
+            bindHeader(views, context, today, entry, style, pregnancyActive)
             if (showFlow) {
                 bindFlow(views, context, entry, style)
             }
@@ -386,11 +449,12 @@ class TodayWidgetProvider : AppWidgetProvider() {
             catalog: CustomLogCatalog,
             widgetId: Int,
             style: WidgetStyle,
+            pregnancyActive: Boolean,
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_tall)
             applyRootChrome(views, style)
             applyCommonChrome(views, style)
-            bindHeader(views, context, today, entry, style)
+            bindHeader(views, context, today, entry, style, pregnancyActive)
             if (LogCategory.FLOW in categoryOrder) {
                 bindFlow(views, context, entry, style)
             }
@@ -595,9 +659,43 @@ class TodayWidgetProvider : AppWidgetProvider() {
             today: LocalDate,
             entry: DayEntry?,
             style: WidgetStyle,
+            pregnancyActive: Boolean = false,
         ) {
             val locale = context.resources.configuration.locales[0]
             views.setTextViewText(R.id.widget_date, today.formatForDisplay(locale))
+            val pregnancyToggleId = id(context, "widget_pregnancy_toggle")
+            if (pregnancyToggleId != 0) {
+                views.setViewVisibility(pregnancyToggleId, if (pregnancyActive) View.VISIBLE else View.GONE)
+                if (pregnancyActive) {
+                    val isPregnancy = entry?.isPregnancyDay == true
+                    views.setInt(pregnancyToggleId, "setBackgroundResource", style.chipRes)
+                    views.setTextViewText(
+                        pregnancyToggleId,
+                        context.getString(
+                            if (isPregnancy) R.string.widget_pregnancy_on else R.string.widget_pregnancy_off,
+                        ),
+                    )
+                    views.setTextColor(
+                        pregnancyToggleId,
+                        if (isPregnancy) style.accent else style.text,
+                    )
+                    views.setContentDescription(
+                        pregnancyToggleId,
+                        context.getString(
+                            if (isPregnancy) R.string.widget_pregnancy_status_on
+                            else R.string.widget_pregnancy_status_off,
+                        ),
+                    )
+                    views.setOnClickPendingIntent(
+                        pregnancyToggleId,
+                        broadcastPendingIntent(
+                            context,
+                            REQUEST_TOGGLE_PREGNANCY,
+                            ACTION_TOGGLE_PREGNANCY,
+                        ),
+                    )
+                }
+            }
             val isPeriod = entry?.isPeriodDay == true
             views.setTextViewText(
                 R.id.widget_period_toggle,
@@ -698,6 +796,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
         }
 
         private const val REQUEST_TOGGLE_PERIOD = 1
+        private const val REQUEST_TOGGLE_PREGNANCY = 2
         private const val REQUEST_FLOW_LIGHT = 10
         private const val REQUEST_FLOW_MEDIUM = 11
         private const val REQUEST_FLOW_HEAVY = 12

@@ -3,6 +3,7 @@ package com.paper.thaleia.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.paper.thaleia.domain.CustomLogCatalog
+import com.paper.thaleia.domain.DEFAULT_PREGNANCY_PHASE_END_WEEKS
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.DEFAULT_LOG_CATEGORY_ORDER
 import com.paper.thaleia.domain.DailyReminder
@@ -10,6 +11,9 @@ import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LEGACY_REMINDER_KEYS
 import com.paper.thaleia.domain.ReminderSettings
 import com.paper.thaleia.domain.UpcomingReminder
+import com.paper.thaleia.domain.PregnancyAppointment
+import com.paper.thaleia.domain.PregnancyLogEntry
+import com.paper.thaleia.domain.PregnancyState
 import com.paper.thaleia.domain.encodeCategoryOrder
 import com.paper.thaleia.domain.encodeCustomLogCatalog
 import com.paper.thaleia.domain.encodeHiddenCategories
@@ -25,8 +29,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalTime
 
 class SettingsStore(context: Context) {
     private val preferences = SecurePrefs.settings(context.applicationContext)
@@ -149,11 +156,157 @@ class SettingsStore(context: Context) {
         }.apply()
     }
 
+    fun loadManualCyclePhase(): com.paper.thaleia.domain.CyclePhase? {
+        val raw = preferences.getString(KEY_MANUAL_CYCLE_PHASE, null) ?: return null
+        return runCatching { com.paper.thaleia.domain.CyclePhase.valueOf(raw) }.getOrNull()
+    }
+
+    fun saveManualCyclePhase(phase: com.paper.thaleia.domain.CyclePhase?) {
+        if (phase == null) {
+            preferences.edit().remove(KEY_MANUAL_CYCLE_PHASE).apply()
+        } else {
+            preferences.edit().putString(KEY_MANUAL_CYCLE_PHASE, phase.name).apply()
+        }
+    }
+
     fun loadShowCycleDayNumbers(): Boolean =
         preferences.getBoolean(KEY_SHOW_CYCLE_DAY_NUMBERS, false)
 
     fun saveShowCycleDayNumbers(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_SHOW_CYCLE_DAY_NUMBERS, enabled).apply()
+    }
+
+    fun loadShowFertileWindow(): Boolean =
+        preferences.getBoolean(KEY_SHOW_FERTILE_WINDOW, true)
+
+    fun saveShowFertileWindow(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_SHOW_FERTILE_WINDOW, enabled).apply()
+    }
+
+    fun loadPregnancyState(): PregnancyState {
+        val raw = preferences.getString(KEY_PREGNANCY_STATE, null) ?: return PregnancyState()
+        return try {
+            val json = JSONObject(raw)
+            PregnancyState(
+                active = json.optBoolean("active", false),
+                dueDate = json.optString("dueDate").takeIf { it.isNotBlank() && it != "null" }
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                startDate = json.optString("startDate").takeIf { it.isNotBlank() && it != "null" }
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                termWeeks = json.optInt("termWeeks", 41),
+                startedOn = json.optString("startedOn").takeIf { it.isNotBlank() && it != "null" }
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                endedOn = json.optString("endedOn").takeIf { it.isNotBlank() && it != "null" }
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                previousPauseTracking = json.optBoolean("previousPauseTracking", false),
+                babyName = json.optString("babyName"),
+                autoAdvancePhase = json.optBoolean("autoAdvancePhase", true),
+                manualPhaseIndex = json.optInt("manualPhaseIndex", 0),
+                phaseEndWeeks = json.optJSONArray("phaseEndWeeks")?.let { array ->
+                    (0 until array.length()).map { array.optInt(it) }
+                } ?: DEFAULT_PREGNANCY_PHASE_END_WEEKS,
+            )
+        } catch (_: Exception) {
+            PregnancyState()
+        }
+    }
+
+    fun savePregnancyState(state: PregnancyState) {
+        val json = JSONObject()
+            .put("active", state.active)
+            .put("dueDate", state.dueDate?.toString() ?: JSONObject.NULL)
+            .put("startDate", state.startDate?.toString() ?: JSONObject.NULL)
+            .put("termWeeks", state.termWeeks)
+            .put("startedOn", state.startedOn?.toString() ?: JSONObject.NULL)
+            .put("endedOn", state.endedOn?.toString() ?: JSONObject.NULL)
+            .put("previousPauseTracking", state.previousPauseTracking)
+            .put("babyName", state.babyName)
+            .put("autoAdvancePhase", state.autoAdvancePhase)
+            .put("manualPhaseIndex", state.manualPhaseIndex)
+            .put("phaseEndWeeks", JSONArray(state.phaseEndWeeks))
+        preferences.edit().putString(KEY_PREGNANCY_STATE, json.toString()).apply()
+    }
+
+    fun loadPregnancyLogs(): List<PregnancyLogEntry> {
+        val raw = preferences.getString(KEY_PREGNANCY_LOGS, null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val json = array.optJSONObject(index) ?: return@mapNotNull null
+                val date = json.optString("date").takeIf { it.isNotBlank() }?.let {
+                    runCatching { LocalDate.parse(it) }.getOrNull()
+                } ?: return@mapNotNull null
+                PregnancyLogEntry(
+                    date = date,
+                    symptoms = json.optString("symptoms"),
+                    weightKg = if (json.has("weightKg") && !json.isNull("weightKg")) {
+                        json.optDouble("weightKg").toFloat()
+                    } else {
+                        null
+                    },
+                    note = json.optString("note"),
+                )
+            }.sortedBy { it.date }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun savePregnancyLogs(logs: List<PregnancyLogEntry>) {
+        val array = JSONArray()
+        logs.forEach { entry ->
+            val json = JSONObject()
+                .put("date", entry.date.toString())
+                .put("symptoms", entry.symptoms)
+                .put("weightKg", entry.weightKg?.toDouble() ?: JSONObject.NULL)
+                .put("note", entry.note)
+            array.put(json)
+        }
+        preferences.edit().putString(KEY_PREGNANCY_LOGS, array.toString()).apply()
+    }
+
+    fun loadPregnancyAppointments(): List<PregnancyAppointment> {
+        val raw = preferences.getString(KEY_PREGNANCY_APPOINTMENTS, null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val json = array.optJSONObject(index) ?: return@mapNotNull null
+                val date = json.optString("date").takeIf { it.isNotBlank() }?.let {
+                    runCatching { LocalDate.parse(it) }.getOrNull()
+                } ?: return@mapNotNull null
+                val time = runCatching { LocalTime.parse(json.optString("time", "09:00")) }
+                    .getOrDefault(LocalTime.of(9, 0))
+                PregnancyAppointment(
+                    id = json.optLong("id"),
+                    title = json.optString("title"),
+                    date = date,
+                    time = time,
+                    reminder = json.optBoolean("reminder", true),
+                )
+            }.sortedWith(compareBy({ it.date }, { it.time }))
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun savePregnancyAppointments(appointments: List<PregnancyAppointment>) {
+        val array = JSONArray()
+        appointments.forEach { appointment ->
+            val json = JSONObject()
+                .put("id", appointment.id)
+                .put("title", appointment.title)
+                .put("date", appointment.date.toString())
+                .put("time", appointment.time.toString())
+                .put("reminder", appointment.reminder)
+            array.put(json)
+        }
+        preferences.edit().putString(KEY_PREGNANCY_APPOINTMENTS, array.toString()).apply()
+    }
+
+    fun allocatePregnancyAppointmentId(): Long {
+        val nextId = preferences.getLong(KEY_NEXT_PREGNANCY_APPOINTMENT_ID, 1L)
+        preferences.edit().putLong(KEY_NEXT_PREGNANCY_APPOINTMENT_ID, nextId + 1L).apply()
+        return nextId
     }
 
     private fun readOptionalInt(key: String): Int? =
@@ -301,6 +454,12 @@ class SettingsStore(context: Context) {
         const val KEY_OVULATORY_PHASE_DAYS = "ovulatory_phase_days"
         const val KEY_LUTEAL_PHASE_DAYS = "luteal_phase_days"
         const val KEY_SHOW_CYCLE_DAY_NUMBERS = "show_cycle_day_numbers"
+        const val KEY_SHOW_FERTILE_WINDOW = "show_fertile_window"
+        const val KEY_MANUAL_CYCLE_PHASE = "manual_cycle_phase"
+        const val KEY_PREGNANCY_STATE = "pregnancy_state"
+        const val KEY_PREGNANCY_LOGS = "pregnancy_logs"
+        const val KEY_PREGNANCY_APPOINTMENTS = "pregnancy_appointments"
+        const val KEY_NEXT_PREGNANCY_APPOINTMENT_ID = "pregnancy_next_appointment_id"
         const val REMINDER_VERSION = 2
         const val KEY_REMINDER_VERSION = "reminder_settings_version"
         const val KEY_DAILY_ENABLED = "reminder_daily_enabled_v2"

@@ -71,7 +71,7 @@ fun SkinTodaySummary(
         }
     }
     val showWeight = uiState.todayWeightKg != null && LogCategory.WEIGHT in visibleCategories
-    val hasAnything = uiState.todayIsPeriodDay || labels.isNotEmpty() || customLabels.isNotEmpty() ||
+    val hasAnything =         uiState.todayIsPeriodDay || uiState.todayIsPregnancyDay || labels.isNotEmpty() || customLabels.isNotEmpty() ||
         showWeight || uiState.todayNote.isNotBlank()
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -239,25 +239,51 @@ fun SkinTodayEditor(
     modifier: Modifier = Modifier,
 ) {
     val periodDayLabel = stringResource(R.string.day_edit_period_day)
+    val pregnancyDayLabel = stringResource(R.string.calendar_day_pregnancy)
     val visibleCategories = LocalCategoryOrder.current
     val catalog = LocalCustomLogCatalog.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = periodDayLabel,
-                style = MaterialTheme.typography.bodyLarge,
+            Row(
                 modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = uiState.todayDraftIsPeriodDay,
-                onCheckedChange = actions.onTodayPeriodDayChanged,
-                enabled = !uiState.todaySaving,
-                modifier = Modifier.semantics { contentDescription = periodDayLabel },
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = periodDayLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = uiState.todayDraftIsPeriodDay,
+                    onCheckedChange = actions.onTodayPeriodDayChanged,
+                    enabled = !uiState.todaySaving,
+                    modifier = Modifier.semantics { contentDescription = periodDayLabel },
+                )
+            }
+            if (uiState.pregnancyActive) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = pregnancyDayLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = uiState.todayDraftIsPregnancyDay,
+                        onCheckedChange = actions.onTodayPregnancyDayChanged,
+                        enabled = !uiState.todaySaving,
+                        modifier = Modifier.semantics { contentDescription = pregnancyDayLabel },
+                    )
+                }
+            }
         }
         if (LogCategory.FLOW in visibleCategories) {
             SectionHeader(title = stringResource(R.string.day_log_flow_label))

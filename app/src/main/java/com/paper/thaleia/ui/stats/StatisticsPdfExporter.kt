@@ -398,6 +398,7 @@ internal object StatisticsPdfExporter {
         val locale = writer.locale
         val filterLabel = when (selectedFilter) {
             StatisticsFilter.PERIOD_DAY -> context.getString(R.string.statistics_filter_period)
+            StatisticsFilter.PREGNANCY_DAY -> context.getString(R.string.statistics_filter_pregnancy)
             StatisticsFilter.WEIGHT_LOGGED -> context.getString(R.string.log_category_weight)
             is StatisticsFilter.FLOW_LEVEL -> context.getString(selectedFilter.level.labelRes())
             is StatisticsFilter.LABEL -> context.getString(selectedFilter.label.labelRes())
