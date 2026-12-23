@@ -144,20 +144,7 @@ fun SolsticeHomeScreen(
                     if (uiState.hasCycles) {
                         SolsticeForecastJournal(uiState, actions)
                         uiState.cycleDay?.let { day -> SolsticeRhythm(day, uiState, actions) }
-                    }
-                    SkinPrimaryButton(
-                        onClick = actions.onOpenCalendar,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.calendar),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.home_log_period))
-                    }
-                }
+                    }                }
             }
         }
     }

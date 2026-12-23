@@ -698,6 +698,7 @@ fun SkinPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    compact: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val skin = LocalAppSkin.current
@@ -708,9 +709,12 @@ fun SkinPrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = if (compact) 44.dp else 52.dp),
         shape = shape,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(
+            horizontal = 20.dp,
+            vertical = if (compact) 6.dp else 12.dp,
+        ),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
         ),

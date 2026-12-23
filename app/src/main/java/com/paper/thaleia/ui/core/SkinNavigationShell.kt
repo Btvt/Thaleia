@@ -69,7 +69,6 @@ fun SkinNavigationShell(
     skin: AppSkin,
     current: SkinDestination?,
     onNavigate: (SkinDestination) -> Unit,
-    onQuickLog: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -82,11 +81,11 @@ fun SkinNavigationShell(
     }
     when (skin) {
         AppSkin.EDITORIAL -> EditorialShell(current, onNavigate, modifier, content)
-        AppSkin.BOTANICAL -> BotanicalShell(current, onNavigate, onQuickLog, modifier, content)
+        AppSkin.BOTANICAL -> BotanicalShell(current, onNavigate, modifier, content)
         AppSkin.MINIMALIST -> MinimalistShell(current, onNavigate, modifier, content)
         AppSkin.ROSEWATER -> RosewaterShell(current, onNavigate, modifier, content)
         AppSkin.AETHER -> AetherShell(current, onNavigate, modifier, content)
-        AppSkin.SOLSTICE -> SolsticeShell(current, onNavigate, onQuickLog, modifier, content)
+        AppSkin.SOLSTICE -> SolsticeShell(current, onNavigate, modifier, content)
     }
 }
 
@@ -187,7 +186,6 @@ private fun EditorialShell(
 private fun BotanicalShell(
     current: SkinDestination,
     onNavigate: (SkinDestination) -> Unit,
-    onQuickLog: () -> Unit,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -218,31 +216,7 @@ private fun BotanicalShell(
                             .selectableGroup(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val items = SkinDestinationMapper.primaryDestinations
-                        items.take(2).forEach { destination ->
-                            BotanicalNavItem(destination, current, onNavigate, Modifier.weight(1f))
-                        }
-                        Box(
-                            modifier = Modifier.width(64.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                                    .clickable(role = Role.Button, onClick = onQuickLog),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    painter = painterResource(LocalSkin.current.icons.add),
-                                    contentDescription = stringResource(R.string.home_log_period),
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(26.dp),
-                                )
-                            }
-                        }
-                        items.drop(2).forEach { destination ->
+                        SkinDestinationMapper.primaryDestinations.forEach { destination ->
                             BotanicalNavItem(destination, current, onNavigate, Modifier.weight(1f))
                         }
                     }
@@ -592,7 +566,6 @@ private fun AetherShell(
 private fun SolsticeShell(
     current: SkinDestination,
     onNavigate: (SkinDestination) -> Unit,
-    onQuickLog: () -> Unit,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -605,39 +578,14 @@ private fun SolsticeShell(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            Column(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding(),
+                shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 8.dp,
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = 22.dp, bottom = 6.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(58.dp)
-                            .clip(CircleShape)
-                            .background(Brush.linearGradient(heroColors))
-                            .clickable(role = Role.Button, onClick = onQuickLog),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(LocalSkin.current.icons.add),
-                            contentDescription = stringResource(R.string.home_log_period),
-                            tint = fabTint,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
-                }
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 8.dp,
-                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -695,7 +643,6 @@ private fun SolsticeShell(
                             }
                         }
                     }
-                }
             }
         },
     ) { padding ->

@@ -88,7 +88,6 @@ import java.time.LocalDate
 @Composable
 fun SettingsRoute(
     viewModel: SettingsViewModel,
-    onBack: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenAppearance: () -> Unit,
 ) {
@@ -144,7 +143,6 @@ fun SettingsRoute(
     SettingsScreen(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
-        onBack = onBack,
         onOpenAppearance = onOpenAppearance,
         onLanguageSelected = viewModel::setLanguage,
         onSkinSelected = viewModel::setSkin,
@@ -181,7 +179,6 @@ fun SettingsRoute(
 fun SettingsScreen(
       uiState: SettingsUiState,
       snackbarHostState: SnackbarHostState,
-      onBack: () -> Unit,
       onOpenAppearance: () -> Unit = {},
       onLanguageSelected: (AppLanguage) -> Unit,
       onSkinSelected: (AppSkin) -> Unit,
@@ -216,7 +213,6 @@ fun SettingsScreen(
     SkinPageScaffold(
         title = stringResource(R.string.settings_title),
         kicker = stringResource(R.string.app_name),
-        onBack = onBack,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         actions = {
             SkinActionButton(

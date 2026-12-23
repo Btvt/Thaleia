@@ -126,7 +126,6 @@ import java.util.Locale
 @Composable
 fun CalendarRoute(
     viewModel: CalendarViewModel,
-    onBack: () -> Unit,
     onEditDay: (LocalDate) -> Unit,
     onOpenHelp: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -155,7 +154,6 @@ fun CalendarRoute(
     }
     CalendarScreen(
         uiState = uiState,
-        onBack = onBack,
         onPreviousMonth = viewModel::showPreviousMonth,
         onNextMonth = viewModel::showNextMonth,
         onMonthSelected = viewModel::showMonth,
@@ -185,7 +183,6 @@ fun CalendarRoute(
 @Composable
 fun CalendarScreen(
     uiState: CalendarUiState,
-    onBack: () -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onMonthSelected: (YearMonth) -> Unit,
@@ -257,7 +254,6 @@ fun CalendarScreen(
     SkinPageScaffold(
         title = stringResource(R.string.calendar_title),
         kicker = stringResource(R.string.appearance_preview_calendar),
-        onBack = onBack,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         actions = {
             SkinActionButton(
@@ -517,8 +513,8 @@ private fun CalendarContent(
     }
 
     Column(
-        modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         SkinCalendarHeader(
             monthLabel = monthLabel,
@@ -755,8 +751,8 @@ private fun CalendarDetailsZone(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 14.dp, vertical = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             SkinSectionTitle(
                 title = date.format(
@@ -858,7 +854,7 @@ private fun CalendarDetailsZone(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = 14.dp, vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val periodDayLabel = stringResource(R.string.day_edit_period_day)
@@ -876,9 +872,10 @@ private fun CalendarDetailsZone(
             )
             SkinPrimaryButton(
                 onClick = onAddDetails,
+                compact = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp),
+                    .padding(top = 4.dp),
             ) {
                 Icon(
                     painter = painterResource(LocalSkin.current.icons.add),
@@ -960,7 +957,7 @@ private fun CalendarMonthGrid(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .aspectRatio(1f),
+                                    .aspectRatio(1.2f),
                             )
                         }
                     }

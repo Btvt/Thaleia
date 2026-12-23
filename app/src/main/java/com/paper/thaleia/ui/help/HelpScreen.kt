@@ -118,14 +118,17 @@ fun HelpScreen(onBack: () -> Unit) {
                 items = listOf(
                     HelpItem(R.string.help_open_source_title, R.string.help_open_source_body),
                 ),
-            )
-            TextButton(
-                onClick = {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OPEN_SOURCE_URL)))
+                footer = {
+                    TextButton(
+                        onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OPEN_SOURCE_URL)))
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp),
+                    ) {
+                        Text(OPEN_SOURCE_URL)
+                    }
                 },
-            ) {
-                Text(OPEN_SOURCE_URL)
-            }
+            )
             Text(
                 text = stringResource(R.string.help_disclaimer_body),
                 style = MaterialTheme.typography.bodySmall,
@@ -139,6 +142,7 @@ fun HelpScreen(onBack: () -> Unit) {
 private fun HelpSection(
     @StringRes titleRes: Int,
     items: List<HelpItem>,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     SkinCard(modifier = Modifier.fillMaxWidth()) {
         SkinSectionTitle(title = stringResource(titleRes))
@@ -156,5 +160,6 @@ private fun HelpSection(
                 )
             }
         }
+        footer?.invoke()
     }
 }

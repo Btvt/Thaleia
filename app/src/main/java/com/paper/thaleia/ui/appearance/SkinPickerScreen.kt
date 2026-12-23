@@ -335,7 +335,6 @@ private fun SkinPreviewOverlay(
                         skin = skin,
                         current = com.paper.thaleia.ui.core.SkinDestination.HOME,
                         onNavigate = {},
-                        onQuickLog = {},
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         PreviewHomeContent(sampleState, noOpActions)
