@@ -47,7 +47,10 @@ import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
+import com.paper.thaleia.ui.core.PregnancyHomeActions
+import com.paper.thaleia.ui.core.PregnancyHomeCard
 import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinChip
 import com.paper.thaleia.ui.core.SkinCycleProgression
@@ -75,6 +78,7 @@ fun RosewaterHomeScreen(
     val locale = LocalConfiguration.current.locales[0]
     SkinPageScaffold(
         title = rememberHomeGreeting(),
+        titleBadge = { DebugBadge() },
         kicker = stringResource(R.string.app_name),
         subtitle = uiState.todayDate?.formatForDisplay(locale),
         actions = {
@@ -112,7 +116,15 @@ fun RosewaterHomeScreen(
                     SkinOutlinedButton(onClick = actions.onRetry) { Text(stringResource(R.string.home_retry)) }
                 }
                 else -> {
-                    if (uiState.hasCycles) {
+                    if (uiState.pregnancyActive) {
+                        PregnancyHomeCard(
+                            uiState = uiState,
+                            onOpenPregnancy = actions.onOpenPregnancy,
+                            onOpenJournal = actions.onOpenJournal,
+                            onShowInfo = actions.onShowPregnancyInfo,
+                        )
+                        RosewaterTodayCard(uiState, actions)
+                    } else if (uiState.hasCycles) {
                         RosewaterHero(uiState, actions)
                         RosewaterTodayCard(uiState, actions)
                         Row(
@@ -155,11 +167,17 @@ fun RosewaterHomeScreen(
                                 modifier = Modifier.weight(1f),
                                 contentPadding = PaddingValues(16.dp),
                             ) {
-                                Text(
-                                    text = stringResource(R.string.home_fertile_window_title),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.tertiary,
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.home_fertile_window_title),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
                                 val fertile = uiState.fertileWindow
                                 if (fertile != null) {
                                     FertileWindowDates(fertile.start, fertile.endInclusive)
@@ -171,6 +189,11 @@ fun RosewaterHomeScreen(
                                         )
                                     }
                                 }
+                                PregnancyHomeActions(
+                                    onOpenPregnancy = actions.onOpenPregnancy,
+                                    onOpenJournal = actions.onOpenJournal,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                         uiState.cycleDay?.let { day ->

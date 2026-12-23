@@ -323,6 +323,7 @@ fun SkinCalendarCell(
     cycleDayNumber: Int?,
     showCycleDayNumber: Boolean,
     isHighlighted: Boolean,
+    isPregnancyDay: Boolean = false,
     inRange: Boolean,
     isSelected: Boolean,
     display: CalendarDayDisplay,
@@ -345,8 +346,8 @@ fun SkinCalendarCell(
     val background = when (skin) {
         AppSkin.EDITORIAL -> when {
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
-            isSelected -> MaterialTheme.colorScheme.secondaryContainer
             isHighlighted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+            isPregnancyDay -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.primaryContainer
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
             phase != null -> phaseColor(phase)
@@ -354,8 +355,8 @@ fun SkinCalendarCell(
         }
         AppSkin.BOTANICAL -> when {
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
-            isSelected -> MaterialTheme.colorScheme.secondaryContainer
             isHighlighted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+            isPregnancyDay -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
             isPredicted -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
             phase != null -> phaseColor(phase).copy(alpha = 0.7f)
@@ -363,35 +364,35 @@ fun SkinCalendarCell(
         }
         AppSkin.MINIMALIST -> when {
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
-            isSelected -> MaterialTheme.colorScheme.primaryContainer
             isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            isPregnancyDay -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.primary
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
             phase != null -> phaseColor(phase).copy(alpha = 0.55f)
             else -> Color.Transparent
         }
         AppSkin.ROSEWATER -> when {
-            isSelected -> MaterialTheme.colorScheme.primary
             inRange -> MaterialTheme.colorScheme.secondaryContainer
             isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            isPregnancyDay -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.secondary
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
             phase != null -> phaseColor(phase).copy(alpha = 0.9f)
             else -> MaterialTheme.colorScheme.surfaceContainerLow
         }
         AppSkin.AETHER -> when {
-            isSelected -> MaterialTheme.colorScheme.primary
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
             isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+            isPregnancyDay -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.secondary
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
             phase != null -> phaseColor(phase).copy(alpha = 0.9f)
             else -> Color.Transparent
         }
         AppSkin.SOLSTICE -> when {
-            isSelected -> MaterialTheme.colorScheme.primary
             inRange -> MaterialTheme.colorScheme.tertiaryContainer
             isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+            isPregnancyDay -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
             isLogged -> MaterialTheme.colorScheme.secondary
             isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
             phase != null -> phaseColor(phase).copy(alpha = 0.9f)
@@ -411,13 +412,15 @@ fun SkinCalendarCell(
     }
     val filled = when {
         skin == AppSkin.MINIMALIST && isLogged -> MaterialTheme.colorScheme.onPrimary
-        isSelected && (skin == AppSkin.ROSEWATER || skin == AppSkin.AETHER || skin == AppSkin.SOLSTICE) ->
-            MaterialTheme.colorScheme.onPrimary
         isLogged && (skin == AppSkin.ROSEWATER || skin == AppSkin.AETHER || skin == AppSkin.SOLSTICE) ->
             MaterialTheme.colorScheme.onSecondary
         else -> null
     }
-    val dateColor = filled ?: MaterialTheme.colorScheme.onSurface
+    val dateColor = filled ?: if (isPregnancyDay) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
     val markerTint = filled ?: MaterialTheme.colorScheme.onSurfaceVariant
     val dateLabel = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
     val phaseCode = phase?.let { stringResource(it.codeRes()) }
@@ -435,6 +438,14 @@ fun SkinCalendarCell(
     val phaseCodeEndPadding = when (skin) {
         AppSkin.BOTANICAL, AppSkin.MINIMALIST -> 8.dp
         else -> 3.dp
+    }
+    val cycleBubbleInset = when (skin) {
+        AppSkin.BOTANICAL -> 6.dp
+        else -> markerInset
+    }
+    val cycleBubbleSize = when (skin) {
+        AppSkin.BOTANICAL -> 13.dp
+        else -> 15.dp
     }
 
     Box(
@@ -459,8 +470,8 @@ fun SkinCalendarCell(
             Box(
                 modifier = Modifier
                     .align(markerAlignment)
-                    .padding(top = markerInset, start = if (circleCell) 0.dp else markerInset)
-                    .size(15.dp)
+                    .padding(top = cycleBubbleInset, start = if (circleCell) 0.dp else cycleBubbleInset)
+                    .size(cycleBubbleSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surface)
                     .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),

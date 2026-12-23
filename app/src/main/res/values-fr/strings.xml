@@ -15,6 +15,7 @@
     <string name="home_open_statistics">Statistiques</string>
     <string name="home_log_period">Enregistrer une règle</string>
     <string name="home_today_title">Aujourd\'hui</string>
+    <string name="home_debug_badge">debug</string>
     <string name="home_today_tell_me">✨ Parlez-moi de votre journée ✨</string>
     <string name="home_today_nothing_logged">Rien n\'est encore enregistré.</string>
     <string name="home_today_not_period">Pas un jour de règle</string>
@@ -42,7 +43,7 @@
     <string name="home_quick_checkin_title">Saisie rapide</string>
     <string name="home_wellness_title">Bien-être du jour</string>
     <string name="home_cycle_horizon">Horizon du cycle</string>
-    <string name="home_late_too_long">Plus de %1$d jours se sont écoulés depuis le dernier début enregistré.</string>
+    <string name="home_late_too_long">Plus de %1$d jours se sont écoulés depuis votre dernier début. Cela peut être normal.</string>
 
     <string name="home_estimate_basis_custom">Basé sur votre durée de cycle personnalisée : %1$d jours.</string>
 
@@ -52,8 +53,8 @@
     </plurals>
 
     <plurals name="home_late_days">
-        <item quantity="one">Début estimé passé il y a %1$d jour.</item>
-        <item quantity="other">Début estimé passé il y a %1$d jours.</item>
+        <item quantity="one">Votre cycle est peut-être plus long que l\'estimation.</item>
+        <item quantity="other">Jour %1$d après l\'estimation. La durée du cycle peut varier.</item>
     </plurals>
 
     <string name="phase_menstrual">Menstruel</string>
@@ -383,12 +384,26 @@
     <string name="skin_solstice_description">Terracotta, abricot et ambre, couchers de soleil, surfaces crème chaudes et tableau de bord invitant à l’heure dorée. Rayonnante et ancrée.</string>
     <string name="skin_solstice_navigation">Terrasse basse chaude aux coins hauts arrondis avec bouton soleil flottant de saisie rapide</string>
     <string name="settings_category_order_title">Ordre des catégories</string>
-    <string name="settings_category_order_help">Utilisez les flèches pour changer l\'ordre des catégories dans les détails du jour, les statistiques, le calendrier et le widget. Désactivez une catégorie pour la masquer dans ces écrans.</string>
+    <string name="settings_category_order_help">Utilisez les flèches pour changer l\'ordre des catégories dans les détails du jour, les statistiques, le calendrier et le widget. Désactivez une catégorie ou un libellé pour le masquer dans ces écrans. Ouvrez Libellés pour ajouter vos propres libellés. Dans Libellés, maintenez une pastille appuyée pour la déplacer.</string>
     <string name="settings_category_move_up">Monter</string>
     <string name="settings_category_move_down">Descendre</string>
     <string name="settings_category_shown">Affichée</string>
     <string name="settings_category_hidden">Masquée</string>
     <string name="settings_category_toggle">Afficher %1$s</string>
+    <string name="settings_tab_customisation">Personnalisation</string>
+    <string name="settings_tab_system">Système</string>
+    <string name="settings_category_labels_title">Libellés</string>
+    <string name="settings_category_add_label">Ajouter un libellé</string>
+    <string name="settings_category_add_label_title">Ajouter un libellé personnalisé</string>
+    <string name="settings_category_add_label_label">Nom du libellé</string>
+    <string name="settings_category_add_category">Ajouter une catégorie</string>
+    <string name="settings_category_add_category_title">Ajouter une catégorie personnalisée</string>
+    <string name="settings_category_add_category_label">Nom de la catégorie</string>
+    <string name="settings_category_remove">Retirer</string>
+    <string name="settings_category_remove_label">Retirer %1$s</string>
+    <string name="settings_category_remove_category">Retirer %1$s</string>
+    <string name="settings_category_remove_confirm_title">Retirer cette catégorie ?</string>
+    <string name="settings_category_remove_confirm_message">Cela retire la catégorie et ses libellés personnalisés. Les jours qui les utilisaient gardent leurs données, mais elles ne seront plus affichées.</string>
     <string name="settings_cycle_duration_title">Durée du cycle</string>
     <string name="settings_cycle_duration_help">Si vous ne définissez pas de durée personnalisée, Thaleia l\'estime à partir de vos cycles précédemment enregistrés.</string>
     <string name="settings_cycle_length_title">Longueur du cycle</string>
@@ -450,11 +465,26 @@
     <string name="settings_help_action">Aide</string>
     <string name="settings_working">Traitement…</string>
     <string name="settings_export_action">Exporter mes données</string>
-    <string name="settings_export_unencrypted_note">Les fichiers exportés ne sont pas chiffrés. Stockez le fichier dans un endroit sûr.</string>
+    <string name="settings_export_note">Exportez une sauvegarde en JSON ou CSV, ou un résumé PDF lisible. Pour JSON et CSV, vous pouvez ajouter une phrase secrète pour chiffrer le fichier.</string>
+    <string name="settings_export_choice_title">Exporter la sauvegarde</string>
+    <string name="settings_export_choice_message">Choisissez comment enregistrer vos données.\n\nChiffré : le fichier a besoin d\'un mot de passe pour être ouvert. Vous définissez le mot de passe.\nNon chiffré : toute personne qui ouvre le fichier peut lire vos données.</string>
+    <string name="settings_export_choice_encrypted">Exporter chiffré</string>
+    <string name="settings_export_choice_unencrypted">Exporter non chiffré</string>
+    <string name="settings_export_passphrase_title">Définir un mot de passe d\'export</string>
+    <string name="settings_export_passphrase_message">Votre sauvegarde est chiffrée avec ce mot de passe. Vous en avez besoin pour importer la sauvegarde plus tard. Si vous la perdez, la sauvegarde ne peut pas être ouverte.</string>
+    <string name="settings_passphrase_label">Mot de passe</string>
+    <string name="settings_passphrase_confirm_label">Confirmer le mot de passe</string>
+    <string name="settings_passphrase_too_short">Utilisez au moins %1$d caractères.</string>
+    <string name="settings_passphrase_mismatch">Les phrases secrètes ne correspondent pas.</string>
+    <string name="settings_passphrase_wrong">Mot de passe incorrect. Réessayez.</string>
+    <string name="settings_export_confirm">Exporter</string>
+    <string name="settings_import_passphrase_title">Entrer le mot de passe de la sauvegarde</string>
+    <string name="settings_import_passphrase_message">Cette sauvegarde est chiffrée. Entrez le mot de passe défini lors de son export.</string>
+    <string name="settings_import_unlock">Déverrouiller</string>
     <string name="settings_import_action">Importer des données</string>
-    <string name="settings_import_help">Choisissez un fichier de sauvegarde Thaleia. Vous pouvez décider si vous souhaitez remplacer ou fusionner vos données après qu\'elles aient été vérifiées.</string>
+    <string name="settings_import_help">Choisissez un fichier Thaleia JSON ou CSV, ou une sauvegarde chiffrée. Vous pouvez décider de remplacer ou fusionner vos données après vérification. Remplacer écrase vos données actuelles.</string>
     <string name="settings_import_dialog_title">Importer la sauvegarde ?</string>
-    <string name="settings_import_dialog_message">Règles : %1$d\nJournaux : %2$d\n\nRemplacer les données existantes ou fusionner la sauvegarde avec celles-ci ?</string>
+    <string name="settings_import_dialog_message">Règles : %1$d\nJournaux : %2$d\nÉvénements : %3$d\n\nRemplacer écrase vos données existantes. Fusionner garde les jours existants et ajoute les jours manquants.</string>
     <string name="settings_import_replace">Remplacer les données existantes</string>
     <string name="settings_import_merge">Fusionner avec les données existantes</string>
     <string name="settings_import_invalid_title">Fichier de sauvegarde invalide</string>
@@ -505,6 +535,14 @@
     <string name="settings_update_checks_title">Vérifier les mises à jour automatiquement</string>
     <string name="settings_update_checks_help">Thaleia contacte GitHub une fois par jour pour chercher une nouvelle version. Aucune donnée de cycle n\'est envoyée. Désactivez cette option pour arrêter toute utilisation du réseau.</string>
     <string name="settings_check_updates_action">Vérifier les mises à jour</string>
+    <string name="patch_notes_open_action">Notes de version</string>
+    <string name="patch_notes_title">Notes de version</string>
+    <string name="whats_new_title">Nouveautés de %1$s</string>
+    <string name="whats_new_body">• Nouveau mode grossesse : suivez vos semaines, vos phases et vos rendez-vous.\n• Nouvel historique reproductif : gardez vos événements importants au fil du temps.\n• Nouveau widget pour votre cycle ou votre grossesse.\n• Saisie quotidienne plus rapide.</string>
+    <string name="patch_notes_body_021">• Botanical est le thème par défaut.\n• Les cases du calendrier sont plus courtes pour donner plus de place au panneau du jour choisi.\n• Suppression du bouton + sur Botanical et Solstice et du bouton Enregistrer une règle sur les pages d\'accueil.\n• Suppression du bouton Retour sur Calendrier, Statistiques et Paramètres.\n• Les formes des jours du calendrier ne coupent plus la bulle du jour du cycle et les marqueurs.\n• Le lien GitHub est maintenant dans la carte À propos de l\'Aide.\n• Correction du jour du cycle sur l\'accueil quand une règle future est enregistrée.\n• Ajout d\'une petite note personnelle à la fin de l\'Aide.</string>
+    <string name="patch_notes_body_020">• Six thèmes : Editorial, Botanical, Minimalist, Rosewater, Aether et Solstice.\n• Nouvelles pages d\'accueil Aether et Solstice.\n• Une icône d\'application pour chaque thème.\n• Réorganiser les catégories dans Paramètres, ou désactiver une catégorie.\n• Couleurs claires et sombres qui suivent le thème du système.\n• Correction de deux messages d\'accueil avec des signes pour cent qui pouvaient faire planter l\'application.</string>
+    <string name="patch_notes_body_010">• Graphiques de statistiques pour le flux, l\'humeur, les symptômes, les pertes vaginales, la digestion, la contraception et le poids.\n• Vue Nombres avec les totaux et le nombre d\'occurrences pour chaque libellé.\n• Statistiques en calendrier avec des lignes de filtre.\n• Rapports PDF depuis la vue des statistiques.\n• Plus de libellés : humeur, symptômes, pertes vaginales, digestion et selles, contraception et poids.\n• Améliorations du calendrier : numéros de jour centrés, icônes plus claires, saut au mois et à l\'année, meilleures bulles de jour du cycle et boutons Notifications et Graphiques en haut.\n• Améliorations du widget : mises en page adaptatives, lignes de catégories par pages et icônes plus grandes.\n• Paramètres et affichage : ordre des catégories, espacements plus petits, meilleures couleurs sombres et page d\'aide mise à jour.</string>
+    <string name="patch_notes_body_001">• Enregistrer les jours de règle, le flux, les symptômes et les notes.\n• Calendrier mensuel avec glissement pour enregistrer une plage de règles.\n• Page d\'accueil avec mise à jour rapide, avancement du cycle, phases et fenêtre de fertilité.\n• Estimation de la prochaine règle, compteur de retard et descriptions des phases.\n• Vérification quotidienne et rappels personnalisés.\n• Écran Notifications avec les réglages des rappels.\n• Widget d\'écran d\'accueil.\n• Mise en pause du suivi.\n• Raccourcis de l\'application pour enregistrer un jour de règle.\n• Exporter et importer une sauvegarde JSON, et supprimer toutes les données.\n• Anglais et français, avec choix de la langue et aide hors ligne.\n• Vérification optionnelle des mises à jour GitHub, désactivée jusqu\'à votre accord.</string>
     <string name="settings_checking_updates">Vérification des mises à jour…</string>
     <string name="settings_up_to_date">Vous avez la dernière version.</string>
     <string name="settings_update_check_failed_title">Échec de la vérification</string>
@@ -552,7 +590,7 @@
     <string name="help_reminders_options_body">Dans Notifications, activez Afficher les libellés des rappels sur l\'écran de verrouillage pour afficher les libellés. Les notifications ne contiennent jamais de dates, de symptômes ou de notes. Activez Mettre le suivi en pause pour désactiver tous les rappels et arrêter de suivre les nouvelles règles.</string>
     <string name="help_section_data_title">Données et confidentialité</string>
     <string name="help_export_title">Exporter et importer des données</string>
-    <string name="help_export_body">Dans Paramètres, appuyez sur Exporter mes données pour enregistrer une sauvegarde JSON dans un fichier que vous choisissez. Enregistrez-la dans Téléchargements. Si vous supprimez puis réinstallez Thaleia, l\'application cherche la sauvegarde la plus récente dans Téléchargements et demande si vous voulez l\'utiliser. Le fichier n\'est pas chiffré. Appuyez sur Importer des données pour restaurer une sauvegarde depuis n\'importe quel fichier.</string>
+    <string name="help_export_body">Dans Paramètres, appuyez sur Exporter mes données. Choisissez une sauvegarde chiffrée avec un mot de passe que vous définissez, ou une sauvegarde non chiffrée que tout le monde peut lire. Enregistrez ensuite le fichier où vous voulez. Enregistrez-la dans Téléchargements. Si vous supprimez puis réinstallez Thaleia, l\'application cherche la sauvegarde la plus récente dans Téléchargements et demande si vous voulez l\'utiliser. Appuyez sur Importer des données pour restaurer une sauvegarde depuis n\'importe quel fichier. Les anciennes sauvegardes non chiffrées s\'importent toujours.</string>
     <string name="help_delete_title">Supprimer toutes les données</string>
     <string name="help_delete_body">Dans Paramètres, appuyez sur Supprimer toutes mes données et tapez DELETE pour confirmer. Cela supprime les règles, journaux et paramètres de ce téléphone. Les fichiers déjà exportés ne sont pas affectés.</string>
     <string name="help_updates_title">Contrôler la vérification des mises à jour</string>
@@ -566,8 +604,9 @@
     <string name="help_cycle_day_numbers_body">Dans Paramètres, activez Afficher les numéros de jour du cycle pour afficher une petite bulle du jour du cycle sur chaque jour du calendrier.</string>
     <string name="help_section_about_title">À propos</string>
     <string name="help_open_source_title">Code source</string>
-    <string name="help_open_source_body">Thaleia est open source. Ouvrez le code sur GitHub.</string>
+    <string name="help_open_source_body">Thaleia est open source. \nVous trouverez le code sur GitHub.</string>
     <string name="help_disclaimer_body">Thaleia n\'est pas un appareil médical ni une méthode de contraception. Il ne fournit pas d\'avis médical. Les estimations peuvent être incorrectes.</string>
+    <string name="help_private_joke">J\'ai développé cette app surtout pour ma copine. Marre qu\'elle se tapait des pubs, abonnements payants, fuite de données, etc. Gardez toutes vos merdes chez vous. \nJe veux pas de votre argent. Enfin… si, donnez-moi juste des cartes cadeaux Steam.</string>
 
     <string name="settings_reminders_pause_tracking_title">Mettre le suivi en pause</string>
     <string name="settings_reminders_pause_tracking_help">Lorsque cette option est activée, tous les rappels sont désactivés et aucune nouvelle règle ne sera suivie.</string>
@@ -598,6 +637,7 @@
     <string name="statistics_select_labels">Sélectionnez des libellés pour afficher des points.</string>
     <string name="statistics_select_filter">Sélectionnez un libellé pour colorer les jours.</string>
     <string name="statistics_filter_period">Jour de règle</string>
+    <string name="statistics_filter_pregnancy">Jour de grossesse</string>
     <string name="statistics_weight_empty">Aucun poids enregistré sur cette période.</string>
     <string name="statistics_empty">Aucune donnée enregistrée sur cette période.</string>
     <string name="statistics_error">Impossible de charger vos données. Veuillez réessayer.</string>
@@ -630,10 +670,18 @@
     <string name="backup_delete">Supprimer</string>
     <string name="backup_error_title">Impossible d\'utiliser la sauvegarde</string>
     <string name="backup_error_message">Impossible de lire le fichier de sauvegarde. Rien n\'a été modifié.</string>
+    <string name="backup_passphrase_title">Entrer le mot de passe de la sauvegarde</string>
+    <string name="backup_passphrase_message">Cette sauvegarde est chiffrée. Entrez le mot de passe défini lors de son export.</string>
+    <string name="backup_passphrase_label">Mot de passe</string>
+    <string name="backup_passphrase_wrong">Mot de passe incorrect. Réessayez.</string>
 
     <string name="widget_title">Aujourd\'hui</string>
     <string name="widget_description">Enregistrer la règle, le flux, les libellés et la note d\'aujourd\'hui.</string>
     <string name="widget_period_on">✓ Jour de règle</string>
+    <string name="widget_pregnancy_on">✓ Jour de grossesse</string>
+    <string name="widget_pregnancy_off">Jour de grossesse</string>
+    <string name="widget_pregnancy_status_on">Jour de grossesse : oui</string>
+    <string name="widget_pregnancy_status_off">Jour de grossesse : non</string>
     <string name="widget_period_off">Jour de règle</string>
     <string name="widget_period_status_on">Jour de règle : oui</string>
     <string name="widget_period_status_off">Jour de règle : non</string>
@@ -657,4 +705,422 @@
     <string name="shortcut_period_already_marked">Aujourd\'hui est déjà marqué comme jour de règle.</string>
     <string name="shortcut_period_unmarked">Aujourd\'hui retiré comme jour de règle.</string>
     <string name="shortcut_period_not_marked">Aujourd\'hui n\'est pas marqué comme jour de règle.</string>
+
+    <string name="settings_show_fertile_window_title">Afficher la fenêtre fertile</string>
+    <string name="settings_show_fertile_window_help">Afficher les estimations de fenêtre fertile sur l\'accueil et le calendrier.</string>
+    <string name="settings_pregnancy_title">Mode grossesse</string>
+    <string name="settings_pregnancy_help">Suivre une grossesse et mettre en pause le suivi des règles.</string>
+    <string name="settings_pregnancy_open">Ouvrir le mode grossesse</string>
+    <string name="home_open_pregnancy">Ouvrir le mode grossesse</string>
+    <string name="home_pregnancy_title">Grossesse</string>
+    <string name="home_pregnancy_week">Semaine %1$d</string>
+    <string name="home_pregnancy_week_day">Semaine %1$d + %2$d jours</string>
+    <string name="home_pregnancy_due">Prévue le %1$s</string>
+    <string name="home_pregnancy_trimester">Trimestre %1$d</string>
+    <string name="home_pregnancy_tracking_paused">Le suivi des règles est en pause.</string>
+    <string name="pregnancy_title">Grossesse</string>
+    <string name="pregnancy_kicker">Mode grossesse</string>
+    <string name="pregnancy_mode_toggle">Mode grossesse</string>
+    <string name="pregnancy_mode_on_help">Le suivi des règles et les estimations sont en pause.</string>
+    <string name="pregnancy_mode_off_help">Activez pour mettre le suivi des règles en pause et suivre la grossesse.</string>
+    <string name="pregnancy_progress_title">Résumé de grossesse</string>
+    <string name="pregnancy_week_summary">Semaine %1$d + %2$d jours</string>
+    <string name="pregnancy_due_summary">Date prévue : %1$s</string>
+    <string name="pregnancy_days_left">Dans %1$d jours</string>
+    <string name="pregnancy_days_over">%1$d jours après la date prévue</string>
+    <string name="pregnancy_trimester">Trimestre %1$d</string>
+    <string name="pregnancy_details_title">Dates de grossesse</string>
+    <string name="pregnancy_due_date_label">Date prévue (JJ-MM-AAAA)</string>
+    <string name="pregnancy_lmp_label">Premier jour des dernières règles (JJ-MM-AAAA)</string>
+    <string name="pregnancy_start_date_label">Date de début de grossesse (JJ-MM-AAAA)</string>
+    <string name="pregnancy_use_start_date">Définir le début de grossesse</string>
+    <string name="pregnancy_use_due">Définir la date prévue</string>
+    <string name="pregnancy_use_lmp">Calculer depuis les dernières règles</string>
+    <string name="pregnancy_term_title">Durée du terme</string>
+    <string name="pregnancy_term_france">41 semaines (France, aménorrhée)</string>
+    <string name="pregnancy_term_standard">40 semaines (standard)</string>
+    <string name="pregnancy_saved">Enregistré.</string>
+    <string name="pregnancy_invalid_date">Entrez une date valide.</string>
+    <string name="pregnancy_invalid_time">Entrez une heure valide.</string>
+    <string name="pregnancy_log_title">Journal du jour</string>
+    <string name="pregnancy_symptoms_label">Symptômes</string>
+    <string name="pregnancy_weight_label">Poids (kg)</string>
+    <string name="pregnancy_note_label">Notes</string>
+    <string name="pregnancy_save_log">Enregistrer</string>
+    <string name="pregnancy_logs_title">Journaux récents</string>
+    <string name="pregnancy_no_logs">Aucun journal de grossesse.</string>
+    <string name="pregnancy_appointments_title">Rendez-vous</string>
+    <string name="pregnancy_appointment_title_label">Titre</string>
+    <string name="pregnancy_appointment_date_label">Date (JJ-MM-AAAA)</string>
+    <string name="pregnancy_appointment_time_label">Heure (HH:MM)</string>
+    <string name="pregnancy_appointment_reminder">Rappel</string>
+    <string name="pregnancy_add_appointment">Ajouter un rendez-vous</string>
+    <string name="pregnancy_no_appointments">Aucun rendez-vous.</string>
+    <string name="pregnancy_appointment_remove">Retirer</string>
+    <string name="pregnancy_appointment_reminder_title">Rendez-vous de grossesse</string>
+    <string name="pregnancy_appointment_reminder_text">Vous avez un rendez-vous aujourd\'hui.</string>
+    <string name="pregnancy_disclaimer">Cette application ne donne pas de conseil médical. Pour toute question ou signe inhabituel, contactez votre sage-femme ou votre médecin.</string>
+    <string name="pregnancy_end_action">Quitter ce mode</string>
+    <string name="pregnancy_end_title">Quitter le mode grossesse ?</string>
+    <string name="pregnancy_end_message">Cela masque tout le contenu de grossesse et arrête les rappels. Le suivi des règles reprend.</string>
+    <string name="pregnancy_end_confirm">Quitter le mode</string>
+
+    <string name="journal_title">Journal</string>
+    <string name="journal_kicker">Jour après jour</string>
+    <string name="journal_open">Ouvrir le journal</string>
+    <string name="journal_empty">Rien n\'est enregistré pour ce jour.</string>
+    <string name="journal_edit_day">Modifier ce jour</string>
+    <string name="journal_swipe_hint">Glissez à gauche ou à droite pour changer de jour.</string>
+    <string name="journal_add_details">Ajouter des détails</string>
+    <string name="journal_today">Aujourd\'hui</string>
+
+    <string name="calendar_day_pregnancy">Jour de grossesse</string>
+    <string name="calendar_legend_pregnancy">Jour de grossesse</string>
+
+    <string name="pregnancy_emergency_label">En cas d\'urgence, appelez le</string>
+    <string name="pregnancy_emergency_or">ou</string>
+    <string name="pregnancy_call_number">Appeler le %1$s</string>
+    <string name="quick_toast_close">Fermer</string>
+    <string name="pregnancy_pick_date">Choisir une date</string>
+    <string name="pregnancy_pick_time">Choisir une heure</string>
+    <string name="toast_saved">Enregistré.</string>
+    <string name="journal_phase_label">Phase : %1$s</string>
+    <string name="cycle_phase_current_title">Phase actuelle</string>
+    <string name="cycle_phase_current_auto">Estimation automatique</string>
+    <string name="cycle_phase_current_help">Indiquez vous-même la phase que vous vivez actuellement.</string>
+    <string name="pregnancy_week_label_short">semaine</string>
+
+    <string name="pregnancy_phase_first">Premier trimestre</string>
+    <string name="pregnancy_phase_second">Deuxième trimestre</string>
+    <string name="pregnancy_phase_third">Troisième trimestre</string>
+    <string name="pregnancy_phase_about">À propos de cette phase</string>
+    <string name="pregnancy_phases_title">Phases de grossesse</string>
+    <string name="pregnancy_phases_kicker">Trimestre après trimestre</string>
+    <string name="pregnancy_phases_disclaimer">Les phases de grossesse sont un guide simple basé sur les semaines. Ces informations sont éducatives et ne remplacent pas un avis médical. Parlez-en à votre sage-femme ou à votre médecin pour des soins adaptés.</string>
+    <string name="pregnancy_phase_title_0">Le grand secret</string>
+    <string name="pregnancy_phase_title_1">La première écho</string>
+    <string name="pregnancy_phase_title_2">Le répit</string>
+    <string name="pregnancy_phase_title_3">Ça bouge</string>
+    <string name="pregnancy_phase_title_4">L’installation</string>
+    <string name="pregnancy_phase_title_5">Mode XXL</string>
+    <string name="pregnancy_phase_title_6">La ligne d’arrivée</string>
+    <string name="pregnancy_phase_title_7">Les prolongations</string>
+    <!-- TODO: verify: factual pregnancy phase texts against a named official source (HAS, NHS or equivalent). -->
+    <string name="pregnancy_phase_desc_0">Début de la grossesse : l\'embryon se développe et le cœur commence à battre. La fatigue et les nausées sont fréquentes. Beaucoup de personnes préfèrent garder la nouvelle pour elles.</string>
+    <string name="pregnancy_phase_desc_1">Fin du premier trimestre : les nausées diminuent souvent et l\'énergie revient peu à peu. L\'échographie du premier trimestre aide à dater la grossesse.</string>
+    <string name="pregnancy_phase_desc_2">Début du deuxième trimestre : le bébé grandit et le ventre commence à s\'arrondir. La grossesse devient plus visible et l\'énergie est souvent meilleure.</string>
+    <string name="pregnancy_phase_desc_3">Le bébé grandit vite. Les mouvements deviennent souvent perceptibles. L\'échographie morphologique a généralement lieu autour de 20 à 22 semaines d\'aménorrhée.</string>
+    <string name="pregnancy_phase_desc_4">Le troisième trimestre approche : le ventre s\'installe et le sommeil peut devenir plus difficile. Les préparatifs de l\'arrivée du bébé s\'organisent.</string>
+    <string name="pregnancy_phase_desc_5">Fin de grossesse : le bébé prend du poids. L\'inconfort et la fatigue sont courants. La valise de maternité et le projet de naissance se préparent.</string>
+    <string name="pregnancy_phase_desc_6">À terme : la naissance peut survenir à tout moment. Les rendez-vous de suivi se rapprochent. Il reste possible de se reposer et de demander du soutien.</string>
+    <string name="pregnancy_phase_desc_7">Après le terme prévu : la naissance est proche et le suivi médical est renforcé. Contactez la maternité pour toute question ou signe inhabituel.</string>
+    <string name="pregnancy_phase_weeks_range">Semaines %1$d–%2$d</string>
+    <string name="pregnancy_phase_week_one">Semaine %1$d</string>
+    <string name="pregnancy_phase_weeks_from">À partir de la semaine %1$d</string>
+    <string name="pregnancy_phase_option_range">Trimestre %1$d, semaines %2$d-%3$d</string>
+    <string name="pregnancy_phase_option_one">Trimestre %1$d, semaine %2$d</string>
+    <string name="pregnancy_phase_option_from">Trimestre %1$d, à partir de la semaine %2$d</string>
+    <string name="pregnancy_phase_display_title">Affichage de la phase</string>
+    <string name="pregnancy_phase_auto">Suivre les semaines automatiquement</string>
+    <string name="pregnancy_phase_auto_help">L’application affiche la phase correspondant à votre semaine.</string>
+    <string name="pregnancy_phase_manual_help">Choisissez vous-même la phase de grossesse en cours.</string>
+    <string name="pregnancy_phase_previous">Précédente</string>
+    <string name="pregnancy_phase_next">Suivante</string>
+    <string name="pregnancy_phase_ends_at">Se termine à la semaine %1$d</string>
+    <string name="pregnancy_phase_ends_open">Jusqu’à l’accouchement et après</string>
+    <string name="pregnancy_phase_reset">Réinitialiser les semaines</string>
+    <string name="pregnancy_baby_name_label">Prénom du bébé (facultatif)</string>
+    <string name="pregnancy_baby_name_save">Enregistrer le prénom</string>
+    <string name="pregnancy_name_fallback">toi</string>
+
+    <string-array name="pregnancy_messages_transversal">
+        <item>Tu fabriques un être humain. Les gens qui ont “eu une grosse journée” peuvent s’asseoir.</item>
+        <item>Pleurer devant une pub pour du fromage est une réponse tout à fait recevable.</item>
+        <item>Tout le monde a un conseil. Tu as le droit de hocher la tête et de n’en retenir aucun.</item>
+        <item>Aujourd’hui tu as le droit d’être ravie, terrifiée et agacée. En même temps. Multitâche.</item>
+        <item>Tu n’as pas besoin d’adorer chaque minute pour aimer ce bébé.</item>
+        <item>La sieste n’est pas une faiblesse. C’est un chantier de nuit effectué de jour.</item>
+        <item>Une question “bête” pour ta sage-femme ? Pose-la. Elle en a entendu de bien pires avant 9 h.</item>
+        <item>Demander de l’aide, c’est de la délégation. Très chic. Très direction générale.</item>
+        <item>{prénom}, rappel officiel : tu n’es pas un incubateur. Tu es aussi une personne, avec des opinions.</item>
+        <item>Si on te raconte un accouchement d’horreur sans que tu aies rien demandé, tu as le droit de partir en plein milieu.</item>
+        <item>Ta to-do list peut attendre. Elle n’a même pas de système nerveux.</item>
+        <item>Ce n’est pas “les hormones” à chaque fois. Parfois, les gens sont juste pénibles.</item>
+        <item>Tu as fait une seule chose aujourd’hui ? Faux. Tu en as fait une, plus un bébé.</item>
+        <item>Comparer ta grossesse à celle d’une autre : sport inutile, aucune médaille.</item>
+        <item>Les forums à 3 h du matin ne sont pas un diplôme. Ferme l’onglet, {prénom}.</item>
+        <item>Tu peux dire “non” sans présenter de dossier justificatif.</item>
+        <item>Si tu as peur, ça ne veut pas dire que tu seras une mauvaise mère. Ça veut dire que tu prends ça au sérieux.</item>
+        <item>Bois un verre d’eau. Oui, encore. Ta vessie portera plainte plus tard.</item>
+        <item>La maman parfaite d’Instagram a un panier de linge hors champ. Énorme.</item>
+        <item>Personne ne sait vraiment comment faire. Certains ont juste une meilleure façade.</item>
+        <item>Ton humeur a changé quatre fois depuis ce matin. Belle amplitude, grande artiste.</item>
+        <item>Rire, pleurer, puis rire d’avoir pleuré : enchaînement parfaitement exécuté.</item>
+        <item>Tu as le droit de parler d’autre chose que du bébé. De dragons. D’impôts. De ragots.</item>
+        <item>Un petit truc rien que pour toi aujourd’hui. Ordre de la direction.</item>
+        <item>Tu n’es pas en retard sur la préparation. Il n’y a pas de classement général.</item>
+        <item>Si le moral reste bas plusieurs jours d’affilée, parles-en à ta sage-femme. Tu mérites du renfort, pas un sourire forcé.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_0">
+        <item>Personne ne sait, et toi tu négocies avec une odeur de café. Agente secrète.</item>
+        <item>Dîner : trois biscottes à 17 h. La gastronomie reprendra plus tard.</item>
+        <item>Épuisée sans avoir rien fait ? Rien, à part lancer la construction d’un placenta. Feignasse.</item>
+        <item>Ton nez a été mis à jour sans ton accord. Il détecte désormais le frigo du voisin.</item>
+        <item>Mentir sur la raison de ton verre de jus de pomme : niveau espionnage international.</item>
+        <item>S’endormir à 20 h n’est pas triste. C’est avant-gardiste.</item>
+        <item>Pas de nausées ? Profite. Des nausées ? Courage. Aucune des deux options n’est un bulletin de notes.</item>
+        <item>“Nausées matinales”. Le marketing était mensonger, elles font aussi l’après-midi.</item>
+        <item>Ton bébé est minuscule et mobilise déjà toute la logistique. Un vrai chef de projet.</item>
+        <item>Tu peux être heureuse et pas encore réaliser. Le cerveau charge. 12 %…</item>
+        <item>Une réunion, une envie de vomir, un sourire poli. Donnez-lui un Oscar.</item>
+        <item>S’inquiéter est courant au début. Tu n’as pas à porter ça seule, choisis une personne de confiance.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_1">
+        <item>Première écho : un haricot en noir et blanc, et te voilà fan absolue.</item>
+        <item>Annoncer ou attendre ? C’est ton scoop, tu choisis la date de diffusion.</item>
+        <item>Ton jean a déposé un préavis. Respecte sa décision.</item>
+        <item>Tu vas montrer l’échographie à des gens qui n’y verront rien. Fais-le quand même.</item>
+        <item>“On voit rien mais il est magnifique.” Bienvenue dans la parentalité.</item>
+        <item>L’élastique sur le bouton du pantalon : ingénierie de pointe.</item>
+        <item>Première photo de ton bébé et elle est déjà floue. Ça promet pour les suivantes.</item>
+        <item>Déclaration de grossesse : même les miracles ont leur paperasse.</item>
+        <item>Stressée avant l’écho ? Normal. Respire, et note tes questions pour ne pas les oublier sur la table.</item>
+        <item>Ta boss va apprendre qu’il existe quelque chose de plus urgent que son “petit point”.</item>
+        <item>Les premiers “tu vas voir, profite de dormir”. Souris. Archive. Oublie.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_2">
+        <item>Il paraît que c’est le trimestre de l’énergie. Si la tienne s’est perdue en route, on lance un avis de recherche.</item>
+        <item>Ton ventre devient public. Tes limites restent privées : “on ne touche pas” est une phrase complète.</item>
+        <item>Les prénoms : le moment de découvrir que ton entourage a des goûts très discutables.</item>
+        <item>Tu remanges. Les biscottes sont priées de quitter la scène.</item>
+        <item>“C’est un ventre ou un bon déjeuner ?” La question n’a plus lieu d’être. Victoire.</item>
+        <item>Une envie de cornichons à la fraise n’a pas à être défendue devant un tribunal.</item>
+        <item>Le pantalon à bandeau élastique. Une fois essayé, pourquoi revenir en arrière ?</item>
+        <item>Tu as de l’énergie et tu veux repeindre un plafond. Non. Délègue le plafond.</item>
+        <item>Liste de naissance : tu n’as pas besoin d’un chauffe-lingettes connecté. Probablement.</item>
+        <item>Quelqu’un dit “ton ventre est petit/gros” : réponds “et ta remarque est inutile”. Avec grâce.</item>
+        <item>Fille, garçon ou surprise : la seule certitude, c’est que quelqu’un aura un avis.</item>
+        <item>Tu as le droit de te trouver canon. Parce que, franchement.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_3">
+        <item>Un coup de pied. Ou des gaz. La science du salon reste partagée.</item>
+        <item>Ton locataire a découvert la danse. Aucun sens des horaires.</item>
+        <item>Tu as oublié pourquoi tu es entrée dans la cuisine. La cuisine comprend.</item>
+        <item>Tu parles à ton ventre en pleine rue. Très bien. Les autres n’ont qu’à pas écouter.</item>
+        <item>Il bouge dès que tu t’allonges. Sens du timing : impeccable.</item>
+        <item>“Mets ta main, là !” Il s’arrête net. Bébé 1, témoin 0.</item>
+        <item>Échographie morphologique : on compte les doigts, et toi tu retiens ton souffle. Expire.</item>
+        <item>Ton centre de gravité a déménagé sans laisser d’adresse.</item>
+        <item>Faire tomber un objet, le regarder, décider qu’il habite là désormais.</item>
+        <item>Ton bébé entend des sons. Choisis bien entre ton podcast et tes jurons. Ou pas.</item>
+        <item>Le sommeil sur le côté : un art que les oreillers maîtrisent avec toi.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_4">
+        <item>Trier des bodys par taille à 23 h est une activité parfaitement normale. Continue, cheffe.</item>
+        <item>Sept oreillers dans le lit. Ce n’est plus un couchage, c’est une architecture.</item>
+        <item>Mettre tes chaussettes : épreuve olympique. Le jury salue l’effort.</item>
+        <item>Tu nettoies les plinthes. Qui es-tu et qu’as-tu fait de {prénom} ?</item>
+        <item>La poussette a une notice de 48 pages. Ce n’est pas toi le problème.</item>
+        <item>Te retourner dans le lit demande désormais un plan et un bip de recul.</item>
+        <item>Brûlures d’estomac : ton dîner a décidé de faire un rappel.</item>
+        <item>Monter la commode n’est pas ta mission. Ta mission, c’est superviser avec sévérité.</item>
+        <item>Les cours de préparation : respirer, on croyait savoir. Spoiler, il y a des niveaux.</item>
+        <item>Congé maternité en vue. Ton message d’absence peut être très, très court.</item>
+        <item>Réveillée à 4 h à penser aux prises électriques ? Note-le et retourne te coucher.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_5">
+        <item>La valise de maternité : 4 % d’essentiel, 96 % de “et si jamais”.</item>
+        <item>Ta vessie a désormais la capacité d’un dé à coudre. Repère les toilettes comme une pro.</item>
+        <item>Tu n’as pas à être prête à tout. Personne ne l’est, certains ont juste un classeur.</item>
+        <item>Tes pieds : disparus. Dernière apparition signalée au deuxième trimestre.</item>
+        <item>Tu ne marches plus, tu avances avec autorité et balancement.</item>
+        <item>Se relever du canapé avec un bruit de vieux bûcheron : autorisé.</item>
+        <item>Tu es en avance ? Bravo. Rien n’est prêt ? Le bébé n’inspecte pas la déco.</item>
+        <item>Ton ventre sert maintenant de table basse. Enfin un avantage mobilier.</item>
+        <item>“Tu vas exploser !” Merci Michel, quelle précision médicale.</item>
+        <item>Plan du soir : pieds en l’air, dignité en option.</item>
+        <item>Prépare aussi un truc pour toi dans la valise. Tu fais partie de la naissance, figure-toi.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_6">
+        <item>“Alors, toujours pas ?” Réponse autorisée : un long regard silencieux.</item>
+        <item>Bébé n’a pas reçu ton planning. Aucun respect pour Google Agenda.</item>
+        <item>Ton plan de naissance est une boussole, pas un contrat. Changer d’avis, ce n’est pas rater.</item>
+        <item>Chaque sensation : “C’est maintenant ?” Ta maternité préfère que tu demandes plutôt que tu devines.</item>
+        <item>Péridurale, sans péridurale, césarienne : aucune n’est la version “triche”.</item>
+        <item>Ton téléphone est chargé à 100 %. Pour la première fois de son existence.</item>
+        <item>Tu peux filtrer les appels. Le service communication est fermé.</item>
+        <item>Regarder une série entière d’une traite : préparation psychologique officielle.</item>
+        <item>Avoir hâte et avoir le trac, les deux tiennent dans le même ventre.</item>
+        <item>Tu as porté tout ça pendant des mois. {prénom}, sérieusement, chapeau.</item>
+        <item>Bientôt quelqu’un de très petit va débarquer et ne rien connaître de tes habitudes. Prépare le règlement intérieur.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_7">
+        <item>Ton bébé fait la grasse matinée. Profite, c’est peut-être la dernière de la maison.</item>
+        <item>Tu as le droit de mettre ton téléphone en mode avion. La famille survivra.</item>
+        <item>Date prévue dépassée : ce bébé a déjà une notion très personnelle de la ponctualité.</item>
+        <item>Tu en as marre ? C’est tout à fait dit, noté et validé.</item>
+        <item>Si un message commence par “toujours rien ?”, il peut mourir en “non lu”.</item>
+        <item>Garde tes rendez-vous de surveillance. Toi et ton retardataire avez droit à un suivi VIP.</item>
+        <item>On ne t’a pas oubliée dans la file d’attente. Ton équipe suit, et tu peux lui poser toutes tes questions.</item>
+        <item>Activité du jour : exister, soupirer, manger quelque chose de bon.</item>
+    </string-array>
+    <string name="log_category_pain">Intensité de la douleur</string>
+    <string name="log_category_sleep">Sommeil</string>
+    <string name="log_category_libido">Libido</string>
+    <string name="log_label_level_1">1</string>
+    <string name="log_label_level_2">2</string>
+    <string name="log_label_level_3">3</string>
+    <string name="log_label_level_4">4</string>
+    <string name="log_label_level_5">5</string>
+    <string name="log_label_level_6">6</string>
+    <string name="log_label_level_7">7</string>
+    <string name="log_label_level_8">8</string>
+    <string name="log_label_level_9">9</string>
+    <string name="log_label_level_10">10</string>
+    <string name="log_label_night_sweats">Sueurs nocturnes</string>
+    <string name="log_label_restless_sleep">Sommeil agité</string>
+    <string name="settings_no_menses_title">Aucune règle attendue</string>
+    <string name="settings_no_menses_help">Pour la contraception hormonale, l’aménorrhée, la reprise après une grossesse, la ménopause ou des règles arrêtées pour raison médicale. Masque l’estimation des prochaines règles et les rappels de retard. Vous pouvez toujours noter symptômes, humeurs et notes.</string>
+    <string name="settings_privacy_title">Confidentialité</string>
+    <string name="settings_privacy_help">Verrouillage de l’application, code PIN, déverrouillage biométrique, blocage des captures et confidentialité des notifications.</string>
+    <string name="settings_privacy_open">Confidentialité et verrouillage</string>
+    <string name="privacy_intro">Vos données restent sur cet appareil. Ces options ajoutent un verrou et limitent ce que les autres peuvent voir.</string>
+    <string name="privacy_note">La base locale est chiffrée. Aucun compte, publicité ni analyse d’usage n’est utilisé.</string>
+    <string name="privacy_lock_section_title">Verrouillage de l’application</string>
+    <string name="privacy_screen_section_title">Notifications et écran</string>
+    <string name="privacy_app_lock_title">Verrouiller l’application</string>
+    <string name="privacy_app_lock_help">Demander un code PIN ou une biométrie à l’ouverture ou au retour au premier plan.</string>
+    <string name="privacy_biometric_title">Déverrouillage biométrique</string>
+    <string name="privacy_biometric_help">Utilisez l’empreinte ou le visage si disponible. Gardez un code PIN de secours.</string>
+    <string name="privacy_biometric_unavailable">Le déverrouillage biométrique n’est pas disponible sur cet appareil.</string>
+    <string name="privacy_pin_title">Code PIN</string>
+    <string name="privacy_pin_active">Code PIN défini</string>
+    <string name="privacy_pin_none">Aucun code PIN défini</string>
+    <string name="privacy_pin_set">Définir le PIN</string>
+    <string name="privacy_pin_change">Modifier le PIN</string>
+    <string name="privacy_pin_clear">Supprimer le PIN</string>
+    <string name="privacy_pin_dialog_title">Choisissez un code PIN (4 à 6 chiffres)</string>
+    <string name="privacy_pin_label">Code PIN</string>
+    <string name="privacy_pin_confirm_label">Confirmer le code PIN</string>
+    <string name="privacy_pin_invalid">Utilisez 4 à 6 chiffres.</string>
+    <string name="privacy_pin_mismatch">Les codes PIN ne correspondent pas.</string>
+    <string name="privacy_auto_lock_title">Verrouillage automatique après</string>
+    <string name="privacy_auto_lock_immediately">Immédiatement</string>
+    <string name="privacy_auto_lock_1m">1 minute</string>
+    <string name="privacy_auto_lock_5m">5 minutes</string>
+    <string name="privacy_auto_lock_15m">15 minutes</string>
+    <string name="privacy_hide_notifications_title">Masquer le contenu sensible des notifications</string>
+    <string name="privacy_hide_notifications_help">Les notifications de rappel n’affichent qu’un message générique, y compris sur l’écran verrouillé.</string>
+    <string name="privacy_disable_screenshots_title">Désactiver les captures d’écran</string>
+    <string name="privacy_disable_screenshots_help">Bloque les captures d’écran et l’enregistrement d’écran dans l’application.</string>
+    <string name="privacy_other_settings_title">Autres réglages</string>
+    <string name="privacy_notifications_open">Réglages des rappels et notifications</string>
+    <string name="lock_title">Thaleia est verrouillé</string>
+    <string name="lock_subtitle">Déverrouillez pour voir vos données de santé.</string>
+    <string name="lock_pin_action">Déverrouiller</string>
+    <string name="lock_pin_wrong">Code PIN incorrect. Réessayez.</string>
+    <string name="lock_biometric_title">Déverrouiller Thaleia</string>
+    <string name="lock_biometric_negative">Utiliser le PIN</string>
+    <string name="lock_biometric_action">Déverrouiller par biométrie</string>
+    <string name="lock_biometric_failed">Échec du déverrouillage biométrique. Utilisez votre code PIN.</string>
+    <string name="statistics_view_advanced">Statistiques avancées</string>
+    <string name="advanced_tab_cycle">Cycle</string>
+    <string name="advanced_tab_pregnancy">Grossesse</string>
+    <string name="advanced_cycle_summary_title">Résumé du cycle</string>
+    <string name="advanced_average_cycle">Durée moyenne du cycle</string>
+    <string name="advanced_shortest_cycle">Cycle le plus court</string>
+    <string name="advanced_longest_cycle">Cycle le plus long</string>
+    <string name="advanced_average_period">Durée moyenne des règles</string>
+    <string name="advanced_regularity">Régularité du cycle</string>
+    <string name="advanced_regularity_regular">Régulier</string>
+    <string name="advanced_regularity_slightly">Légèrement irrégulier</string>
+    <string name="advanced_regularity_irregular">Irrégulier</string>
+    <string name="advanced_regularity_unknown">Pas encore assez de données</string>
+    <string name="advanced_variability">Variation : %1$d jours (écart-type %2$s jours)</string>
+    <string name="advanced_days_value">%1$d jours</string>
+    <string name="advanced_history_title">Historique de la durée des cycles</string>
+    <string name="advanced_monthly_title">Comparaison d’un mois à l’autre</string>
+    <string name="advanced_month_summary">%1$d jours notés · %2$d jours de règles · %3$d débuts de cycle</string>
+    <string name="advanced_symptoms_title">Symptômes par phase du cycle</string>
+    <string name="advanced_symptoms_empty">Aucune tendance ne passe encore les critères. Il faut au moins 3 cycles complets.</string>
+    <string name="advanced_symptom_row">%1$s · %2$s : %3$d/%4$d cycles (%5$d%%)</string>
+    <string name="advanced_prediction_title">Estimation des prochaines règles</string>
+    <string name="advanced_prediction_range">Entre le %1$s et le %2$s, selon %3$d cycles.</string>
+    <string name="advanced_prediction_note">Estimation seulement, pas une contraception. La plage montre la variation normale du cycle.</string>
+    <string name="advanced_no_data">Notez vos règles sur au moins 2 cycles complets pour les statistiques avancées.</string>
+    <string name="advanced_not_enough_data">Pas encore assez de données.</string>
+    <string name="advanced_pregnancy_title">Grossesse en cours</string>
+    <string name="advanced_pregnancy_none">Aucune grossesse en cours.</string>
+    <string name="advanced_pregnancy_week">Semaine %1$d, jour %2$d · Trimestre %3$d</string>
+    <string name="advanced_pregnancy_due">Date prévue</string>
+    <string name="advanced_pregnancy_start">Date de début</string>
+    <string name="advanced_pregnancy_logs">%1$d notes quotidiennes · %2$d rendez-vous</string>
+    <string name="advanced_pregnancy_weight_title">Poids pendant la grossesse</string>
+    <string name="advanced_pregnancy_weight_values">Premier %1$s kg · Dernier %2$s kg · Variation %3$s kg</string>
+    <string name="advanced_pregnancy_weight_stats">Moyenne %1$s kg · Min %2$s kg · Max %3$s kg sur %4$d pesées</string>
+    <string name="advanced_pregnancy_no_weight">Aucun poids noté.</string>
+
+    <string name="statistics_toggle_section">Afficher ou masquer la section</string>
+    <string name="advanced_regularity_missing_data">Ajoutez au moins deux cycles complets pour connaître votre régularité. Des données manquantes ne veulent pas dire irrégulier.</string>
+    <string name="advanced_prediction_disabled">Les prédictions sont désactivées dans les paramètres.</string>
+    <string name="advanced_month_logged">Jours notés</string>
+    <string name="advanced_month_period">Jours de règles</string>
+    <string name="advanced_month_starts">Débuts de cycle</string>
+    <string name="settings_show_predictions_title">Afficher les prédictions</string>
+    <string name="settings_show_predictions_help">Afficher les estimations de règles, la fenêtre fertile et les rappels à venir. Désactivez cette option pour masquer toutes les prédictions.</string>
+    <string name="settings_export_format_title">Format d\'exportation</string>
+    <string name="settings_export_format_message">Choisissez le format du fichier. JSON et CSV peuvent être réimportés dans Thaleia. PDF est un résumé lisible.</string>
+    <string name="settings_export_format_json">JSON</string>
+    <string name="settings_export_format_csv">CSV</string>
+    <string name="settings_export_format_pdf">PDF</string>
+    <string name="reproductive_history_open">Ouvrir l\'historique reproductif</string>
+    <string name="day_edit_settings_hint">Vous pouvez activer plus de catégories et de libellés dans les paramètres.</string>
+    <string name="reproductive_history_title">Historique reproductif</string>
+    <string name="reproductive_history_kicker">Parcours</string>
+    <string name="reproductive_history_intro">Vous pouvez ajouter ici des événements importants par postérité.</string>
+    <string name="reproductive_history_add_title">Ajouter une étape</string>
+    <string name="reproductive_history_start_date">Date de début (JJ/MM/AAAA)</string>
+    <string name="reproductive_history_end_date">Date de fin (facultative)</string>
+    <string name="reproductive_history_note">Note (facultative)</string>
+    <string name="reproductive_history_invalid_date">Entrez une date valide au format JJ/MM/AAAA.</string>
+    <string name="reproductive_history_add_action">Ajouter</string>
+    <string name="reproductive_history_empty">Aucune étape enregistrée.</string>
+    <string name="reproductive_history_date_range">Du %1$s au %2$s</string>
+    <string name="reproductive_history_date_start">Depuis le %1$s</string>
+    <string name="reproductive_history_remove">Supprimer</string>
+    <string name="reproductive_event_period">Règles</string>
+    <string name="reproductive_event_pregnancy">Grossesse</string>
+    <string name="reproductive_event_pregnancy_loss">Perte de grossesse</string>
+    <string name="reproductive_event_postpartum">Post-partum</string>
+    <string name="reproductive_event_breastfeeding">Allaitement</string>
+    <string name="reproductive_event_hormonal_contraception">Contraception hormonale</string>
+    <string name="reproductive_event_stopped_contraception">Arrêt de la contraception</string>
+    <string name="reproductive_event_perimenopause">Périménopause</string>
+    <string name="reproductive_event_menopause">Ménopause</string>
+    <string name="reproductive_event_other">Autre</string>
+    <string name="documents_title">Documents</string>
+    <string name="documents_help">Ajoutez des images, vidéos ou fichiers. Vous pouvez les associer à une date et une description si vous le souhaitez. Les fichiers restent sur cet appareil.</string>
+    <string name="documents_empty">Aucun document enregistré.</string>
+    <string name="documents_open">Ouvrir</string>
+    <string name="documents_remove">Supprimer</string>
+    <string name="documents_date_label">Date (facultative, JJ/MM/AAAA)</string>
+    <string name="documents_description_label">Description (facultative)</string>
+    <string name="documents_add">Ajouter un document</string>
+    <string name="document_saved">Document enregistré.</string>
+    <string name="document_save_failed">Impossible d\'enregistrer le document.</string>
+    <string name="widget_phase_name">Phase du cycle</string>
+    <string name="widget_phase_description">Afficher la phase et le jour actuels du cycle ou de la grossesse.</string>
+    <string name="widget_phase_title_cycle">Cycle actuel</string>
+    <string name="widget_phase_title_pregnancy">Grossesse</string>
+    <string name="widget_phase_cycle_day">Jour %1$d</string>
+    <string name="widget_phase_pregnancy_day">Semaine %1$d, jour %2$d</string>
+    <string name="widget_phase_no_data">Pas encore de données</string>
 </resources>

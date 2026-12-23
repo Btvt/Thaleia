@@ -37,6 +37,7 @@ import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
 import com.paper.thaleia.ui.DayLogLabelEditor
 import com.paper.thaleia.ui.LogLabelChip
+import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
@@ -212,10 +213,7 @@ private fun TodayEditor(
         )
     }
 
-    Text(
-        text = stringResource(R.string.day_log_flow_label),
-        style = MaterialTheme.typography.titleSmall,
-    )
+    SectionHeader(title = stringResource(R.string.day_log_flow_label))
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -278,6 +276,12 @@ private fun TodayEditor(
             style = MaterialTheme.typography.bodySmall,
         )
     }
+
+    Text(
+        text = stringResource(R.string.day_edit_settings_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 
     Spacer(modifier = Modifier.height(2.dp))
     Button(

@@ -61,6 +61,17 @@ class LateCycleStatusTest {
     }
 
     @Test
+    fun `irregular recent cycles do not show a late warning`() {
+        val irregularCycles = listOf(
+            Cycle(date(2025, 1, 1)),
+            Cycle(date(2025, 1, 29)),
+            Cycle(date(2025, 3, 15)),
+        )
+
+        assertNull(lateCycleStatus(irregularCycles, date(2025, 4, 20)))
+    }
+
+    @Test
     fun `beyond sixty days after the last start stops counting`() {
         assertEquals(
             LateCycleStatus.TooLongSinceLastStart,

@@ -91,9 +91,12 @@ import com.paper.thaleia.domain.calendarDragEdge
 import com.paper.thaleia.domain.calendarGridWeeks
 import com.paper.thaleia.domain.dateAtCalendarOffset
 import com.paper.thaleia.domain.monthDayMarks
+import com.paper.thaleia.domain.pregnancyProgress
 import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.PhaseDescriptionText
+import com.paper.thaleia.ui.PregnancyPhaseDescriptionText
 import com.paper.thaleia.ui.SectionHeader
+import com.paper.thaleia.ui.core.QuickToastHost
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.SkinCalendarCell
 import com.paper.thaleia.ui.core.SkinCalendarHeader
@@ -174,8 +177,10 @@ fun CalendarRoute(
         onConfirmRemoveDay = viewModel::confirmRemoveDay,
         onConfirmRemovePeriod = viewModel::confirmRemovePeriod,
         onTogglePeriodDay = viewModel::onTogglePeriodDay,
+        onTogglePregnancyDay = viewModel::onTogglePregnancyDay,
         onUndo = viewModel::undoLastChange,
         onMessageHandled = viewModel::onMessageHandled,
+        onSavedConfirmationShown = viewModel::onSavedConfirmationShown,
     )
 }
 
@@ -203,8 +208,10 @@ fun CalendarScreen(
     onConfirmRemoveDay: () -> Unit,
     onConfirmRemovePeriod: () -> Unit,
     onTogglePeriodDay: (Boolean) -> Unit,
+    onTogglePregnancyDay: (Boolean) -> Unit = {},
     onUndo: () -> Unit,
     onMessageHandled: (CalendarMessage) -> Unit,
+    onSavedConfirmationShown: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarMessage = uiState.message?.let { message ->
@@ -318,6 +325,7 @@ fun CalendarScreen(
                     onClearSelection = onClearSelection,
                     onEditDay = onEditDay,
                     onTogglePeriodDay = onTogglePeriodDay,
+                    onTogglePregnancyDay = onTogglePregnancyDay,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
@@ -332,6 +340,11 @@ fun CalendarScreen(
         onConfirmLogRange = onConfirmLogRange,
         onConfirmRemoveDay = onConfirmRemoveDay,
         onConfirmRemovePeriod = onConfirmRemovePeriod,
+    )
+
+    QuickToastHost(
+        message = if (uiState.savedConfirmation) stringResource(R.string.toast_saved) else null,
+        onDismiss = onSavedConfirmationShown,
     )
 }
 
@@ -433,6 +446,7 @@ private fun CalendarContent(
     onClearSelection: () -> Unit,
     onEditDay: (LocalDate) -> Unit,
     onTogglePeriodDay: (Boolean) -> Unit,
+    onTogglePregnancyDay: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -454,6 +468,8 @@ private fun CalendarContent(
         uiState.averageCycleLengthDays,
         uiState.cycleDurationSettings,
         uiState.isPaused,
+        uiState.showFertileWindow,
+        uiState.manualCyclePhase,
     ) {
         monthDayMarks(
             cycles = uiState.periods.map { it.cycle },
@@ -463,10 +479,33 @@ private fun CalendarContent(
             averageCycleLengthDays = uiState.averageCycleLengthDays,
             paused = uiState.isPaused,
             settings = uiState.cycleDurationSettings,
-        )
+        ).let { marks ->
+            if (uiState.showFertileWindow) marks else marks.copy(fertileDays = emptySet())
+        }
     }
-    val selectedIsPredicted = selectedDate != null && selectedDate in selectedMonthMarks.predictedDays
-    val selectedPhase = selectedDate?.let { selectedMonthMarks.phaseDays[it] }
+    val pregnancyRange = uiState.pregnancyRange
+    val selectedIsMarkedPregnancy = uiState.pregnancyActive && selectedDayEntry?.isPregnancyDay == true
+    val selectedIsPregnancy = selectedDate != null &&
+        (pregnancyRange?.contains(selectedDate) == true || selectedIsMarkedPregnancy)
+    val selectedIsPredicted = !selectedIsPregnancy && selectedDate != null && selectedDate in selectedMonthMarks.predictedDays
+    val selectedPhase = if (selectedIsPregnancy) {
+        null
+    } else {
+        selectedDate?.let { date ->
+            if (date == uiState.today) {
+                uiState.manualCyclePhase ?: selectedMonthMarks.phaseDays[date]
+            } else {
+                selectedMonthMarks.phaseDays[date]
+            }
+        }
+    }
+    val selectedPregnancyPhaseIndex = if (
+        selectedIsPregnancy && uiState.pregnancyActive && selectedDate != null
+    ) {
+        pregnancyProgress(uiState.pregnancyState, selectedDate)?.phaseIndex
+    } else {
+        null
+    }
     val pagerState = rememberPagerState(
         initialPage = pageForMonth(uiState.month),
         pageCount = { Int.MAX_VALUE },
@@ -680,12 +719,16 @@ private fun CalendarContent(
                     averageCycleLengthDays = uiState.averageCycleLengthDays,
                     cycleDurationSettings = uiState.cycleDurationSettings,
                     showCycleDayNumbers = uiState.showCycleDayNumbers,
+                    manualCyclePhase = uiState.manualCyclePhase,
                     dayEntries = uiState.dayEntries,
                     onDaySelected = onDaySelected,
                     selectedDate = uiState.selectedDate,
                     rangeSelection = uiState.rangeSelection,
                     highlightRange = uiState.highlightRange,
                     isPaused = uiState.isPaused,
+                    showFertileWindow = uiState.showFertileWindow,
+                    pregnancyRange = pregnancyRange,
+                    pregnancyActive = uiState.pregnancyActive,
                 )
             }
         }
@@ -700,13 +743,22 @@ private fun CalendarContent(
                 (selectedDate != null && selectedDate in selectedMonthMarks.loggedDays),
             isPredicted = selectedIsPredicted,
             phase = selectedPhase,
+            isPregnancyDay = selectedIsPregnancy,
+            isPregnancyDayMarked = selectedIsMarkedPregnancy,
+            pregnancyActive = uiState.pregnancyActive,
+            pregnancyPhaseIndex = selectedPregnancyPhaseIndex,
+            pregnancyEndWeeks = uiState.pregnancyState.phaseEndWeeks,
             onAddDetails = { selectedDate?.let(onEditDay) },
             onTogglePeriodDay = onTogglePeriodDay,
+            onTogglePregnancyDay = onTogglePregnancyDay,
         )
     }
 
     if (showLegend) {
-        CalendarLegendSheet(onDismiss = { showLegend = false })
+        CalendarLegendSheet(
+            showPregnancy = uiState.pregnancyActive,
+            onDismiss = { showLegend = false },
+        )
     }
 }
 
@@ -717,8 +769,14 @@ private fun CalendarDetailsZone(
     isPeriodDay: Boolean,
     isPredicted: Boolean,
     phase: CyclePhase?,
+    isPregnancyDay: Boolean = false,
+    isPregnancyDayMarked: Boolean = false,
+    pregnancyActive: Boolean = false,
+    pregnancyPhaseIndex: Int? = null,
+    pregnancyEndWeeks: List<Int> = emptyList(),
     onAddDetails: () -> Unit,
     onTogglePeriodDay: (Boolean) -> Unit,
+    onTogglePregnancyDay: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -747,18 +805,32 @@ private fun CalendarDetailsZone(
         val visibleCategories = LocalCategoryOrder.current
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 2.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+                            modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp, vertical = 1.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
             SkinSectionTitle(
                 title = date.format(
                     DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
                 ),
             )
+
+            if (isPregnancyDay) {
+                Text(
+                    text = stringResource(R.string.calendar_day_pregnancy),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                pregnancyPhaseIndex?.let { phaseIndex ->
+                    PregnancyPhaseDescriptionText(
+                        phaseIndex = phaseIndex,
+                        endWeeks = pregnancyEndWeeks,
+                    )
+                }
+            }
 
             if (isPredicted) {
                 Text(
@@ -854,28 +926,44 @@ private fun CalendarDetailsZone(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 2.dp),
+                .padding(horizontal = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val periodDayLabel = stringResource(R.string.day_edit_period_day)
-            SkinSectionTitle(
-                title = periodDayLabel,
-                trailing = {
-                    Switch(
+            val pregnancyDayLabel = stringResource(R.string.calendar_day_pregnancy)
+            if (pregnancyActive) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DayToggleCell(
+                        label = periodDayLabel,
                         checked = isPeriodDay,
                         onCheckedChange = onTogglePeriodDay,
-                        modifier = Modifier.semantics {
-                            contentDescription = periodDayLabel
-                        },
+                        modifier = Modifier.weight(1f),
                     )
-                },
-            )
+                    DayToggleCell(
+                        label = pregnancyDayLabel,
+                        checked = isPregnancyDayMarked,
+                        onCheckedChange = onTogglePregnancyDay,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                DayToggleCell(
+                    label = periodDayLabel,
+                    checked = isPeriodDay,
+                    onCheckedChange = onTogglePeriodDay,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             SkinPrimaryButton(
                 onClick = onAddDetails,
                 compact = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
+                    .padding(top = 2.dp),
             ) {
                 Icon(
                     painter = painterResource(LocalSkin.current.icons.add),
@@ -891,6 +979,34 @@ private fun CalendarDetailsZone(
     }
 }
 
+/** Compact label and switch cell so both day toggles can share one row. */
+@Composable
+private fun DayToggleCell(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.semantics {
+                contentDescription = label
+            },
+        )
+    }
+}
+
 @Composable
 private fun CalendarMonthGrid(
     month: YearMonth,
@@ -901,12 +1017,16 @@ private fun CalendarMonthGrid(
     averageCycleLengthDays: Int?,
     cycleDurationSettings: CycleDurationSettings,
     showCycleDayNumbers: Boolean,
+    manualCyclePhase: CyclePhase? = null,
     dayEntries: Map<LocalDate, DayEntry>,
     onDaySelected: (LocalDate) -> Unit,
     selectedDate: LocalDate?,
     rangeSelection: CalendarRangeSelection?,
     highlightRange: CalendarDateRange?,
     isPaused: Boolean,
+    showFertileWindow: Boolean = true,
+    pregnancyRange: ClosedRange<LocalDate>? = null,
+    pregnancyActive: Boolean = false,
 ) {
     val weeks = remember(month) { calendarGridWeeks(month) }
     val marks = remember(
@@ -917,6 +1037,7 @@ private fun CalendarMonthGrid(
         averageCycleLengthDays,
         cycleDurationSettings,
         isPaused,
+        showFertileWindow,
     ) {
         monthDayMarks(
             cycles = cycles,
@@ -926,7 +1047,9 @@ private fun CalendarMonthGrid(
             averageCycleLengthDays = averageCycleLengthDays,
             paused = isPaused,
             settings = cycleDurationSettings,
-        )
+        ).let { marks ->
+            if (showFertileWindow) marks else marks.copy(fertileDays = emptySet())
+        }
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -935,16 +1058,25 @@ private fun CalendarMonthGrid(
                 week.forEach { date ->
                     Box(modifier = Modifier.weight(1f)) {
                         if (date != null) {
-                            val isFertile = date in marks.fertileDays
+                            val isPregnancyDay = pregnancyRange?.contains(date) == true ||
+                                (pregnancyActive && dayEntries[date]?.isPregnancyDay == true)
+                            val isFertile = !isPregnancyDay && date in marks.fertileDays
                             SkinDayCell(
                                 date = date,
-                                phase = marks.phaseDays[date],
+                                phase = if (isPregnancyDay) {
+                                    null
+                                } else if (date == today) {
+                                    manualCyclePhase ?: marks.phaseDays[date]
+                                } else {
+                                    marks.phaseDays[date]
+                                },
                                 isToday = date == today,
                                 isLogged = date in marks.loggedDays,
-                                isPredicted = date in marks.predictedDays,
-                                cycleDayNumber = marks.cycleDayNumbers[date],
-                                showCycleDayNumber = showCycleDayNumbers,
+                                isPredicted = !isPregnancyDay && date in marks.predictedDays,
+                                cycleDayNumber = if (isPregnancyDay) null else marks.cycleDayNumbers[date],
+                                showCycleDayNumber = showCycleDayNumbers && !isPregnancyDay,
                                 isHighlighted = highlightRange != null && date in highlightRange,
+                                isPregnancyDay = isPregnancyDay,
                                 display = calendarDayDisplay(
                                     dayLog = dayEntries[date]?.toDayLog(),
                                     inFertileWindow = isFertile,
@@ -977,6 +1109,7 @@ private fun DayCell(
     cycleDayNumber: Int?,
     showCycleDayNumber: Boolean,
     isHighlighted: Boolean,
+    isPregnancyDay: Boolean = false,
     display: CalendarDayDisplay,
     selectedDate: LocalDate?,
     rangeSelection: CalendarRangeSelection?,
@@ -994,7 +1127,6 @@ private fun DayCell(
 
     val background = when {
         inRange -> MaterialTheme.colorScheme.tertiaryContainer
-        isSelected -> MaterialTheme.colorScheme.secondaryContainer
         isHighlighted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
         isLogged -> MaterialTheme.colorScheme.primaryContainer
         isPredicted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
@@ -1019,6 +1151,7 @@ private fun DayCell(
     val predictedLabel = if (isPredicted) stringResource(R.string.calendar_day_predicted) else null
     val fertileLabel = if (display.inFertileWindow) stringResource(R.string.calendar_day_fertile) else null
     val highlightedLabel = if (isHighlighted) stringResource(R.string.calendar_day_highlighted) else null
+    val pregnancyLabel = if (isPregnancyDay) stringResource(R.string.calendar_day_pregnancy) else null
     val phaseLabel = if (phase != null) stringResource(phase.labelRes()) else null
     val phaseCode = if (phase != null) stringResource(phase.codeRes()) else null
     val phaseDescription = if (phaseLabel != null) {
@@ -1079,6 +1212,7 @@ private fun DayCell(
         predictedLabel?.let { add(it) }
         fertileLabel?.let { add(it) }
         highlightedLabel?.let { add(it) }
+        pregnancyLabel?.let { add(it) }
         phaseDescription?.let { add(it) }
         flowLabel?.let { add(it) }
         addAll(symptomLabels)
@@ -1228,7 +1362,10 @@ private fun DayCell(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CalendarLegendSheet(onDismiss: () -> Unit) {
+private fun CalendarLegendSheet(
+    showPregnancy: Boolean = false,
+    onDismiss: () -> Unit,
+) {
     val visibleCategories = LocalCategoryOrder.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -1253,6 +1390,7 @@ private fun CalendarLegendSheet(onDismiss: () -> Unit) {
                 label = stringResource(R.string.calendar_legend_predicted),
             )
             FertileLegendRow()
+            if (showPregnancy) PregnancyLegendRow()
             LegendSectionTitle(R.string.calendar_phases_title)
             PhaseLegendRow(CyclePhase.MENSTRUAL)
             PhaseLegendRow(CyclePhase.FOLLICULAR)
@@ -1306,6 +1444,27 @@ private fun FertileLegendRow() {
         )
         Text(
             text = stringResource(R.string.calendar_legend_fertile),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun PregnancyLegendRow() {
+    val shape = RoundedCornerShape(6.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+        )
+        Text(
+            text = stringResource(R.string.calendar_legend_pregnancy),
             style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -1538,6 +1697,7 @@ private fun SkinDayCell(
     cycleDayNumber: Int?,
     showCycleDayNumber: Boolean,
     isHighlighted: Boolean,
+    isPregnancyDay: Boolean = false,
     display: CalendarDayDisplay,
     selectedDate: LocalDate?,
     rangeSelection: CalendarRangeSelection?,
@@ -1557,6 +1717,7 @@ private fun SkinDayCell(
     val predictedLabel = if (isPredicted) stringResource(R.string.calendar_day_predicted) else null
     val fertileLabel = if (display.inFertileWindow) stringResource(R.string.calendar_day_fertile) else null
     val highlightedLabel = if (isHighlighted) stringResource(R.string.calendar_day_highlighted) else null
+    val pregnancyLabel = if (isPregnancyDay) stringResource(R.string.calendar_day_pregnancy) else null
     val phaseLabel = if (phase != null) stringResource(phase.labelRes()) else null
     val phaseDescription = if (phaseLabel != null) {
         stringResource(R.string.calendar_day_phase, phaseLabel)
@@ -1608,6 +1769,7 @@ private fun SkinDayCell(
         predictedLabel?.let { add(it) }
         fertileLabel?.let { add(it) }
         highlightedLabel?.let { add(it) }
+        pregnancyLabel?.let { add(it) }
         phaseDescription?.let { add(it) }
         flowLabel?.let { add(it) }
         addAll(symptomLabels)
@@ -1625,6 +1787,7 @@ private fun SkinDayCell(
         cycleDayNumber = cycleDayNumber,
         showCycleDayNumber = showCycleDayNumber,
         isHighlighted = isHighlighted,
+        isPregnancyDay = isPregnancyDay,
         inRange = inRange,
         isSelected = isSelected,
         display = display,

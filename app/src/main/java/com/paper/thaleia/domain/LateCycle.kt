@@ -21,6 +21,14 @@ fun lateCycleStatus(
     val estimatedStart = estimateNextStart(cycles, settings) ?: return null
     if (!today.isAfter(estimatedStart)) return null
 
+    // Irregular cycles are not an error. Do not show an overdue notice when lengths vary widely.
+    val recentLengths = recentCycleLengths(cycles)
+    if (recentLengths.size >= 2 &&
+        recentLengths.max() - recentLengths.min() > MAX_CYCLE_VARIATION_DAYS
+    ) {
+        return null
+    }
+
     val daysSinceLastStart = ChronoUnit.DAYS.between(latestStart, today).toInt()
     if (daysSinceLastStart > MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT) {
         return LateCycleStatus.TooLongSinceLastStart

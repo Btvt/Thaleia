@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -45,6 +46,7 @@ import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.MAX_DAY_LOG_NOTE_LENGTH
 import com.paper.thaleia.ui.DayLogLabelEditor
 import com.paper.thaleia.ui.LocalCategoryOrder
+import com.paper.thaleia.ui.LocalCustomLogCatalog
 import com.paper.thaleia.ui.LogLabelChip
 import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.core.SkinChip
@@ -72,8 +74,10 @@ fun DayEditRoute(
         onBack = onBack,
         onRetry = viewModel::load,
         onPeriodDayToggled = viewModel::onPeriodDayToggled,
+        onPregnancyDayToggled = viewModel::onPregnancyDayToggled,
         onFlowSelected = viewModel::onFlowSelected,
         onLabelToggled = viewModel::onLabelToggled,
+        onCustomLabelToggled = viewModel::onCustomLabelToggled,
         onWeightChanged = viewModel::onWeightChanged,
         onNoteChanged = viewModel::onNoteChanged,
         onSave = viewModel::save,
@@ -93,8 +97,10 @@ fun DayEditScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onPeriodDayToggled: (Boolean) -> Unit,
+    onPregnancyDayToggled: (Boolean) -> Unit = {},
     onFlowSelected: (FlowLevel) -> Unit,
     onLabelToggled: (LogLabel) -> Unit,
+    onCustomLabelToggled: (String) -> Unit,
     onWeightChanged: (String) -> Unit,
     onNoteChanged: (String) -> Unit,
     onSave: () -> Unit,
@@ -112,7 +118,9 @@ fun DayEditScreen(
         null -> null
     }
     val periodDayLabel = stringResource(R.string.day_edit_period_day)
+    val pregnancyDayLabel = stringResource(R.string.calendar_day_pregnancy)
     val visibleCategories = LocalCategoryOrder.current
+    val customCatalog = LocalCustomLogCatalog.current
 
     SkinPageScaffold(
         title = stringResource(R.string.day_edit_title),
@@ -170,9 +178,17 @@ fun DayEditScreen(
                         style = MaterialTheme.typography.titleMedium,
                     )
 
-                    SectionHeader(
-                        title = periodDayLabel,
-                        trailing = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = periodDayLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
                             Switch(
                                 checked = uiState.isPeriodDay,
                                 onCheckedChange = onPeriodDayToggled,
@@ -180,8 +196,28 @@ fun DayEditScreen(
                                     contentDescription = periodDayLabel
                                 },
                             )
-                        },
-                    )
+                        }
+                        if (uiState.pregnancyActive) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(
+                                    text = pregnancyDayLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Switch(
+                                    checked = uiState.isPregnancyDay,
+                                    onCheckedChange = onPregnancyDayToggled,
+                                    modifier = Modifier.semantics {
+                                        contentDescription = pregnancyDayLabel
+                                    },
+                                )
+                            }
+                        }
+                    }
 
                     if (LogCategory.FLOW in visibleCategories) {
                         SectionHeader(title = stringResource(R.string.day_log_flow_label))
@@ -205,18 +241,22 @@ fun DayEditScreen(
                                     },
                                 )
                             }
-                            LogLabelChip(
-                                label = LogLabel.BLOOD_CLOTS,
-                                selected = LogLabel.BLOOD_CLOTS in uiState.labels,
-                                enabled = uiState.isPeriodDay,
-                                onToggle = { onLabelToggled(LogLabel.BLOOD_CLOTS) },
-                            )
+                            if (LogLabel.BLOOD_CLOTS !in customCatalog.hiddenBuiltInLabels) {
+                                LogLabelChip(
+                                    label = LogLabel.BLOOD_CLOTS,
+                                    selected = LogLabel.BLOOD_CLOTS in uiState.labels,
+                                    enabled = uiState.isPeriodDay,
+                                    onToggle = { onLabelToggled(LogLabel.BLOOD_CLOTS) },
+                                )
+                            }
                         }
                     }
 
                     DayLogLabelEditor(
                         selectedLabels = uiState.labels,
                         onLabelToggled = onLabelToggled,
+                        selectedCustomLabels = uiState.customLabels,
+                        onCustomLabelToggled = onCustomLabelToggled,
                         weightText = uiState.weightText,
                         onWeightChanged = onWeightChanged,
                         enabled = true,
@@ -248,6 +288,12 @@ fun DayEditScreen(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
+
+                    Text(
+                        text = stringResource(R.string.day_edit_settings_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
 
                     DayEditActions(
                         enabled = !uiState.isSaving && !uiState.isDeleting && uiState.outcome == null,

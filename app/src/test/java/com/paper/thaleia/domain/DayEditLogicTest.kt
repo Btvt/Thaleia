@@ -239,6 +239,33 @@ class DayEditLogicTest {
     }
 
     @Test
+    fun `period and pregnancy marks disable each other`() {
+        val existing = DayEntryValues(
+            date = date,
+            isPeriodDay = true,
+            flowLevel = FlowLevel.HEAVY,
+            labels = setOf(LogLabel.CRAMPS),
+        )
+        val markedPregnancy = markPregnancyDayValues(existing, date)
+        assertTrue(markedPregnancy.isPregnancyDay)
+        assertFalse(markedPregnancy.isPeriodDay)
+        assertNull(markedPregnancy.flowLevel)
+        assertEquals(setOf(LogLabel.CRAMPS), markedPregnancy.labels)
+
+        val markedPeriod = markPeriodDayValues(markedPregnancy, date)
+        assertTrue(markedPeriod.isPeriodDay)
+        assertFalse(markedPeriod.isPregnancyDay)
+
+        val bothOff = saveDayEntryValues(
+            date = date,
+            isPeriodDay = false,
+            isPregnancyDay = false,
+        )
+        assertFalse(bothOff.isPeriodDay)
+        assertFalse(bothOff.isPregnancyDay)
+    }
+
+    @Test
     fun `delete all details clears the day`() {
         assertNull(deleteDayEntryValues())
     }

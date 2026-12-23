@@ -63,7 +63,7 @@ fun HomeEstimateSupporting(
             is LateCycleStatus.Late -> Text(
                 text = pluralStringResource(R.plurals.home_late_days, late.daysLate, late.daysLate),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             LateCycleStatus.TooLongSinceLastStart -> Text(
                 text = stringResource(
@@ -71,7 +71,7 @@ fun HomeEstimateSupporting(
                     MAX_DAYS_SINCE_LAST_START_FOR_LATE_COUNT,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

@@ -37,6 +37,26 @@ fun cyclePhaseForDate(
     )
 }
 
+/** Estimated phase for [date], replaced by [manualPhase] on [today] when the user chose one. */
+fun resolvedCyclePhaseForDate(
+    cycles: List<Cycle>,
+    averageCycleLengthDays: Int?,
+    averagePeriodDurationDays: Int?,
+    date: LocalDate,
+    today: LocalDate,
+    manualPhase: CyclePhase?,
+    settings: CycleDurationSettings = CycleDurationSettings(),
+): CyclePhase? {
+    if (manualPhase != null && date == today) return manualPhase
+    return cyclePhaseForDate(
+        cycles = cycles,
+        averageCycleLengthDays = averageCycleLengthDays,
+        averagePeriodDurationDays = averagePeriodDurationDays,
+        date = date,
+        settings = settings,
+    )
+}
+
 fun cyclePhaseForCycleDay(
     cycleDay: Int,
     averageCycleLengthDays: Int?,

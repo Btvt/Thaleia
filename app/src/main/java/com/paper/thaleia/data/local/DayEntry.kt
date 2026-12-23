@@ -11,10 +11,12 @@ import java.time.LocalDate
 data class DayEntry(
     @PrimaryKey val date: LocalDate,
     val isPeriodDay: Boolean = false,
+    val isPregnancyDay: Boolean = false,
     val flowLevel: FlowLevel? = null,
     // The column name stays "symptoms" so older databases keep working.
     @ColumnInfo(name = "symptoms")
     val labels: Set<LogLabel> = emptySet(),
     val note: String? = null,
     val weightKg: Float? = null,
+    val customLabels: Set<String> = emptySet(),
 ) : java.io.Serializable

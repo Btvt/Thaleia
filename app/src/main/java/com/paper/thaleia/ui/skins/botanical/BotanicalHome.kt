@@ -27,7 +27,10 @@ import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
+import com.paper.thaleia.ui.core.PregnancyHomeCard
+import com.paper.thaleia.ui.core.PregnancyHomeActions
 import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinCycleProgression
 import com.paper.thaleia.ui.core.SkinCycleRing
@@ -50,6 +53,7 @@ fun BotanicalHomeScreen(
 ) {
     SkinPageScaffold(
         title = stringResource(R.string.app_name),
+        titleBadge = { DebugBadge() },
         kicker = stringResource(R.string.appearance_preview_today),
         subtitle = stringResource(R.string.skin_botanical_tagline),
         actions = {
@@ -108,7 +112,14 @@ fun BotanicalHomeScreen(
                             }
                         }
                     }
-                    if (uiState.hasCycles) {
+                    if (uiState.pregnancyActive) {
+                        PregnancyHomeCard(
+                            uiState = uiState,
+                            onOpenPregnancy = actions.onOpenPregnancy,
+                            onOpenJournal = actions.onOpenJournal,
+                            onShowInfo = actions.onShowPregnancyInfo,
+                        )
+                    } else if (uiState.hasCycles) {
                         uiState.fertileWindow?.let { fertile ->
                             val range = uiState.highlights.fertileWindow
                             SkinCard(
@@ -121,6 +132,11 @@ fun BotanicalHomeScreen(
                                 uiState.fertileWindowReason?.let { reason ->
                                     Text(reason, style = MaterialTheme.typography.bodyMedium)
                                 }
+                                PregnancyHomeActions(
+                                    onOpenPregnancy = actions.onOpenPregnancy,
+                                    onOpenJournal = actions.onOpenJournal,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                         val estimate = uiState.estimateDate

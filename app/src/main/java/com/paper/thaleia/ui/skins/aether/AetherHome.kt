@@ -48,7 +48,10 @@ import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.PhaseWarmMessage
+import com.paper.thaleia.ui.core.PregnancyHomeActions
+import com.paper.thaleia.ui.core.PregnancyHomeCard
 import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinCycleProgression
 import com.paper.thaleia.ui.core.SkinOutlinedButton
@@ -74,6 +77,7 @@ fun AetherHomeScreen(
     val locale = LocalConfiguration.current.locales[0]
     SkinPageScaffold(
         title = stringResource(R.string.app_name),
+        titleBadge = { DebugBadge() },
         kicker = rememberHomeGreeting().uppercase(),
         subtitle = uiState.todayDate?.formatForDisplay(locale),
         actions = {
@@ -116,7 +120,7 @@ fun AetherHomeScreen(
                     SkinOutlinedButton(onClick = actions.onRetry) { Text(stringResource(R.string.home_retry)) }
                 }
                 else -> {
-                    if (uiState.hasCycles) {
+                    if (uiState.hasCycles && !uiState.pregnancyActive) {
                         AetherSkyBand(uiState, actions)
                     }
                     Column(
@@ -125,7 +129,14 @@ fun AetherHomeScreen(
                             .padding(horizontal = 24.dp, vertical = 22.dp),
                         verticalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
-                        if (uiState.hasCycles) {
+                        if (uiState.pregnancyActive) {
+                            PregnancyHomeCard(
+                                uiState = uiState,
+                                onOpenPregnancy = actions.onOpenPregnancy,
+                                onOpenJournal = actions.onOpenJournal,
+                                onShowInfo = actions.onShowPregnancyInfo,
+                            )
+                        } else if (uiState.hasCycles) {
                             uiState.currentPhase?.let { phase -> AetherWarmMessage(phase, uiState) }
                             AetherForecastRow(uiState, actions)
                         } else {
@@ -154,7 +165,7 @@ fun AetherHomeScreen(
                                 }
                             }
                         }
-                        if (uiState.hasCycles) {
+                        if (uiState.hasCycles && !uiState.pregnancyActive) {
                             uiState.cycleDay?.let { day -> AetherCycleHorizon(day, uiState, actions) }
                         }                    }
                 }
@@ -403,12 +414,18 @@ private fun AetherForecastRow(uiState: HomeUiState, actions: HomeActions) {
                 ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = stringResource(R.string.home_fertile_window_title).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                letterSpacing = 1.4.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_fertile_window_title).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.4.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             if (fertile != null) {
                 FertileWindowDates(
                     start = fertile.start,
@@ -423,6 +440,11 @@ private fun AetherForecastRow(uiState: HomeUiState, actions: HomeActions) {
                     )
                 }
             }
+            PregnancyHomeActions(
+                onOpenPregnancy = actions.onOpenPregnancy,
+                onOpenJournal = actions.onOpenJournal,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

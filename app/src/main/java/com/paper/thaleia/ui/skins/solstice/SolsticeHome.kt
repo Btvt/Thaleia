@@ -49,7 +49,10 @@ import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
+import com.paper.thaleia.ui.core.PregnancyHomeCard
+import com.paper.thaleia.ui.core.PregnancyHomeActions
 import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinChip
 import com.paper.thaleia.ui.core.SkinCycleProgression
@@ -77,6 +80,7 @@ fun SolsticeHomeScreen(
     val locale = LocalConfiguration.current.locales[0]
     SkinPageScaffold(
         title = rememberHomeGreeting(),
+        titleBadge = { DebugBadge() },
         kicker = stringResource(R.string.app_name),
         subtitle = uiState.todayDate?.formatForDisplay(locale),
         actions = {
@@ -114,7 +118,14 @@ fun SolsticeHomeScreen(
                     SkinOutlinedButton(onClick = actions.onRetry) { Text(stringResource(R.string.home_retry)) }
                 }
                 else -> {
-                    if (uiState.hasCycles) {
+                    if (uiState.pregnancyActive) {
+                        PregnancyHomeCard(
+                            uiState = uiState,
+                            onOpenPregnancy = actions.onOpenPregnancy,
+                            onOpenJournal = actions.onOpenJournal,
+                            onShowInfo = actions.onShowPregnancyInfo,
+                        )
+                    } else if (uiState.hasCycles) {
                         SolsticeSunHero(uiState, actions)
                         uiState.currentPhase?.let { phase ->
                             SkinCard(
@@ -141,7 +152,7 @@ fun SolsticeHomeScreen(
                         SolsticeQuickRow(uiState, actions)
                         SolsticeTodayCard(uiState, actions)
                     }
-                    if (uiState.hasCycles) {
+                    if (uiState.hasCycles && !uiState.pregnancyActive) {
                         SolsticeForecastJournal(uiState, actions)
                         uiState.cycleDay?.let { day -> SolsticeRhythm(day, uiState, actions) }
                     }                }
@@ -457,6 +468,7 @@ private fun SolsticeForecastJournal(uiState: HomeUiState, actions: HomeActions) 
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -470,6 +482,7 @@ private fun SolsticeForecastJournal(uiState: HomeUiState, actions: HomeActions) 
                         text = stringResource(R.string.home_fertile_window_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 FertileWindowDates(fertile.start, fertile.endInclusive)
@@ -480,6 +493,11 @@ private fun SolsticeForecastJournal(uiState: HomeUiState, actions: HomeActions) 
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                PregnancyHomeActions(
+                    onOpenPregnancy = actions.onOpenPregnancy,
+                    onOpenJournal = actions.onOpenJournal,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

@@ -15,6 +15,7 @@
     <string name="home_open_statistics">Statistics</string>
     <string name="home_log_period">Log period</string>
     <string name="home_today_title">Today</string>
+    <string name="home_debug_badge">debug</string>
     <string name="home_today_tell_me">✨ Tell me about your day ✨</string>
     <string name="home_today_nothing_logged">Nothing logged yet.</string>
     <string name="home_today_not_period">Not a period day</string>
@@ -44,7 +45,7 @@
     <string name="home_quick_checkin_title">Quick check-in</string>
     <string name="home_wellness_title">Daily wellness</string>
     <string name="home_cycle_horizon">Cycle horizon</string>
-    <string name="home_late_too_long">More than %1$d days have passed since your last logged start.</string>
+    <string name="home_late_too_long">More than %1$d days have passed since your last start. This can be normal.</string>
 
     <string name="home_estimate_basis_custom">Based on your custom cycle length: %1$d days.</string>
 
@@ -54,8 +55,8 @@
     </plurals>
 
     <plurals name="home_late_days">
-        <item quantity="one">Estimated start passed %1$d day ago.</item>
-        <item quantity="other">Estimated start passed %1$d days ago.</item>
+        <item quantity="one">Your cycle may be longer than the estimate.</item>
+        <item quantity="other">Day %1$d after the estimate. Cycle length can vary.</item>
     </plurals>
 
     <string name="phase_menstrual">Menstrual</string>
@@ -386,12 +387,26 @@
     <string name="skin_solstice_description">Terracotta, apricot, and amber sunsets, warm cream surfaces, and an inviting golden-hour dashboard. Radiant and grounded.</string>
     <string name="skin_solstice_navigation">Warm top-rounded bottom terrace with a floating quick-log sun button</string>
     <string name="settings_category_order_title">Category order</string>
-    <string name="settings_category_order_help">Use the arrows to change the order of categories in day details, statistics, the calendar, and the widget. Turn a category off to hide it from those screens.</string>
+    <string name="settings_category_order_help">Use the arrows to change the order of categories in day details, statistics, the calendar, and the widget. Turn a category or label off to hide it from those screens. Open Labels to add your own labels. In Labels, long-press a pill to move it.</string>
     <string name="settings_category_move_up">Move up</string>
     <string name="settings_category_move_down">Move down</string>
     <string name="settings_category_shown">Shown</string>
     <string name="settings_category_hidden">Hidden</string>
     <string name="settings_category_toggle">Show %1$s</string>
+    <string name="settings_tab_customisation">Customisation</string>
+    <string name="settings_tab_system">System</string>
+    <string name="settings_category_labels_title">Labels</string>
+    <string name="settings_category_add_label">Add label</string>
+    <string name="settings_category_add_label_title">Add custom label</string>
+    <string name="settings_category_add_label_label">Label name</string>
+    <string name="settings_category_add_category">Add category</string>
+    <string name="settings_category_add_category_title">Add custom category</string>
+    <string name="settings_category_add_category_label">Category name</string>
+    <string name="settings_category_remove">Remove</string>
+    <string name="settings_category_remove_label">Remove %1$s</string>
+    <string name="settings_category_remove_category">Remove %1$s</string>
+    <string name="settings_category_remove_confirm_title">Remove this category?</string>
+    <string name="settings_category_remove_confirm_message">This removes the category and its custom labels. Days that used them keep their data, but it will not be shown.</string>
     <string name="settings_cycle_duration_title">Cycle duration</string>
     <string name="settings_cycle_duration_help">When you do not set a custom duration, Thaleia estimates it from your past logged cycles.</string>
     <string name="settings_cycle_length_title">Cycle length</string>
@@ -453,11 +468,26 @@
     <string name="settings_help_action">Help</string>
     <string name="settings_working">Working…</string>
     <string name="settings_export_action">Export my data</string>
-    <string name="settings_export_unencrypted_note">Exported files are not encrypted. Store the file somewhere safe.</string>
+    <string name="settings_export_note">Export a backup as JSON or CSV, or a readable PDF summary. For JSON and CSV, you can add a passphrase to encrypt the file.</string>
+    <string name="settings_export_choice_title">Export backup</string>
+    <string name="settings_export_choice_message">Choose how to save your data.\n\nEncrypted: the file needs a passphrase to open. You set the passphrase.\nUnencrypted: anyone who opens the file can read your data.</string>
+    <string name="settings_export_choice_encrypted">Export encrypted</string>
+    <string name="settings_export_choice_unencrypted">Export unencrypted</string>
+    <string name="settings_export_passphrase_title">Set an export passphrase</string>
+    <string name="settings_export_passphrase_message">Your backup is encrypted with this passphrase. You need it to import the backup later. If you lose it, the backup cannot be opened.</string>
+    <string name="settings_passphrase_label">Passphrase</string>
+    <string name="settings_passphrase_confirm_label">Confirm passphrase</string>
+    <string name="settings_passphrase_too_short">Use at least %1$d characters.</string>
+    <string name="settings_passphrase_mismatch">The passphrases do not match.</string>
+    <string name="settings_passphrase_wrong">Wrong passphrase. Try again.</string>
+    <string name="settings_export_confirm">Export</string>
+    <string name="settings_import_passphrase_title">Enter backup passphrase</string>
+    <string name="settings_import_passphrase_message">This backup is encrypted. Enter the passphrase you set when you exported it.</string>
+    <string name="settings_import_unlock">Unlock</string>
     <string name="settings_import_action">Import data</string>
-    <string name="settings_import_help">Choose a Thaleia backup file. You can decide whether to replace or merge your data after it is checked.</string>
+    <string name="settings_import_help">Choose a Thaleia JSON or CSV file, or an encrypted backup. You can decide whether to replace or merge your data after it is checked. Replacing overwrites your current data.</string>
     <string name="settings_import_dialog_title">Import backup?</string>
-    <string name="settings_import_dialog_message">Periods: %1$d\nDay logs: %2$d\n\nReplace your existing data or merge the backup with it?</string>
+    <string name="settings_import_dialog_message">Periods: %1$d\nDay logs: %2$d\nHistory events: %3$d\n\nReplace overwrites your existing data. Merge keeps existing days and adds missing ones.</string>
     <string name="settings_import_replace">Replace existing data</string>
     <string name="settings_import_merge">Merge with existing data</string>
     <string name="settings_import_invalid_title">Invalid backup file</string>
@@ -508,6 +538,14 @@
     <string name="settings_update_checks_title">Check for updates automatically</string>
     <string name="settings_update_checks_help">Thaleia contacts GitHub once a day to look for a new release. No cycle data is sent. Turn this off to stop all network use.</string>
     <string name="settings_check_updates_action">Check for updates</string>
+    <string name="patch_notes_open_action">Patch notes</string>
+    <string name="patch_notes_title">Patch notes</string>
+    <string name="whats_new_title">What\'s new in %1$s</string>
+    <string name="whats_new_body">• New pregnancy mode: follow your weeks, phases and appointments.\n• New reproductive history: keep your important events over time.\n• New home-screen widget for your cycle or your pregnancy.\n• Faster daily logging.</string>
+    <string name="patch_notes_body_021">• Botanical is now the default skin.\n• Shorter calendar day cells give the selected day panel more room.\n• Removed the + button on Botanical and Solstice and the Log period button on all home pages.\n• Removed the Back button on Calendar, Statistics and Settings.\n• Calendar day shapes no longer cut the cycle day bubble and markers.\n• The GitHub link is now inside the About card on Help.\n• Fixed the Home cycle day when you log a future period start.\n• Added a small personal note at the end of Help.</string>
+    <string name="patch_notes_body_020">• Six skins: Editorial, Botanical, Minimalist, Rosewater, Aether and Solstice.\n• New Aether and Solstice home pages.\n• A launcher icon for each skin.\n• Reorder log categories in Settings, or turn a category off.\n• Light and dark colors that follow the system theme.\n• Fixed two Home messages with percent signs that could crash the app.</string>
+    <string name="patch_notes_body_010">• Statistics graphs for flow, mood, symptoms, vaginal discharge, digestion, contraception and weight.\n• Numbers view with totals and occurrence counts for each label.\n• Calendar statistics with filter rows.\n• PDF reports from the statistics view.\n• More logging labels: mood, symptoms, vaginal discharge, digestion and stools, contraception and weight.\n• Calendar improvements: centered day numbers, clearer icons, month and year jump, better cycle day bubbles, and top-bar buttons for Notifications and Graphs.\n• Widget improvements: responsive layouts, paged category rows and larger icons.\n• Settings and display: category order, smaller section gaps, better dark-mode colors and an updated Help page.</string>
+    <string name="patch_notes_body_001">• Log period days, flow, symptoms and notes.\n• Month calendar with drag to log period ranges.\n• Home page with quick update, cycle progression, phases and fertile window.\n• Next period estimate, late-cycle count and phase descriptions.\n• Daily check-in and custom reminders.\n• Notifications screen with reminder settings.\n• Home-screen widget.\n• Pause tracking.\n• Launcher shortcuts to log a period day.\n• Export and import a JSON backup, and delete all data.\n• English and French, with a language setting and offline Help.\n• Optional GitHub update check, off until you allow it.</string>
     <string name="settings_checking_updates">Checking for updates…</string>
     <string name="settings_up_to_date">You are on the latest version.</string>
     <string name="settings_update_check_failed_title">Update check failed</string>
@@ -555,7 +593,7 @@
     <string name="help_reminders_options_body">In Notifications, turn on Show reminder labels on lock screen to show labels. Notifications never contain dates, symptoms, or notes. Turn on Pause tracking to disable all reminders and stop tracking new periods.</string>
     <string name="help_section_data_title">Data and privacy</string>
     <string name="help_export_title">Export and import data</string>
-    <string name="help_export_body">In Settings, tap Export my data to save a JSON backup to a file you choose. Save it in Downloads. If you delete and reinstall Thaleia, the app looks for the newest backup in Downloads and asks if you want to use it. The file is not encrypted. Tap Import data to restore a backup from any file.</string>
+    <string name="help_export_body">In Settings, tap Export my data. Choose an encrypted backup with a passphrase you set, or an unencrypted backup that anyone can read. Then save the file where you want. Save it in Downloads. If you delete and reinstall Thaleia, the app looks for the newest backup in Downloads and asks if you want to use it. Tap Import data to restore a backup from any file. Old unencrypted backups still import.</string>
     <string name="help_delete_title">Delete all data</string>
     <string name="help_delete_body">In Settings, tap Delete all my data and type DELETE to confirm. This removes periods, day logs, and settings from this phone. Exported files are not affected.</string>
     <string name="help_updates_title">Control update checks</string>
@@ -569,8 +607,9 @@
     <string name="help_cycle_day_numbers_body">In Settings, turn on Show cycle day numbers to show a small cycle day bubble on each calendar day.</string>
     <string name="help_section_about_title">About</string>
     <string name="help_open_source_title">Open source</string>
-    <string name="help_open_source_body">Thaleia is open source. Open the code on GitHub.</string>
+    <string name="help_open_source_body">Thaleia is open source. You can check on GitHub.</string>
     <string name="help_disclaimer_body">Thaleia is not a medical device or a method of contraception. It does not provide medical advice. Estimates can be wrong.</string>
+    <string name="help_private_joke">It was for my gf y\'all. Got fed up she got ads, paywall, data leak and stuff. Keep your shit at home.\nI don\'t need your money. I mean, I do want money, just give me Steam gift cards. Made with love and AI.</string>
 
     <string name="settings_reminders_pause_tracking_title">Pause tracking</string>
     <string name="settings_reminders_pause_tracking_help">When enabled, all reminders are disabled and no new periods will be tracked.</string>
@@ -601,6 +640,7 @@
     <string name="statistics_select_labels">Select labels to show dots.</string>
     <string name="statistics_select_filter">Select a label to color days.</string>
     <string name="statistics_filter_period">Period day</string>
+    <string name="statistics_filter_pregnancy">Pregnancy day</string>
     <string name="statistics_weight_empty">No weight logged in this period.</string>
     <string name="statistics_empty">No data logged in this period yet.</string>
     <string name="statistics_error">Could not load your data. Please try again.</string>
@@ -633,10 +673,18 @@
     <string name="backup_delete">Delete</string>
     <string name="backup_error_title">Could not use the backup</string>
     <string name="backup_error_message">The backup file could not be read. Nothing was changed.</string>
+    <string name="backup_passphrase_title">Enter backup passphrase</string>
+    <string name="backup_passphrase_message">This backup is encrypted. Enter the passphrase that was set when it was exported.</string>
+    <string name="backup_passphrase_label">Passphrase</string>
+    <string name="backup_passphrase_wrong">Wrong passphrase. Try again.</string>
 
     <string name="widget_title">Today</string>
     <string name="widget_description">Log today\'s period, flow, labels, and note.</string>
     <string name="widget_period_on">✓ Period day</string>
+    <string name="widget_pregnancy_on">✓ Pregnancy day</string>
+    <string name="widget_pregnancy_off">Pregnancy day</string>
+    <string name="widget_pregnancy_status_on">Pregnancy day: on</string>
+    <string name="widget_pregnancy_status_off">Pregnancy day: off</string>
     <string name="widget_period_off">Period day</string>
     <string name="widget_period_status_on">Period day: on</string>
     <string name="widget_period_status_off">Period day: off</string>
@@ -658,4 +706,422 @@
     <string name="shortcut_period_already_marked">Today is already marked as a period day.</string>
     <string name="shortcut_period_unmarked">Today unmarked as a period day.</string>
     <string name="shortcut_period_not_marked">Today is not marked as a period day.</string>
+
+    <string name="settings_show_fertile_window_title">Show fertile window</string>
+    <string name="settings_show_fertile_window_help">Show fertile window estimates on Home and Calendar.</string>
+    <string name="settings_pregnancy_title">Pregnancy mode</string>
+    <string name="settings_pregnancy_help">Follow a pregnancy and pause period tracking.</string>
+    <string name="settings_pregnancy_open">Open pregnancy mode</string>
+    <string name="home_open_pregnancy">Open pregnancy mode</string>
+    <string name="home_pregnancy_title">Pregnancy</string>
+    <string name="home_pregnancy_week">Week %1$d</string>
+    <string name="home_pregnancy_week_day">Week %1$d + %2$d days</string>
+    <string name="home_pregnancy_due">Due %1$s</string>
+    <string name="home_pregnancy_trimester">Trimester %1$d</string>
+    <string name="home_pregnancy_tracking_paused">Period tracking is paused.</string>
+    <string name="pregnancy_title">Pregnancy</string>
+    <string name="pregnancy_kicker">Pregnancy mode</string>
+    <string name="pregnancy_mode_toggle">Pregnancy mode</string>
+    <string name="pregnancy_mode_on_help">Period tracking and period estimates are paused.</string>
+    <string name="pregnancy_mode_off_help">Turn on to pause period tracking and follow the pregnancy.</string>
+    <string name="pregnancy_progress_title">Pregnancy summary</string>
+    <string name="pregnancy_week_summary">Week %1$d + %2$d days</string>
+    <string name="pregnancy_due_summary">Due date: %1$s</string>
+    <string name="pregnancy_days_left">In %1$d days</string>
+    <string name="pregnancy_days_over">%1$d days after due date</string>
+    <string name="pregnancy_trimester">Trimester %1$d</string>
+    <string name="pregnancy_details_title">Pregnancy dates</string>
+    <string name="pregnancy_due_date_label">Due date (DD-MM-YYYY)</string>
+    <string name="pregnancy_lmp_label">First day of last period (DD-MM-YYYY)</string>
+    <string name="pregnancy_start_date_label">Pregnancy start date (DD-MM-YYYY)</string>
+    <string name="pregnancy_use_start_date">Set pregnancy start date</string>
+    <string name="pregnancy_use_due">Set due date</string>
+    <string name="pregnancy_use_lmp">Set from last period</string>
+    <string name="pregnancy_term_title">Term length</string>
+    <string name="pregnancy_term_france">41 weeks (France, amenorrhea)</string>
+    <string name="pregnancy_term_standard">40 weeks (standard)</string>
+    <string name="pregnancy_saved">Saved.</string>
+    <string name="pregnancy_invalid_date">Enter a valid date.</string>
+    <string name="pregnancy_invalid_time">Enter a valid time.</string>
+    <string name="pregnancy_log_title">Today\'s log</string>
+    <string name="pregnancy_symptoms_label">Symptoms</string>
+    <string name="pregnancy_weight_label">Weight (kg)</string>
+    <string name="pregnancy_note_label">Notes</string>
+    <string name="pregnancy_save_log">Save log</string>
+    <string name="pregnancy_logs_title">Recent logs</string>
+    <string name="pregnancy_no_logs">No pregnancy logs yet.</string>
+    <string name="pregnancy_appointments_title">Appointments</string>
+    <string name="pregnancy_appointment_title_label">Title</string>
+    <string name="pregnancy_appointment_date_label">Date (DD-MM-YYYY)</string>
+    <string name="pregnancy_appointment_time_label">Time (HH:MM)</string>
+    <string name="pregnancy_appointment_reminder">Reminder</string>
+    <string name="pregnancy_add_appointment">Add appointment</string>
+    <string name="pregnancy_no_appointments">No appointments yet.</string>
+    <string name="pregnancy_appointment_remove">Remove</string>
+    <string name="pregnancy_appointment_reminder_title">Pregnancy appointment</string>
+    <string name="pregnancy_appointment_reminder_text">You have an appointment today.</string>
+    <string name="pregnancy_disclaimer">This app does not give medical advice. For questions or warning signs, contact your midwife or doctor.</string>
+    <string name="pregnancy_end_action">End this mode</string>
+    <string name="pregnancy_end_title">End pregnancy mode?</string>
+    <string name="pregnancy_end_message">This hides all pregnancy content and stops pregnancy reminders. Period tracking starts again.</string>
+    <string name="pregnancy_end_confirm">End mode</string>
+
+    <string name="journal_title">Journal</string>
+    <string name="journal_kicker">Day by day</string>
+    <string name="journal_open">Open journal</string>
+    <string name="journal_empty">Nothing logged for this day.</string>
+    <string name="journal_edit_day">Edit this day</string>
+    <string name="journal_swipe_hint">Swipe left or right to move between days.</string>
+    <string name="journal_add_details">Add details</string>
+    <string name="journal_today">Today</string>
+
+    <string name="calendar_day_pregnancy">Pregnancy day</string>
+    <string name="calendar_legend_pregnancy">Pregnancy day</string>
+
+    <string name="pregnancy_emergency_label">In an emergency, call</string>
+    <string name="pregnancy_emergency_or">or</string>
+    <string name="pregnancy_call_number">Call %1$s</string>
+    <string name="quick_toast_close">Close</string>
+    <string name="pregnancy_pick_date">Pick a date</string>
+    <string name="pregnancy_pick_time">Pick a time</string>
+    <string name="toast_saved">Saved.</string>
+    <string name="journal_phase_label">Phase: %1$s</string>
+    <string name="cycle_phase_current_title">Current phase</string>
+    <string name="cycle_phase_current_auto">Automatic estimate</string>
+    <string name="cycle_phase_current_help">Set the phase you are experiencing yourself.</string>
+    <string name="pregnancy_week_label_short">week</string>
+
+    <string name="pregnancy_phase_first">First trimester</string>
+    <string name="pregnancy_phase_second">Second trimester</string>
+    <string name="pregnancy_phase_third">Third trimester</string>
+    <string name="pregnancy_phase_about">About this phase</string>
+    <string name="pregnancy_phases_title">Pregnancy phases</string>
+    <string name="pregnancy_phases_kicker">Trimester by trimester</string>
+    <string name="pregnancy_phases_disclaimer">Pregnancy phases are a simple guide based on weeks. This information is educational and not medical advice. Talk to your midwife or doctor for care that fits you.</string>
+    <string name="pregnancy_phase_title_0">The big secret</string>
+    <string name="pregnancy_phase_title_1">The first scan</string>
+    <string name="pregnancy_phase_title_2">The breather</string>
+    <string name="pregnancy_phase_title_3">It’s moving</string>
+    <string name="pregnancy_phase_title_4">Nesting</string>
+    <string name="pregnancy_phase_title_5">XXL mode</string>
+    <string name="pregnancy_phase_title_6">The home stretch</string>
+    <string name="pregnancy_phase_title_7">Overtime</string>
+    <!-- TODO: verify: factual pregnancy phase texts against a named official source (HAS, NHS or equivalent). -->
+    <string name="pregnancy_phase_desc_0">Early pregnancy: the embryo grows and the heart starts to beat. Tiredness and nausea are common. Many people prefer to keep the news private for now.</string>
+    <string name="pregnancy_phase_desc_1">End of the first trimester: nausea often eases and energy slowly returns. The first-trimester scan helps date the pregnancy.</string>
+    <string name="pregnancy_phase_desc_2">Start of the second trimester: the baby grows and the bump begins to show. The pregnancy becomes more visible and energy is often better.</string>
+    <string name="pregnancy_phase_desc_3">The baby grows quickly. Movements often become noticeable. The morphology scan usually happens around 20 to 22 weeks of amenorrhea.</string>
+    <string name="pregnancy_phase_desc_4">The third trimester approaches: the bump settles in and sleep can get harder. Preparations for the baby\'s arrival take shape.</string>
+    <string name="pregnancy_phase_desc_5">Late pregnancy: the baby gains weight. Discomfort and tiredness are common. The hospital bag and birth plan come together.</string>
+    <string name="pregnancy_phase_desc_6">At term: birth can happen at any time. Follow-up appointments get closer. Rest and asking for support still matter.</string>
+    <string name="pregnancy_phase_desc_7">Past the due date: birth is near and medical follow-up is closer. Contact the maternity unit for any question or warning sign.</string>
+    <string name="pregnancy_phase_weeks_range">Weeks %1$d–%2$d</string>
+    <string name="pregnancy_phase_week_one">Week %1$d</string>
+    <string name="pregnancy_phase_weeks_from">Week %1$d onward</string>
+    <string name="pregnancy_phase_option_range">Trimester %1$d, weeks %2$d-%3$d</string>
+    <string name="pregnancy_phase_option_one">Trimester %1$d, week %2$d</string>
+    <string name="pregnancy_phase_option_from">Trimester %1$d, week %2$d onward</string>
+    <string name="pregnancy_phase_display_title">Phase display</string>
+    <string name="pregnancy_phase_auto">Follow weeks automatically</string>
+    <string name="pregnancy_phase_auto_help">The app shows the phase for your current week.</string>
+    <string name="pregnancy_phase_manual_help">Choose the current pregnancy phase yourself.</string>
+    <string name="pregnancy_phase_previous">Previous</string>
+    <string name="pregnancy_phase_next">Next</string>
+    <string name="pregnancy_phase_ends_at">Ends at week %1$d</string>
+    <string name="pregnancy_phase_ends_open">Until birth and after</string>
+    <string name="pregnancy_phase_reset">Reset phase weeks</string>
+    <string name="pregnancy_baby_name_label">Baby name (optional)</string>
+    <string name="pregnancy_baby_name_save">Save baby name</string>
+    <string name="pregnancy_name_fallback">you</string>
+
+    <string-array name="pregnancy_messages_transversal">
+        <item>You are building a human being. People who had a “big day” can sit down.</item>
+        <item>Crying at a cheese advert is a perfectly valid response.</item>
+        <item>Everyone has advice. You may nod and remember none of it.</item>
+        <item>Today you may be delighted, terrified and annoyed. At the same time. Multitasking.</item>
+        <item>You do not need to love every minute to love this baby.</item>
+        <item>A nap is not a weakness. It is a night shift done during the day.</item>
+        <item>A “silly” question for your midwife? Ask it. She has heard much worse before 9 am.</item>
+        <item>Asking for help is delegation. Very chic. Very board level.</item>
+        <item>{name}, official reminder: you are not an incubator. You are also a person, with opinions.</item>
+        <item>If someone tells you a horror birth story without being asked, you may leave halfway through.</item>
+        <item>Your to-do list can wait. It does not even have a nervous system.</item>
+        <item>It is not “the hormones” every time. Sometimes people are just annoying.</item>
+        <item>Did you do only one thing today? Wrong. You did one thing, plus a baby.</item>
+        <item>Comparing your pregnancy to someone else’s: pointless sport, no medal.</item>
+        <item>Forums at 3 am are not a qualification. Close the tab, {name}.</item>
+        <item>You can say “no” without a written justification.</item>
+        <item>Being scared does not mean you will be a bad mother. It means you take this seriously.</item>
+        <item>Drink a glass of water. Yes, again. Your bladder will complain later.</item>
+        <item>The perfect Instagram mum has a laundry basket out of frame. Huge.</item>
+        <item>Nobody really knows how to do it. Some just have a better act.</item>
+        <item>Your mood has changed four times since this morning. Great range, true artist.</item>
+        <item>Laugh, cry, then laugh at having cried: flawlessly executed sequence.</item>
+        <item>You may talk about something other than the baby. Dragons. Taxes. Gossip.</item>
+        <item>One small thing just for you today. Management orders.</item>
+        <item>You are not behind on preparation. There is no leaderboard.</item>
+        <item>If your mood stays low for several days in a row, tell your midwife. You deserve support, not a forced smile.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_0">
+        <item>Nobody knows, and you are negotiating with the smell of coffee. Secret agent.</item>
+        <item>Dinner: three rusks at 5 pm. Fine dining will return later.</item>
+        <item>Exhausted without doing anything? You did something: you started building a placenta. Lazybones.</item>
+        <item>Your nose was updated without your consent. It now detects the neighbour’s fridge.</item>
+        <item>Lying about why you are drinking apple juice: international espionage level.</item>
+        <item>Falling asleep at 8 pm is not sad. It is avant-garde.</item>
+        <item>No nausea? Enjoy it. Nausea? Courage. Neither is a report card.</item>
+        <item>“Morning sickness”. Marketing lied. It also happens in the afternoon.</item>
+        <item>Your baby is tiny and already runs the whole logistics. A real project manager.</item>
+        <item>You can be happy and not realise it yet. The brain is loading. 12%…</item>
+        <item>One meeting, one urge to throw up, one polite smile. Give that person an Oscar.</item>
+        <item>Worry is common early on. You do not have to carry it alone. Pick one person you trust.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_1">
+        <item>First scan: a bean in black and white, and you are already a superfan.</item>
+        <item>Announce or wait? It is your scoop, you choose the release date.</item>
+        <item>Your jeans have given notice. Respect their decision.</item>
+        <item>You will show the scan to people who cannot see a thing. Do it anyway.</item>
+        <item>“You cannot see much, but it is magnificent.” Welcome to parenthood.</item>
+        <item>The elastic band over the trouser button: cutting-edge engineering.</item>
+        <item>Your baby’s first photo is already blurry. Promising for the next ones.</item>
+        <item>Pregnancy declaration: even miracles come with paperwork.</item>
+        <item>Stressed before the scan? Normal. Breathe, and write down your questions so you do not forget them.</item>
+        <item>Your boss is about to learn that something is more urgent than their “quick point”.</item>
+        <item>The first “enjoy your sleep while you can”. Smile. File it. Forget it.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_2">
+        <item>They say this is the energy trimester. If yours got lost on the way, we will start a search party.</item>
+        <item>Your bump is going public. Your boundaries stay private: “do not touch” is a full sentence.</item>
+        <item>Baby names: the moment you learn your family has very questionable taste.</item>
+        <item>You are eating again. The rusks have been asked to leave the stage.</item>
+        <item>“Is that a bump or a big lunch?” The question is over. Victory.</item>
+        <item>A craving for pickles with strawberries does not need defending in court.</item>
+        <item>Elastic-waist trousers. Once you try them, why go back?</item>
+        <item>You have energy and want to paint a ceiling. No. Delegate the ceiling.</item>
+        <item>Baby registry: you do not need a wifi-connected wipes warmer. Probably.</item>
+        <item>Someone says “your bump is small/big”: answer “and your comment is useless”. With grace.</item>
+        <item>Girl, boy or surprise: the only certainty is that someone will have an opinion.</item>
+        <item>You are allowed to think you look great. Because, honestly.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_3">
+        <item>A kick. Or gas. Living-room science remains divided.</item>
+        <item>Your tenant has discovered dancing. No sense of schedule.</item>
+        <item>You forgot why you walked into the kitchen. The kitchen understands.</item>
+        <item>You talk to your bump in the street. Good. Others just should not listen.</item>
+        <item>They move as soon as you lie down. Impeccable timing.</item>
+        <item>“Put your hand here!” They stop at once. Baby 1, witness 0.</item>
+        <item>Morphology scan: they count the fingers, and you hold your breath. Exhale.</item>
+        <item>Your centre of gravity has moved without leaving an address.</item>
+        <item>Drop an object, look at it, decide it lives there now.</item>
+        <item>Your baby hears sounds. Choose wisely between your podcast and your swearing. Or not.</item>
+        <item>Sleeping on your side: an art that pillows master with you.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_4">
+        <item>Sorting babygrows by size at 11 pm is perfectly normal. Carry on, boss.</item>
+        <item>Seven pillows in bed. This is no longer bedding, it is architecture.</item>
+        <item>Putting on socks: Olympic event. The jury salutes the effort.</item>
+        <item>You are scrubbing the baseboards. Who are you and what have you done with {name}?</item>
+        <item>The pushchair has a 48-page manual. You are not the problem.</item>
+        <item>Rolling over in bed now needs a plan and a reversing beep.</item>
+        <item>Heartburn: your dinner has decided to make a comeback.</item>
+        <item>Building the chest of drawers is not your job. Your job is to supervise sternly.</item>
+        <item>Antenatal classes: breathing, we thought we knew. Spoiler: there are levels.</item>
+        <item>Maternity leave is coming. Your out-of-office message can be very, very short.</item>
+        <item>Awake at 4 am thinking about power sockets? Write it down and go back to bed.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_5">
+        <item>The hospital bag: 4% essentials, 96% “just in case”.</item>
+        <item>Your bladder now has the capacity of a thimble. Learn where the toilets are like a pro.</item>
+        <item>You do not have to be ready for anything. Nobody is, some just have a binder.</item>
+        <item>Your feet: missing. Last seen in the second trimester.</item>
+        <item>You are not walking any more, you advance with authority and sway.</item>
+        <item>Getting off the sofa with a lumberjack noise: allowed.</item>
+        <item>Ahead of schedule? Great. Nothing ready? The baby does not inspect the decor.</item>
+        <item>Your bump now doubles as a coffee table. Finally a furniture benefit.</item>
+        <item>“You are going to burst!” Thanks Michel, what medical precision.</item>
+        <item>Evening plan: feet up, dignity optional.</item>
+        <item>Pack something for yourself too. You are part of the birth, you know.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_6">
+        <item>“So, still nothing?” Authorised answer: a long silent stare.</item>
+        <item>The baby did not get your schedule. No respect for your calendar.</item>
+        <item>Your birth plan is a compass, not a contract. Changing your mind is not failing.</item>
+        <item>Every sensation: “Is this it?” Your maternity ward prefers that you ask rather than guess.</item>
+        <item>Epidural, no epidural, caesarean: none is the “cheating” version.</item>
+        <item>Your phone is at 100%. For the first time in its existence.</item>
+        <item>You may screen calls. The communications department is closed.</item>
+        <item>Watching a whole series in one go: official mental preparation.</item>
+        <item>Excitement and nerves both fit in the same bump.</item>
+        <item>You carried all that for months. {name}, seriously, hats off.</item>
+        <item>Soon someone very small will arrive knowing nothing about your habits. Write the house rules.</item>
+    </string-array>
+
+    <string-array name="pregnancy_messages_phase_7">
+        <item>Your baby is having a lie-in. Enjoy it, it may be the last one in the house.</item>
+        <item>You may put your phone on airplane mode. Your family will survive.</item>
+        <item>Due date passed: this baby already has a very personal sense of punctuality.</item>
+        <item>Fed up? That is said, noted and validated.</item>
+        <item>If a message starts with “still nothing?”, it can die unread.</item>
+        <item>Keep your monitoring appointments. You and your latecomer deserve VIP follow-up.</item>
+        <item>You have not been forgotten in the queue. Your team is watching, and you can ask all your questions.</item>
+        <item>Today’s activity: exist, sigh, eat something good.</item>
+    </string-array>
+    <string name="log_category_pain">Pain severity</string>
+    <string name="log_category_sleep">Sleep</string>
+    <string name="log_category_libido">Libido</string>
+    <string name="log_label_level_1">1</string>
+    <string name="log_label_level_2">2</string>
+    <string name="log_label_level_3">3</string>
+    <string name="log_label_level_4">4</string>
+    <string name="log_label_level_5">5</string>
+    <string name="log_label_level_6">6</string>
+    <string name="log_label_level_7">7</string>
+    <string name="log_label_level_8">8</string>
+    <string name="log_label_level_9">9</string>
+    <string name="log_label_level_10">10</string>
+    <string name="log_label_night_sweats">Night sweats</string>
+    <string name="log_label_restless_sleep">Restless sleep</string>
+    <string name="settings_no_menses_title">No period expected</string>
+    <string name="settings_no_menses_help">For hormonal contraception, amenorrhea, recovery after pregnancy, menopause, or periods stopped for medical reasons. Hides the next period estimate and overdue notices. You can still log symptoms, moods, and notes.</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_help">App lock, PIN, biometric unlock, screenshot blocking, and notification privacy.</string>
+    <string name="settings_privacy_open">Privacy and app lock</string>
+    <string name="privacy_intro">Your data stays on this device. These options add a lock and limit what other people can see.</string>
+    <string name="privacy_note">The local database is encrypted. No account, ads, or analytics are used.</string>
+    <string name="privacy_lock_section_title">App lock</string>
+    <string name="privacy_screen_section_title">Notifications and screen</string>
+    <string name="privacy_app_lock_title">App lock</string>
+    <string name="privacy_app_lock_help">Ask for a PIN or biometric unlock when the app opens or returns from the background.</string>
+    <string name="privacy_biometric_title">Biometric unlock</string>
+    <string name="privacy_biometric_help">Use your fingerprint or face when available. Keep a PIN as a fallback.</string>
+    <string name="privacy_biometric_unavailable">Biometric unlock is not available on this device.</string>
+    <string name="privacy_pin_title">PIN</string>
+    <string name="privacy_pin_active">PIN is set</string>
+    <string name="privacy_pin_none">No PIN set</string>
+    <string name="privacy_pin_set">Set PIN</string>
+    <string name="privacy_pin_change">Change PIN</string>
+    <string name="privacy_pin_clear">Remove PIN</string>
+    <string name="privacy_pin_dialog_title">Choose a PIN (4 to 6 digits)</string>
+    <string name="privacy_pin_label">PIN</string>
+    <string name="privacy_pin_confirm_label">Confirm PIN</string>
+    <string name="privacy_pin_invalid">Use 4 to 6 digits.</string>
+    <string name="privacy_pin_mismatch">The PINs do not match.</string>
+    <string name="privacy_auto_lock_title">Auto-lock after</string>
+    <string name="privacy_auto_lock_immediately">Immediately</string>
+    <string name="privacy_auto_lock_1m">1 minute</string>
+    <string name="privacy_auto_lock_5m">5 minutes</string>
+    <string name="privacy_auto_lock_15m">15 minutes</string>
+    <string name="privacy_hide_notifications_title">Hide sensitive notification content</string>
+    <string name="privacy_hide_notifications_help">Reminder notifications show only a generic message, including on the lock screen.</string>
+    <string name="privacy_disable_screenshots_title">Disable screenshots</string>
+    <string name="privacy_disable_screenshots_help">Block screenshots and screen recording inside the app.</string>
+    <string name="privacy_other_settings_title">Other settings</string>
+    <string name="privacy_notifications_open">Reminder and notification settings</string>
+    <string name="lock_title">Thaleia is locked</string>
+    <string name="lock_subtitle">Unlock to view your health data.</string>
+    <string name="lock_pin_action">Unlock</string>
+    <string name="lock_pin_wrong">Wrong PIN. Try again.</string>
+    <string name="lock_biometric_title">Unlock Thaleia</string>
+    <string name="lock_biometric_negative">Use PIN</string>
+    <string name="lock_biometric_action">Unlock with biometrics</string>
+    <string name="lock_biometric_failed">Biometric unlock failed. Use your PIN.</string>
+    <string name="statistics_view_advanced">Advanced statistics</string>
+    <string name="advanced_tab_cycle">Cycle</string>
+    <string name="advanced_tab_pregnancy">Pregnancy</string>
+    <string name="advanced_cycle_summary_title">Cycle summary</string>
+    <string name="advanced_average_cycle">Average cycle length</string>
+    <string name="advanced_shortest_cycle">Shortest cycle</string>
+    <string name="advanced_longest_cycle">Longest cycle</string>
+    <string name="advanced_average_period">Average period duration</string>
+    <string name="advanced_regularity">Cycle regularity</string>
+    <string name="advanced_regularity_regular">Regular</string>
+    <string name="advanced_regularity_slightly">Slightly irregular</string>
+    <string name="advanced_regularity_irregular">Irregular</string>
+    <string name="advanced_regularity_unknown">Not enough data yet</string>
+    <string name="advanced_variability">Variation: %1$d days (standard deviation %2$s days)</string>
+    <string name="advanced_days_value">%1$d days</string>
+    <string name="advanced_history_title">Cycle length history</string>
+    <string name="advanced_monthly_title">Month-to-month comparison</string>
+    <string name="advanced_month_summary">%1$d logged days · %2$d period days · %3$d cycle starts</string>
+    <string name="advanced_symptoms_title">Symptoms by cycle phase</string>
+    <string name="advanced_symptoms_empty">No symptom pattern passes the data checks yet. At least 3 complete cycles are needed.</string>
+    <string name="advanced_symptom_row">%1$s · %2$s: %3$d/%4$d cycles (%5$d%%)</string>
+    <string name="advanced_prediction_title">Next period estimate</string>
+    <string name="advanced_prediction_range">Between %1$s and %2$s, based on %3$d cycles.</string>
+    <string name="advanced_prediction_note">This is an estimate only, not contraception. The range shows normal cycle variation.</string>
+    <string name="advanced_no_data">Log periods in at least 2 complete cycles for advanced statistics.</string>
+    <string name="advanced_not_enough_data">Not enough data yet.</string>
+    <string name="advanced_pregnancy_title">Current pregnancy</string>
+    <string name="advanced_pregnancy_none">No active pregnancy.</string>
+    <string name="advanced_pregnancy_week">Week %1$d, day %2$d · Trimester %3$d</string>
+    <string name="advanced_pregnancy_due">Due date</string>
+    <string name="advanced_pregnancy_start">Start date</string>
+    <string name="advanced_pregnancy_logs">%1$d daily logs · %2$d appointments</string>
+    <string name="advanced_pregnancy_weight_title">Weight during pregnancy</string>
+    <string name="advanced_pregnancy_weight_values">First %1$s kg · Latest %2$s kg · Change %3$s kg</string>
+    <string name="advanced_pregnancy_weight_stats">Average %1$s kg · Min %2$s kg · Max %3$s kg over %4$d weigh-ins</string>
+    <string name="advanced_pregnancy_no_weight">No weight logged yet.</string>
+
+    <string name="statistics_toggle_section">Show or hide section</string>
+    <string name="advanced_regularity_missing_data">Add at least two complete cycles to know your regularity. Missing data is not irregularity.</string>
+    <string name="advanced_prediction_disabled">Predictions are turned off in Settings.</string>
+    <string name="advanced_month_logged">Logged days</string>
+    <string name="advanced_month_period">Period days</string>
+    <string name="advanced_month_starts">Cycle starts</string>
+    <string name="settings_show_predictions_title">Show predictions</string>
+    <string name="settings_show_predictions_help">Show period estimates, the fertile window and upcoming reminders. Turn this off to hide all predictions.</string>
+    <string name="settings_export_format_title">Export format</string>
+    <string name="settings_export_format_message">Choose the file format. JSON and CSV can be imported back into Thaleia. PDF is a readable summary.</string>
+    <string name="settings_export_format_json">JSON</string>
+    <string name="settings_export_format_csv">CSV</string>
+    <string name="settings_export_format_pdf">PDF</string>
+    <string name="reproductive_history_open">Open reproductive history</string>
+    <string name="day_edit_settings_hint">You can turn on more categories and labels in Settings.</string>
+    <string name="reproductive_history_title">Reproductive history</string>
+    <string name="reproductive_history_kicker">Timeline</string>
+    <string name="reproductive_history_intro">You can add relevant events here for posterity.</string>
+    <string name="reproductive_history_add_title">Add a stage</string>
+    <string name="reproductive_history_start_date">Start date (DD/MM/YYYY)</string>
+    <string name="reproductive_history_end_date">End date (optional)</string>
+    <string name="reproductive_history_note">Note (optional)</string>
+    <string name="reproductive_history_invalid_date">Enter a valid date as DD/MM/YYYY.</string>
+    <string name="reproductive_history_add_action">Add</string>
+    <string name="reproductive_history_empty">No stages recorded yet.</string>
+    <string name="reproductive_history_date_range">From %1$s to %2$s</string>
+    <string name="reproductive_history_date_start">Since %1$s</string>
+    <string name="reproductive_history_remove">Remove</string>
+    <string name="reproductive_event_period">Periods</string>
+    <string name="reproductive_event_pregnancy">Pregnancy</string>
+    <string name="reproductive_event_pregnancy_loss">Pregnancy loss</string>
+    <string name="reproductive_event_postpartum">Postpartum recovery</string>
+    <string name="reproductive_event_breastfeeding">Breastfeeding</string>
+    <string name="reproductive_event_hormonal_contraception">Hormonal contraception</string>
+    <string name="reproductive_event_stopped_contraception">Stopped contraception</string>
+    <string name="reproductive_event_perimenopause">Perimenopause</string>
+    <string name="reproductive_event_menopause">Menopause</string>
+    <string name="reproductive_event_other">Other</string>
+    <string name="documents_title">Documents</string>
+    <string name="documents_help">Add images, videos, or files. You can link a date and a description if you want. Files stay on this device.</string>
+    <string name="documents_empty">No documents yet.</string>
+    <string name="documents_open">Open</string>
+    <string name="documents_remove">Remove</string>
+    <string name="documents_date_label">Date (optional, DD/MM/YYYY)</string>
+    <string name="documents_description_label">Description (optional)</string>
+    <string name="documents_add">Add a document</string>
+    <string name="document_saved">Document saved.</string>
+    <string name="document_save_failed">Could not save the document.</string>
+    <string name="widget_phase_name">Cycle phase</string>
+    <string name="widget_phase_description">Show the current cycle or pregnancy phase and day.</string>
+    <string name="widget_phase_title_cycle">Current cycle</string>
+    <string name="widget_phase_title_pregnancy">Pregnancy</string>
+    <string name="widget_phase_cycle_day">Day %1$d</string>
+    <string name="widget_phase_pregnancy_day">Week %1$d, day %2$d</string>
+    <string name="widget_phase_no_data">No data yet</string>
 </resources>

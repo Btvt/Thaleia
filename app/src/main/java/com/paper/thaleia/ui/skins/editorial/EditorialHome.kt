@@ -38,7 +38,10 @@ import com.paper.thaleia.ui.core.FertileWindowDates
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.core.HomeEstimateSupporting
 import com.paper.thaleia.ui.core.PhaseWarmMessage
+import com.paper.thaleia.ui.core.PregnancyHomeActions
+import com.paper.thaleia.ui.core.PregnancyHomeCard
 import com.paper.thaleia.ui.core.SkinActionButton
+import com.paper.thaleia.ui.core.DebugBadge
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinCycleProgression
 import com.paper.thaleia.ui.core.SkinOutlinedButton
@@ -61,6 +64,7 @@ fun EditorialHomeScreen(
     val locale = LocalConfiguration.current.locales[0]
     SkinPageScaffold(
         title = stringResource(R.string.app_name),
+        titleBadge = { DebugBadge() },
         kicker = stringResource(R.string.skin_editorial_tagline),
         subtitle = uiState.todayDate?.formatForDisplay(locale),
         actions = {
@@ -123,7 +127,14 @@ fun EditorialHomeScreen(
                         }
                     }
 
-                    if (uiState.hasCycles) {
+                    if (uiState.pregnancyActive) {
+                        PregnancyHomeCard(
+                            uiState = uiState,
+                            onOpenPregnancy = actions.onOpenPregnancy,
+                            onOpenJournal = actions.onOpenJournal,
+                            onShowInfo = actions.onShowPregnancyInfo,
+                        )
+                    } else if (uiState.hasCycles) {
                         EditorialForecast(uiState, actions)
                         uiState.cycleDay?.let { day ->
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -342,10 +353,16 @@ private fun EditorialForecast(uiState: HomeUiState, actions: HomeActions) {
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                EditorialIndexLabel(
-                    index = "04",
-                    title = stringResource(R.string.home_fertile_window_title),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    EditorialIndexLabel(
+                        index = "04",
+                        title = stringResource(R.string.home_fertile_window_title),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -371,6 +388,11 @@ private fun EditorialForecast(uiState: HomeUiState, actions: HomeActions) {
                     uiState.fertileWindowReason?.let { reason ->
                         Text(text = reason, style = MaterialTheme.typography.bodySmall)
                     }
+                    PregnancyHomeActions(
+                        onOpenPregnancy = actions.onOpenPregnancy,
+                        onOpenJournal = actions.onOpenJournal,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }

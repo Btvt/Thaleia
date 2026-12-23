@@ -157,8 +157,9 @@ jobs:
           THALEIA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleRelease -PappVersionName="$VERSION" --console=plain
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:assembleDebug -PappVersionName="$VERSION" --console=plain
           cp app/build/outputs/apk/release/app-release.apk "Thaleia-$VERSION.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "Thaleia-$VERSION-debug.apk"
 
       - name: Create tag and GitHub release
         env:
@@ -166,7 +167,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           TARGET_SHA: ${{ steps.version.outputs.target_sha }}
         run: |
-          gh release create "v$VERSION" "Thaleia-$VERSION.apk" \
+          gh release create "v$VERSION" "Thaleia-$VERSION.apk" "Thaleia-$VERSION-debug.apk" \
             --title "Thaleia $VERSION" \
             --generate-notes \
             --target "$TARGET_SHA"

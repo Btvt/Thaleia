@@ -21,6 +21,7 @@ import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.calendarMonthForRange
+import com.paper.thaleia.ui.CyclePhasesViewModel
 import com.paper.thaleia.ui.appearance.SkinPickerRoute
 import com.paper.thaleia.ui.calendar.CalendarRoute
 import com.paper.thaleia.ui.calendar.CalendarViewModel
@@ -31,10 +32,17 @@ import com.paper.thaleia.ui.dayedit.DayEditOutcome
 import com.paper.thaleia.ui.dayedit.DayEditRoute
 import com.paper.thaleia.ui.dayedit.DayEditViewModel
 import com.paper.thaleia.ui.help.HelpRoute
+import com.paper.thaleia.ui.history.ReproductiveHistoryRoute
+import com.paper.thaleia.ui.history.ReproductiveHistoryViewModel
 import com.paper.thaleia.ui.home.HomeRoute
 import com.paper.thaleia.ui.home.HomeViewModel
+import com.paper.thaleia.ui.journal.JournalRoute
+import com.paper.thaleia.ui.journal.JournalViewModel
 import com.paper.thaleia.ui.notifications.NotificationsRoute
 import com.paper.thaleia.ui.notifications.NotificationsViewModel
+import com.paper.thaleia.ui.pregnancy.PregnancyRoute
+import com.paper.thaleia.ui.pregnancy.PregnancyViewModel
+import com.paper.thaleia.ui.settings.PrivacyRoute
 import com.paper.thaleia.ui.settings.SettingsRoute
 import com.paper.thaleia.ui.settings.SettingsViewModel
 import com.paper.thaleia.ui.stats.StatisticsRoute
@@ -53,11 +61,17 @@ private object Routes {
             "&$CALENDAR_HIGHLIGHT_START_ARG={$CALENDAR_HIGHLIGHT_START_ARG}" +
             "&$CALENDAR_HIGHLIGHT_END_ARG={$CALENDAR_HIGHLIGHT_END_ARG}"
     const val SETTINGS = "settings"
+    const val PRIVACY = "privacy"
     const val APPEARANCE = "appearance"
     const val HELP = "help"
+    const val PATCH_NOTES = "patch_notes"
     const val NOTIFICATIONS = "notifications"
     const val STATISTICS = "statistics"
     const val CYCLE_PHASES = "cycle_phases"
+    const val PREGNANCY = "pregnancy"
+    const val PREGNANCY_PHASES = "pregnancy_phases"
+    const val JOURNAL = "journal"
+    const val HISTORY = "reproductive_history"
     const val DAY_EDIT = "dayEdit"
     const val DAY_EDIT_DATE_ARG = "date"
     const val DAY_EDIT_ROUTE = "$DAY_EDIT/{$DAY_EDIT_DATE_ARG}"
@@ -80,6 +94,8 @@ fun ThaleiaApp(
     settingsStore: SettingsStore,
     openTodayDetails: Boolean = false,
     onTodayDetailsOpened: () -> Unit = {},
+    openPregnancy: Boolean = false,
+    onPregnancyOpened: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val skin by settingsStore.skin.collectAsState()
@@ -108,6 +124,7 @@ fun ThaleiaApp(
     }
 
     UpdatePrompts(settingsStore)
+    WhatsNewDialog(settingsStore)
 
     SkinNavigationShell(
         skin = skin,
@@ -143,6 +160,9 @@ fun ThaleiaApp(
                     onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                     onOpenStatistics = { navigatePrimary(SkinDestination.STATISTICS) },
                     onOpenCyclePhases = { navController.navigate(Routes.CYCLE_PHASES) },
+                    onOpenPregnancy = { navController.navigate(Routes.PREGNANCY) },
+                    onOpenJournal = { navController.navigate(Routes.JOURNAL) },
+                    onOpenPregnancyPhases = { navController.navigate(Routes.PREGNANCY_PHASES) },
                 )
             }
 
@@ -155,6 +175,23 @@ fun ThaleiaApp(
                     viewModel = viewModel,
                     onOpenHelp = { navController.navigate(Routes.HELP) },
                     onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
+                    onOpenPatchNotes = { navController.navigate(Routes.PATCH_NOTES) },
+                    onOpenPregnancy = { navController.navigate(Routes.PREGNANCY) },
+                    onOpenJournal = { navController.navigate(Routes.JOURNAL) },
+                    onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
+                    onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                )
+            }
+
+            composable(Routes.PRIVACY) {
+                val context = LocalContext.current.applicationContext
+                val viewModel: SettingsViewModel = viewModel(
+                    factory = SettingsViewModel.factory(repository, context),
+                )
+                PrivacyRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                 )
             }
 
@@ -171,6 +208,10 @@ fun ThaleiaApp(
 
             composable(Routes.HELP) {
                 HelpRoute(onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.PATCH_NOTES) {
+                PatchNotesRoute(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.NOTIFICATIONS) {
@@ -194,7 +235,56 @@ fun ThaleiaApp(
             }
 
             composable(Routes.CYCLE_PHASES) {
-                CyclePhasesRoute(onBack = { navController.popBackStack() })
+                val viewModel: CyclePhasesViewModel = viewModel(
+                    factory = CyclePhasesViewModel.factory(repository),
+                )
+                CyclePhasesRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.PREGNANCY) {
+                val context = LocalContext.current.applicationContext
+                val viewModel: PregnancyViewModel = viewModel(
+                    factory = PregnancyViewModel.factory(repository, context),
+                )
+                PregnancyRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenJournal = { navController.navigate(Routes.JOURNAL) },
+                    onOpenPregnancyPhases = { navController.navigate(Routes.PREGNANCY_PHASES) },
+                )
+            }
+
+            composable(Routes.PREGNANCY_PHASES) {
+                val context = LocalContext.current.applicationContext
+                val viewModel: PregnancyViewModel = viewModel(
+                    factory = PregnancyViewModel.factory(repository, context),
+                )
+                PregnancyPhasesRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.JOURNAL) { journalEntry ->
+                val viewModel: JournalViewModel = viewModel(
+                    factory = JournalViewModel.factory(repository),
+                )
+                val dayEditOutcome by journalEntry.savedStateHandle
+                    .getStateFlow<DayEditOutcome?>(DAY_EDIT_OUTCOME_KEY, null)
+                    .collectAsState()
+                JournalRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onEditDay = { date -> navController.navigate(Routes.dayEdit(date)) },
+                    onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                    dayEditOutcome = dayEditOutcome,
+                    onDayEditOutcomeHandled = {
+                        journalEntry.savedStateHandle[DAY_EDIT_OUTCOME_KEY] = null
+                    },
+                )
             }
 
             composable(
@@ -258,6 +348,16 @@ fun ThaleiaApp(
                 )
             }
 
+            composable(Routes.HISTORY) {
+                val viewModel: ReproductiveHistoryViewModel = viewModel(
+                    factory = ReproductiveHistoryViewModel.factory(repository),
+                )
+                ReproductiveHistoryRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
             composable(
                 route = Routes.DAY_EDIT_ROUTE,
                 arguments = listOf(
@@ -290,6 +390,13 @@ fun ThaleiaApp(
         if (openTodayDetails) {
             navController.navigate(Routes.dayEdit(LocalDate.now()))
             onTodayDetailsOpened()
+        }
+    }
+
+    LaunchedEffect(openPregnancy, navController) {
+        if (openPregnancy) {
+            navController.navigate(Routes.PREGNANCY)
+            onPregnancyOpened()
         }
     }
 }

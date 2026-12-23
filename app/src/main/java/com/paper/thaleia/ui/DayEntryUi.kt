@@ -17,6 +17,9 @@ fun LogCategory.labelRes(): Int = when (this) {
     LogCategory.DISCHARGE -> R.string.log_category_discharge
     LogCategory.DIGESTION -> R.string.log_category_digestion
     LogCategory.CONTRACEPTION -> R.string.log_category_contraception
+    LogCategory.PAIN -> R.string.log_category_pain
+    LogCategory.SLEEP -> R.string.log_category_sleep
+    LogCategory.LIBIDO -> R.string.log_category_libido
     LogCategory.WEIGHT -> R.string.log_category_weight
 }
 
@@ -65,6 +68,18 @@ fun LogLabel.labelRes(): Int = when (this) {
     LogLabel.DIARRHEA -> R.string.log_label_diarrhea
     LogLabel.PILL_ON_TIME -> R.string.log_label_pill_on_time
     LogLabel.PILL_LATE -> R.string.log_label_pill_late
+    LogLabel.PAIN_1, LogLabel.SLEEP_1, LogLabel.LIBIDO_1 -> R.string.log_label_level_1
+    LogLabel.PAIN_2, LogLabel.SLEEP_2, LogLabel.LIBIDO_2 -> R.string.log_label_level_2
+    LogLabel.PAIN_3, LogLabel.SLEEP_3, LogLabel.LIBIDO_3 -> R.string.log_label_level_3
+    LogLabel.PAIN_4, LogLabel.SLEEP_4, LogLabel.LIBIDO_4 -> R.string.log_label_level_4
+    LogLabel.PAIN_5, LogLabel.SLEEP_5, LogLabel.LIBIDO_5 -> R.string.log_label_level_5
+    LogLabel.PAIN_6, LogLabel.SLEEP_6, LogLabel.LIBIDO_6 -> R.string.log_label_level_6
+    LogLabel.PAIN_7, LogLabel.SLEEP_7, LogLabel.LIBIDO_7 -> R.string.log_label_level_7
+    LogLabel.PAIN_8, LogLabel.SLEEP_8, LogLabel.LIBIDO_8 -> R.string.log_label_level_8
+    LogLabel.PAIN_9, LogLabel.SLEEP_9, LogLabel.LIBIDO_9 -> R.string.log_label_level_9
+    LogLabel.PAIN_10, LogLabel.SLEEP_10, LogLabel.LIBIDO_10 -> R.string.log_label_level_10
+    LogLabel.NIGHT_SWEATS -> R.string.log_label_night_sweats
+    LogLabel.RESTLESS_SLEEP -> R.string.log_label_restless_sleep
 }
 
 @DrawableRes
@@ -112,6 +127,16 @@ fun LogLabel.iconRes(): Int = when (this) {
     LogLabel.DIARRHEA -> R.drawable.ic_label_diarrhea
     LogLabel.PILL_ON_TIME -> R.drawable.ic_label_pill_on_time
     LogLabel.PILL_LATE -> R.drawable.ic_label_pill_late
+    LogLabel.PAIN_1, LogLabel.PAIN_2, LogLabel.PAIN_3, LogLabel.PAIN_4, LogLabel.PAIN_5,
+    LogLabel.PAIN_6, LogLabel.PAIN_7, LogLabel.PAIN_8, LogLabel.PAIN_9, LogLabel.PAIN_10,
+    -> R.drawable.ic_symptom_cramps
+    LogLabel.SLEEP_1, LogLabel.SLEEP_2, LogLabel.SLEEP_3, LogLabel.SLEEP_4, LogLabel.SLEEP_5,
+    LogLabel.SLEEP_6, LogLabel.SLEEP_7, LogLabel.SLEEP_8, LogLabel.SLEEP_9, LogLabel.SLEEP_10,
+    LogLabel.NIGHT_SWEATS, LogLabel.RESTLESS_SLEEP,
+    -> R.drawable.ic_label_insomnia
+    LogLabel.LIBIDO_1, LogLabel.LIBIDO_2, LogLabel.LIBIDO_3, LogLabel.LIBIDO_4, LogLabel.LIBIDO_5,
+    LogLabel.LIBIDO_6, LogLabel.LIBIDO_7, LogLabel.LIBIDO_8, LogLabel.LIBIDO_9, LogLabel.LIBIDO_10,
+    -> R.drawable.ic_label_happy
 }
 
 @StringRes

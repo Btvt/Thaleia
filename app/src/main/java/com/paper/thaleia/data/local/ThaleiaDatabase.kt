@@ -7,6 +7,11 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.paper.thaleia.data.SecurePrefs
+import net.zetetic.database.sqlcipher.SQLiteDatabase as SqlCipherDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import java.io.File
+import java.io.IOException
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -126,9 +131,23 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+// User labels are stored by id, next to the built-in label keys.
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `day_entries` ADD COLUMN `customLabels` TEXT NOT NULL DEFAULT ''")
+    }
+}
+
+// A day can be marked as a pregnancy day in addition to a period day.
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `day_entries` ADD COLUMN `isPregnancyDay` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [DayEntry::class],
-    version = 5,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -136,19 +155,106 @@ abstract class ThaleiaDatabase : RoomDatabase() {
     abstract fun dayEntryDao(): DayEntryDao
 
     companion object {
+        private const val DATABASE_NAME = "thaleia.db"
+
         @Volatile
         private var instance: ThaleiaDatabase? = null
 
         fun getInstance(context: Context): ThaleiaDatabase =
             instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    ThaleiaDatabase::class.java,
-                    "thaleia.db",
-                )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
-                    .build()
-                    .also { instance = it }
+                instance ?: build(context.applicationContext).also { instance = it }
             }
+
+        private fun build(context: Context): ThaleiaDatabase {
+            System.loadLibrary("sqlcipher")
+            val passphrase = SecurePrefs.databasePassphrase(context)
+            migratePlaintextDatabaseIfNeeded(context, passphrase)
+            return Room.databaseBuilder(
+                context,
+                ThaleiaDatabase::class.java,
+                DATABASE_NAME,
+            )
+                .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray(Charsets.UTF_8)))
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6,
+                    MIGRATION_6_7,
+                )
+                .build()
+        }
+
+        /**
+         * Earlier versions stored a plaintext SQLite file. Export it into a new
+         * SQLCipher file, then replace the old file and its journal files.
+         */
+        private fun migratePlaintextDatabaseIfNeeded(context: Context, passphrase: String) {
+            val dbFile = context.getDatabasePath(DATABASE_NAME)
+            if (!dbFile.exists() || !isPlaintextSqlite(dbFile)) return
+            // Keep journal files: recent rows can still be in the WAL until it is checkpointed.
+            val encryptedFile = File(dbFile.parentFile, "$DATABASE_NAME.encrypted")
+            deleteDatabaseFiles(encryptedFile)
+            if (!encryptedFile.createNewFile()) {
+                throw IOException("Could not create encrypted database file")
+            }
+            val database = try {
+                SqlCipherDatabase.openDatabase(
+                    dbFile.path,
+                    "",
+                    null,
+                    SqlCipherDatabase.OPEN_READWRITE,
+                    null,
+                ) ?: throw IOException("Could not open plaintext database")
+            } catch (e: Exception) {
+                throw IOException("Could not open plaintext database for encryption", e)
+            }
+            try {
+                database.rawExecSQL("PRAGMA wal_checkpoint(TRUNCATE);")
+                val escapedPath = encryptedFile.path.replace("'", "''")
+                val escapedPassphrase = passphrase.replace("'", "''")
+                database.rawExecSQL(
+                    "ATTACH DATABASE '$escapedPath' AS encrypted KEY '$escapedPassphrase';",
+                )
+                database.rawExecSQL("SELECT sqlcipher_export('encrypted');")
+                database.rawExecSQL("DETACH DATABASE encrypted;")
+            } finally {
+                database.close()
+            }
+            deleteSidecarFiles(encryptedFile)
+            if (!encryptedFile.exists() || encryptedFile.length() <= 0L) {
+                deleteDatabaseFiles(encryptedFile)
+                throw IOException("Could not encrypt the database")
+            }
+            if (!encryptedFile.renameTo(dbFile)) {
+                deleteDatabaseFiles(encryptedFile)
+                throw IOException("Could not replace plaintext database")
+            }
+            deleteSidecarFiles(dbFile)
+        }
+
+        private fun isPlaintextSqlite(file: File): Boolean {
+            val header = ByteArray(16)
+            val read = try {
+                file.inputStream().use { it.read(header) }
+            } catch (_: IOException) {
+                return false
+            }
+            if (read != 16) return false
+            val signature = "SQLite format 3".toByteArray(Charsets.US_ASCII)
+            return header.copyOfRange(0, signature.size).contentEquals(signature) && header[15] == 0.toByte()
+        }
+
+        private fun deleteSidecarFiles(file: File) {
+            listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                File(file.path + suffix).delete()
+            }
+        }
+
+        private fun deleteDatabaseFiles(file: File) {
+            deleteSidecarFiles(file)
+            file.delete()
+        }
     }
 }

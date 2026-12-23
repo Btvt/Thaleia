@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppSkin
@@ -27,9 +30,11 @@ import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.ui.PhaseDescriptionText
+import com.paper.thaleia.ui.PregnancyPhaseDescriptionText
 import com.paper.thaleia.ui.core.HomeActions
 import com.paper.thaleia.ui.descriptionRes
 import com.paper.thaleia.ui.labelRes
+import com.paper.thaleia.ui.pregnancyPhaseTitleRes
 import com.paper.thaleia.ui.skins.aether.AetherHomeScreen
 import com.paper.thaleia.ui.skins.botanical.BotanicalHomeScreen
 import com.paper.thaleia.ui.skins.editorial.EditorialHomeScreen
@@ -48,6 +53,9 @@ fun HomeRoute(
     onOpenNotifications: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenCyclePhases: () -> Unit,
+    onOpenPregnancy: () -> Unit,
+    onOpenJournal: () -> Unit = {},
+    onOpenPregnancyPhases: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -60,15 +68,22 @@ fun HomeRoute(
         onOpenNotifications = onOpenNotifications,
         onOpenStatistics = onOpenStatistics,
         onOpenCyclePhases = onOpenCyclePhases,
+        onOpenPregnancy = onOpenPregnancy,
+        onOpenJournal = onOpenJournal,
+        onOpenPregnancyPhases = onOpenPregnancyPhases,
         onExpandToday = viewModel::expandToday,
         onTodayPeriodDayChanged = viewModel::onTodayPeriodDayChanged,
+        onTodayPregnancyDayChanged = viewModel::onTodayPregnancyDayChanged,
         onTodayFlowSelected = viewModel::onTodayFlowSelected,
         onTodayLabelToggled = viewModel::onTodayLabelToggled,
+        onTodayCustomLabelToggled = viewModel::onTodayCustomLabelToggled,
         onTodayWeightChanged = viewModel::onTodayWeightChanged,
         onTodayNoteChanged = viewModel::onTodayNoteChanged,
         onSaveToday = viewModel::saveToday,
         onRetry = viewModel::refresh,
         onUseFoundBackup = viewModel::useFoundBackup,
+        onSubmitFoundBackupPassphrase = viewModel::submitFoundBackupPassphrase,
+        onDismissFoundBackupPassphrase = viewModel::dismissFoundBackupPassphrase,
         onDismissFoundBackup = viewModel::dismissFoundBackup,
         onDismissRestorePrompt = viewModel::dismissRestorePrompt,
         onImportBackup = viewModel::importBackupFrom,
@@ -88,15 +103,22 @@ fun HomeScreen(
     onOpenNotifications: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenCyclePhases: () -> Unit,
+    onOpenPregnancy: () -> Unit = {},
+    onOpenJournal: () -> Unit = {},
+    onOpenPregnancyPhases: () -> Unit = {},
     onExpandToday: () -> Unit,
     onTodayPeriodDayChanged: (Boolean) -> Unit,
+    onTodayPregnancyDayChanged: (Boolean) -> Unit = {},
     onTodayFlowSelected: (FlowLevel) -> Unit,
     onTodayLabelToggled: (LogLabel) -> Unit,
+    onTodayCustomLabelToggled: (String) -> Unit = {},
     onTodayWeightChanged: (String) -> Unit,
     onTodayNoteChanged: (String) -> Unit,
     onSaveToday: () -> Unit,
     onRetry: () -> Unit,
     onUseFoundBackup: () -> Unit = {},
+    onSubmitFoundBackupPassphrase: (String) -> Unit = {},
+    onDismissFoundBackupPassphrase: () -> Unit = {},
     onDismissFoundBackup: () -> Unit = {},
     onDismissRestorePrompt: () -> Unit = {},
     onImportBackup: (Uri) -> Unit = {},
@@ -105,6 +127,13 @@ fun HomeScreen(
     onDismissBackupError: () -> Unit = {},
 ) {
     var showPhaseInfo by rememberSaveable { mutableStateOf(false) }
+    var showPregnancyInfo by rememberSaveable { mutableStateOf(false) }
+    var backupPassphrase by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(uiState.foundBackupPassphrasePrompt) {
+        if (!uiState.foundBackupPassphrasePrompt) {
+            backupPassphrase = ""
+        }
+    }
     val context = LocalContext.current
     val backupDeleteLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
@@ -123,15 +152,20 @@ fun HomeScreen(
         onOpenNotifications = onOpenNotifications,
         onOpenStatistics = onOpenStatistics,
         onOpenCyclePhases = onOpenCyclePhases,
+        onOpenPregnancy = onOpenPregnancy,
+        onOpenJournal = onOpenJournal,
         onExpandToday = onExpandToday,
         onTodayPeriodDayChanged = onTodayPeriodDayChanged,
+        onTodayPregnancyDayChanged = onTodayPregnancyDayChanged,
         onTodayFlowSelected = onTodayFlowSelected,
         onTodayLabelToggled = onTodayLabelToggled,
+        onTodayCustomLabelToggled = onTodayCustomLabelToggled,
         onTodayWeightChanged = onTodayWeightChanged,
         onTodayNoteChanged = onTodayNoteChanged,
         onSaveToday = onSaveToday,
         onRetry = onRetry,
         onShowPhaseInfo = { showPhaseInfo = true },
+        onShowPregnancyInfo = { showPregnancyInfo = true },
     )
 
     when (LocalAppSkin.current) {
@@ -156,6 +190,53 @@ fun HomeScreen(
             dismissButton = {
                 TextButton(onClick = onDismissFoundBackup) {
                     Text(stringResource(R.string.backup_found_later))
+                }
+            },
+        )
+    }
+    if (uiState.foundBackupPassphrasePrompt) {
+        AlertDialog(
+            onDismissRequest = {
+                backupPassphrase = ""
+                onDismissFoundBackupPassphrase()
+            },
+            title = { Text(stringResource(R.string.backup_passphrase_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.backup_passphrase_message))
+                    OutlinedTextField(
+                        value = backupPassphrase,
+                        onValueChange = { backupPassphrase = it },
+                        label = { Text(stringResource(R.string.backup_passphrase_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = uiState.foundBackupPassphraseError,
+                    )
+                    if (uiState.foundBackupPassphraseError) {
+                        Text(
+                            text = stringResource(R.string.backup_passphrase_wrong),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onSubmitFoundBackupPassphrase(backupPassphrase) },
+                    enabled = backupPassphrase.isNotEmpty(),
+                ) {
+                    Text(stringResource(R.string.backup_found_use))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        backupPassphrase = ""
+                        onDismissFoundBackupPassphrase()
+                    },
+                ) {
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
         )
@@ -222,6 +303,37 @@ fun HomeScreen(
             text = { Text(stringResource(R.string.backup_error_message)) },
             confirmButton = {
                 TextButton(onClick = onDismissBackupError) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+        )
+    }
+
+    val pregnancyPhaseIndex = uiState.pregnancyProgress?.phaseIndex
+    if (showPregnancyInfo && pregnancyPhaseIndex != null) {
+        AlertDialog(
+            onDismissRequest = { showPregnancyInfo = false },
+            title = { Text(stringResource(pregnancyPhaseTitleRes(pregnancyPhaseIndex))) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PregnancyPhaseDescriptionText(
+                        phaseIndex = pregnancyPhaseIndex,
+                        endWeeks = uiState.pregnancyPhaseEndWeeks,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPregnancyInfo = false
+                        onOpenPregnancyPhases()
+                    },
+                ) {
+                    Text(stringResource(R.string.pregnancy_phases_title))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPregnancyInfo = false }) {
                     Text(stringResource(R.string.action_ok))
                 }
             },

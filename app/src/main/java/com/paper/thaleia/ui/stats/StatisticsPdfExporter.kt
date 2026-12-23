@@ -12,11 +12,15 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.AdvancedStatistics
+import com.paper.thaleia.domain.CustomLogCatalog
 import com.paper.thaleia.domain.DailyStatistics
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
+import com.paper.thaleia.domain.LogLabelItem
 import com.paper.thaleia.domain.StatisticsFilter
 import com.paper.thaleia.domain.StatisticsRange
+import com.paper.thaleia.ui.combinedCategoryOrderKeys
 import com.paper.thaleia.ui.labelRes
 import java.io.File
 import java.time.DayOfWeek
@@ -78,9 +82,11 @@ internal object StatisticsPdfExporter {
         statistics: DailyStatistics,
         range: StatisticsRange,
         view: StatisticsView,
-        selectedLabels: Set<LogLabel>,
+        selectedLabels: Set<String>,
         selectedFilter: StatisticsFilter?,
         categoryOrder: List<LogCategory>,
+        catalog: CustomLogCatalog,
+        advanced: AdvancedStatistics? = null,
     ): File {
         val locale = context.resources.configuration.locales[0]
         val dir = File(context.cacheDir, "statistics")
@@ -103,6 +109,7 @@ internal object StatisticsPdfExporter {
                     locale,
                     selectedLabels,
                     categoryOrder,
+                    catalog,
                 )
                 StatisticsView.NUMBERS -> drawNumbers(
                     writer,
@@ -110,12 +117,20 @@ internal object StatisticsPdfExporter {
                     context,
                     locale,
                     categoryOrder,
+                    catalog,
                 )
                 StatisticsView.CALENDAR -> drawCalendar(
                     writer,
                     statistics,
                     context,
                     selectedFilter,
+                    catalog,
+                )
+                StatisticsView.ADVANCED -> drawAdvanced(
+                    writer,
+                    advanced,
+                    context,
+                    locale,
                 )
             }
             writer.finish()
@@ -131,10 +146,12 @@ internal object StatisticsPdfExporter {
         statistics: DailyStatistics,
         context: Context,
         locale: Locale,
-        selectedLabels: Set<LogLabel>,
+        selectedLabels: Set<String>,
         categoryOrder: List<LogCategory>,
+        catalog: CustomLogCatalog,
     ) {
-        categoryOrder.forEach { category ->
+        combinedCategoryOrderKeys(categoryOrder, catalog).forEach { categoryKey ->
+            val category = LogCategory.fromKey(categoryKey)
             when (category) {
                 LogCategory.FLOW -> {
                     writer.ensureSpace(24f)
@@ -156,8 +173,8 @@ internal object StatisticsPdfExporter {
                         lanes = false,
                         locale = locale,
                     )
-                    val flowSelected = LogLabel.inCategory(LogCategory.FLOW)
-                        .filter { it in selectedLabels }
+                    val flowSelected = pdfVisibleItems(catalog, categoryKey)
+                        .filter { it.id in selectedLabels }
                     if (flowSelected.isNotEmpty()) {
                         drawLabelCharts(writer, statistics, flowSelected, context)
                     }
@@ -204,21 +221,37 @@ internal object StatisticsPdfExporter {
                     writer.spacer(8f)
                 }
                 else -> {
-                    writer.ensureSpace(24f)
-                    writer.text(context.getString(category.labelRes()), size = 13f, bold = true)
-                    writer.spacer(2f)
-                    val categorySelected = LogLabel.inCategory(category)
-                        .filter { it in selectedLabels }
-                    if (categorySelected.isEmpty()) {
-                        writer.text(
-                            context.getString(R.string.statistics_select_labels),
-                            size = 9f,
-                            color = MUTED,
-                        )
+                    val items = if (category == null) {
+                        val customCategory = catalog.category(categoryKey)
+                        if (customCategory == null || catalog.isCategoryHidden(categoryKey)) {
+                            emptyList()
+                        } else {
+                            pdfVisibleItems(catalog, categoryKey)
+                        }
                     } else {
-                        drawLabelCharts(writer, statistics, categorySelected, context)
+                        pdfVisibleItems(catalog, categoryKey)
                     }
-                    writer.spacer(8f)
+                    if (category != null || items.isNotEmpty()) {
+                        writer.ensureSpace(24f)
+                        val title = if (category != null) {
+                            context.getString(category.labelRes())
+                        } else {
+                            catalog.category(categoryKey)?.name.orEmpty()
+                        }
+                        writer.text(title, size = 13f, bold = true)
+                        writer.spacer(2f)
+                        val categorySelected = items.filter { it.id in selectedLabels }
+                        if (categorySelected.isEmpty()) {
+                            writer.text(
+                                context.getString(R.string.statistics_select_labels),
+                                size = 9f,
+                                color = MUTED,
+                            )
+                        } else {
+                            drawLabelCharts(writer, statistics, categorySelected, context)
+                        }
+                        writer.spacer(8f)
+                    }
                 }
             }
         }
@@ -227,26 +260,30 @@ internal object StatisticsPdfExporter {
     private fun drawLabelCharts(
         writer: PdfWriter,
         statistics: DailyStatistics,
-        labels: List<LogLabel>,
+        labels: List<LogLabelItem>,
         context: Context,
     ) {
-        labels.forEach { label ->
+        labels.forEach { item ->
             writer.ensureSpace(12f)
             val canvas = writer.canvas ?: return@forEach
-            val color = labelColors[label.ordinal % labelColors.size]
+            val color = pdfLabelColor(item)
             canvas.drawCircle(MARGIN + 3f, writer.y + 6f, 2.5f, fillPaint(color))
             val labelPaint = textPaint(9f, INK)
-            canvas.drawText(context.getString(label.labelRes()), MARGIN + 10f, writer.y + 9f, labelPaint)
+            val name = when (item) {
+                is LogLabelItem.BuiltIn -> context.getString(item.label.labelRes())
+                is LogLabelItem.Custom -> item.label.name
+            }
+            canvas.drawText(name, MARGIN + 10f, writer.y + 9f, labelPaint)
             writer.advance(12f)
         }
         writer.spacer(2f)
         drawChart(
             writer = writer,
             dates = statistics.dates,
-            series = labels.map { label ->
+            series = labels.map { item ->
                 ChartData(
-                    values = statistics.labelValues(label).map { if (it > 0f) 1f else null },
-                    color = labelColors[label.ordinal % labelColors.size],
+                    values = statistics.labelValues(item.id).map { if (it > 0f) 1f else null },
+                    color = pdfLabelColor(item),
                 )
             },
             minValue = 0f,
@@ -257,18 +294,229 @@ internal object StatisticsPdfExporter {
         )
     }
 
+    private fun drawAdvanced(
+        writer: PdfWriter,
+        advanced: AdvancedStatistics?,
+        context: Context,
+        locale: Locale,
+    ) {
+        if (advanced == null) {
+            writer.text(context.getString(R.string.advanced_no_data), size = 10f, color = MUTED)
+            return
+        }
+        val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+        val monthFormatter = DateTimeFormatter.ofPattern("MMM yyyy", locale)
+        if (advanced.cycleLengths.isNotEmpty()) {
+            writer.text(context.getString(R.string.advanced_cycle_summary_title), size = 13f, bold = true)
+            writer.spacer(2f)
+            writer.text(
+                context.getString(R.string.advanced_average_cycle) + ": " +
+                    context.getString(R.string.advanced_days_value, advanced.averageCycleLengthDays ?: 0),
+                size = 10f,
+            )
+            writer.text(
+                context.getString(R.string.advanced_shortest_cycle) + ": " +
+                    context.getString(R.string.advanced_days_value, advanced.shortestCycleDays ?: 0) + " · " +
+                    context.getString(R.string.advanced_longest_cycle) + ": " +
+                    context.getString(R.string.advanced_days_value, advanced.longestCycleDays ?: 0),
+                size = 10f,
+            )
+            advanced.averagePeriodDurationDays?.let { days ->
+                writer.text(
+                    context.getString(R.string.advanced_average_period) + ": " +
+                        context.getString(R.string.advanced_days_value, days),
+                    size = 10f,
+                )
+            }
+            val regularity = when (advanced.regularity) {
+                com.paper.thaleia.domain.CycleRegularity.REGULAR -> R.string.advanced_regularity_regular
+                com.paper.thaleia.domain.CycleRegularity.SLIGHTLY_IRREGULAR -> R.string.advanced_regularity_slightly
+                com.paper.thaleia.domain.CycleRegularity.IRREGULAR -> R.string.advanced_regularity_irregular
+                com.paper.thaleia.domain.CycleRegularity.UNKNOWN -> R.string.advanced_regularity_unknown
+            }
+            writer.text(
+                context.getString(R.string.advanced_regularity) + ": " + context.getString(regularity),
+                size = 10f,
+            )
+            if (advanced.variabilityDays != null) {
+                writer.text(
+                    context.getString(
+                        R.string.advanced_variability,
+                        advanced.variabilityDays,
+                        String.format(locale, "%.1f", advanced.variabilityStdDev ?: 0.0),
+                    ),
+                    size = 9f,
+                    color = MUTED,
+                )
+            }
+            writer.spacer(6f)
+
+            writer.text(context.getString(R.string.advanced_prediction_title), size = 12f, bold = true)
+            val prediction = advanced.prediction
+            if (!advanced.predictionsEnabled) {
+                writer.text(context.getString(R.string.advanced_prediction_disabled), size = 9f, color = MUTED)
+            } else if (prediction == null) {
+                writer.text(context.getString(R.string.advanced_not_enough_data), size = 9f, color = MUTED)
+            } else {
+                writer.text(
+                    context.getString(
+                        R.string.advanced_prediction_range,
+                        prediction.earliest.format(dateFormatter),
+                        prediction.latest.format(dateFormatter),
+                        prediction.basedOnCycles,
+                    ),
+                    size = 10f,
+                )
+                writer.text(
+                    context.getString(R.string.advanced_prediction_note),
+                    size = 9f,
+                    color = MUTED,
+                )
+            }
+            writer.spacer(6f)
+
+            writer.text(context.getString(R.string.advanced_history_title), size = 12f, bold = true)
+            advanced.cycleLengths.takeLast(12).forEach { entry ->
+                writer.text(
+                    entry.startDate.format(monthFormatter) + ": " +
+                        context.getString(R.string.advanced_days_value, entry.lengthDays),
+                    size = 9f,
+                )
+            }
+            writer.spacer(6f)
+
+            writer.text(context.getString(R.string.advanced_monthly_title), size = 12f, bold = true)
+            advanced.monthComparisons.forEach { month ->
+                writer.text(
+                    month.month.format(monthFormatter) + ": " +
+                        context.getString(R.string.advanced_month_logged) + " " + month.loggedDays + " · " +
+                        context.getString(R.string.advanced_month_period) + " " + month.periodDays + " · " +
+                        context.getString(R.string.advanced_month_starts) + " " + month.cycleStarts,
+                    size = 9f,
+                )
+            }
+            writer.spacer(6f)
+
+            writer.text(context.getString(R.string.advanced_symptoms_title), size = 12f, bold = true)
+            if (advanced.symptomPhaseFrequencies.isEmpty()) {
+                writer.text(context.getString(R.string.advanced_symptoms_empty), size = 9f, color = MUTED)
+            } else {
+                advanced.symptomPhaseFrequencies.forEach { row ->
+                    writer.text(
+                        context.getString(
+                            R.string.advanced_symptom_row,
+                            context.getString(row.label.labelRes()),
+                            context.getString(row.phase.labelRes()),
+                            row.cyclesWithLabel,
+                            row.totalCycles,
+                            row.percent,
+                        ),
+                        size = 9f,
+                    )
+                }
+            }
+            writer.spacer(8f)
+        } else {
+            writer.text(context.getString(R.string.advanced_no_data), size = 10f, color = MUTED)
+            writer.spacer(6f)
+        }
+
+        val pregnancy = advanced.pregnancy
+        writer.text(context.getString(R.string.advanced_pregnancy_title), size = 13f, bold = true)
+        if (!pregnancy.active) {
+            writer.text(context.getString(R.string.advanced_pregnancy_none), size = 9f, color = MUTED)
+        } else {
+            if (pregnancy.week != null && pregnancy.dayInWeek != null && pregnancy.trimester != null) {
+                writer.text(
+                    context.getString(
+                        R.string.advanced_pregnancy_week,
+                        pregnancy.week,
+                        pregnancy.dayInWeek,
+                        pregnancy.trimester,
+                    ),
+                    size = 10f,
+                )
+            }
+            pregnancy.dueDate?.let { due ->
+                writer.text(
+                    context.getString(R.string.advanced_pregnancy_due) + " " + due.format(dateFormatter),
+                    size = 10f,
+                )
+            }
+            pregnancy.startDate?.let { start ->
+                writer.text(
+                    context.getString(R.string.advanced_pregnancy_start) + " " + start.format(dateFormatter),
+                    size = 10f,
+                )
+            }
+            writer.text(
+                context.getString(
+                    R.string.advanced_pregnancy_logs,
+                    pregnancy.loggedDays,
+                    pregnancy.appointmentCount,
+                ),
+                size = 9f,
+                color = MUTED,
+            )
+            if (pregnancy.weightCount > 0) {
+                val first = pregnancy.firstWeightKg
+                val latest = pregnancy.latestWeightKg
+                if (first != null && latest != null) {
+                    writer.text(
+                        context.getString(
+                            R.string.advanced_pregnancy_weight_values,
+                            String.format(locale, "%.1f", first),
+                            String.format(locale, "%.1f", latest),
+                            String.format(locale, "%+.1f", latest - first),
+                        ),
+                        size = 10f,
+                    )
+                }
+                val average = pregnancy.averageWeightKg
+                val min = pregnancy.minWeightKg
+                val max = pregnancy.maxWeightKg
+                if (average != null && min != null && max != null) {
+                    writer.text(
+                        context.getString(
+                            R.string.advanced_pregnancy_weight_stats,
+                            String.format(locale, "%.1f", average),
+                            String.format(locale, "%.1f", min),
+                            String.format(locale, "%.1f", max),
+                            pregnancy.weightCount,
+                        ),
+                        size = 9f,
+                        color = MUTED,
+                    )
+                }
+            } else {
+                writer.text(context.getString(R.string.advanced_pregnancy_no_weight), size = 9f, color = MUTED)
+            }
+        }
+    }
+
     private fun drawNumbers(
         writer: PdfWriter,
         statistics: DailyStatistics,
         context: Context,
         locale: Locale,
         categoryOrder: List<LogCategory>,
+        catalog: CustomLogCatalog,
     ) {
         val days = statistics.dates.size
-        categoryOrder.forEach { category ->
+        combinedCategoryOrderKeys(categoryOrder, catalog).forEach { categoryKey ->
+            val category = LogCategory.fromKey(categoryKey)
+            val customCategory = if (category == null) catalog.category(categoryKey) else null
+            if (customCategory != null && catalog.isCategoryHidden(categoryKey)) return@forEach
+            val items = if (category == null) pdfVisibleItems(catalog, categoryKey) else emptyList()
+            if (customCategory != null && items.isEmpty()) return@forEach
+            val title = if (category != null) {
+                context.getString(category.labelRes())
+            } else {
+                customCategory?.name.orEmpty()
+            }
             writer.ensureSpace(40f)
-            writer.text(context.getString(category.labelRes()), size = 13f, bold = true)
-            val loggedDays = statistics.categoryLoggedDays(category)
+            writer.text(title, size = 13f, bold = true)
+            val loggedDays = statistics.categoryLoggedDays(categoryKey, catalog)
             val notLoggedDays = (days - loggedDays).coerceAtLeast(0)
             writer.text(
                 text = context.resources.getQuantityString(
@@ -290,12 +538,17 @@ internal object StatisticsPdfExporter {
                     locale = locale,
                 )
             } else {
-                LogLabel.inCategory(category).forEach { label ->
+                val labelItems = if (category != null) pdfVisibleItems(catalog, categoryKey) else items
+                labelItems.forEach { item ->
+                    val name = when (item) {
+                        is LogLabelItem.BuiltIn -> context.getString(item.label.labelRes())
+                        is LogLabelItem.Custom -> item.label.name
+                    }
                     drawStatRow(
                         writer = writer,
                         context = context,
-                        label = context.getString(label.labelRes()),
-                        count = statistics.labelDayCount(label),
+                        label = name,
+                        count = statistics.labelDayCount(item.id),
                         days = days,
                         locale = locale,
                     )
@@ -340,6 +593,7 @@ internal object StatisticsPdfExporter {
         statistics: DailyStatistics,
         context: Context,
         selectedFilter: StatisticsFilter?,
+        catalog: CustomLogCatalog,
     ) {
         if (selectedFilter == null) {
             writer.text(
@@ -352,9 +606,12 @@ internal object StatisticsPdfExporter {
         val locale = writer.locale
         val filterLabel = when (selectedFilter) {
             StatisticsFilter.PERIOD_DAY -> context.getString(R.string.statistics_filter_period)
+            StatisticsFilter.PREGNANCY_DAY -> context.getString(R.string.statistics_filter_pregnancy)
             StatisticsFilter.WEIGHT_LOGGED -> context.getString(R.string.log_category_weight)
             is StatisticsFilter.FLOW_LEVEL -> context.getString(selectedFilter.level.labelRes())
             is StatisticsFilter.LABEL -> context.getString(selectedFilter.label.labelRes())
+            is StatisticsFilter.CUSTOM_LABEL -> catalog.label(selectedFilter.id)?.name
+                ?: selectedFilter.id
         }
         val matches = statistics.matches(selectedFilter)
         val matchedDates = statistics.dates
@@ -558,6 +815,28 @@ internal object StatisticsPdfExporter {
     }
 }
 
+private fun pdfVisibleItems(catalog: CustomLogCatalog, categoryKey: String): List<LogLabelItem> =
+    catalog.orderedLabelItems(categoryKey).filterNot { item ->
+        item is LogLabelItem.BuiltIn && item.label in catalog.hiddenBuiltInLabels
+    }
+
+private fun pdfLabelColor(item: LogLabelItem): Int = when (item) {
+    is LogLabelItem.BuiltIn -> pdfLabelColors[item.label.ordinal % pdfLabelColors.size]
+    is LogLabelItem.Custom -> pdfLabelColors[kotlin.math.abs(item.id.hashCode()) % pdfLabelColors.size]
+}
+
+private val pdfLabelColors = listOf(
+    Color.rgb(154, 69, 43),
+    Color.rgb(103, 80, 164),
+    Color.rgb(46, 125, 50),
+    Color.rgb(0, 131, 143),
+    Color.rgb(194, 24, 91),
+    Color.rgb(239, 108, 0),
+    Color.rgb(93, 64, 55),
+    Color.rgb(57, 73, 171),
+    Color.rgb(0, 121, 107),
+)
+
 private data class ChartData(
     val values: List<Float?>,
     val color: Int,
@@ -691,6 +970,7 @@ private class PdfWriter(
                 StatisticsView.GRAPHS -> R.string.statistics_view_graphs
                 StatisticsView.NUMBERS -> R.string.statistics_view_numbers
                 StatisticsView.CALENDAR -> R.string.statistics_view_calendar
+                StatisticsView.ADVANCED -> R.string.statistics_view_advanced
             },
         )
         text(context.getString(R.string.statistics_pdf_view, viewLabel), size = 10f, color = MUTED)

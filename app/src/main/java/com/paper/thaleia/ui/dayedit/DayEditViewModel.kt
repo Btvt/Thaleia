@@ -36,8 +36,11 @@ data class DayEditUiState(
     val isLoading: Boolean = true,
     val loadError: Boolean = false,
     val isPeriodDay: Boolean = true,
+    val isPregnancyDay: Boolean = false,
+    val pregnancyActive: Boolean = false,
     val flow: FlowLevel = FlowLevel.MEDIUM,
     val labels: Set<LogLabel> = emptySet(),
+    val customLabels: Set<String> = emptySet(),
     val weightText: String = "",
     val note: String = "",
     val hasExistingEntry: Boolean = false,
@@ -67,6 +70,7 @@ class DayEditViewModel(
         viewModelScope.launch {
             try {
                 val existing = repository.getDayEntry(date)
+                val pregnancyActive = repository.isPregnancyActive()
                 existingEntry = existing
                 val defaults = defaultDayEditValues(date, existing?.toValues())
                 _uiState.update {
@@ -74,10 +78,13 @@ class DayEditViewModel(
                         isLoading = false,
                         loadError = false,
                         isPeriodDay = defaults.isPeriodDay,
+                        isPregnancyDay = defaults.isPregnancyDay,
+                        pregnancyActive = pregnancyActive,
                         flow = defaults.flowLevel?.takeUnless { flow ->
                             flow == FlowLevel.NONE
                         } ?: FlowLevel.MEDIUM,
                         labels = defaults.labels,
+                        customLabels = defaults.customLabels,
                         weightText = defaults.weightKg?.let(::formatWeightKgInput).orEmpty(),
                         note = defaults.note.orEmpty(),
                         hasExistingEntry = existing != null,
@@ -92,7 +99,23 @@ class DayEditViewModel(
     }
 
     fun onPeriodDayToggled(isPeriodDay: Boolean) {
-        _uiState.update { it.copy(isPeriodDay = isPeriodDay, error = null) }
+        _uiState.update { state ->
+            state.copy(
+                isPeriodDay = isPeriodDay,
+                isPregnancyDay = if (isPeriodDay) false else state.isPregnancyDay,
+                error = null,
+            )
+        }
+    }
+
+    fun onPregnancyDayToggled(isPregnancyDay: Boolean) {
+        _uiState.update { state ->
+            state.copy(
+                isPregnancyDay = isPregnancyDay,
+                isPeriodDay = if (isPregnancyDay) false else state.isPeriodDay,
+                error = null,
+            )
+        }
     }
 
     fun onFlowSelected(flow: FlowLevel) {
@@ -104,6 +127,16 @@ class DayEditViewModel(
         _uiState.update { state ->
             state.copy(
                 labels = toggleLogLabel(state.labels, label),
+                error = null,
+            )
+        }
+    }
+
+    fun onCustomLabelToggled(labelId: String) {
+        _uiState.update { state ->
+            val selected = state.customLabels
+            state.copy(
+                customLabels = if (labelId in selected) selected - labelId else selected + labelId,
                 error = null,
             )
         }
@@ -201,8 +234,10 @@ class DayEditViewModel(
         val values = saveDayEditValues(
             date = date,
             isPeriodDay = state.isPeriodDay,
+            isPregnancyDay = state.isPregnancyDay,
             selectedFlow = state.flow,
             labels = state.labels,
+            customLabels = state.customLabels,
             note = state.note,
             weightKg = parseWeightKg(state.weightText),
             existing = loaded?.toValues(),
@@ -218,8 +253,10 @@ class DayEditViewModel(
                 val previous = repository.saveDayDetails(
                     date = values.date,
                     isPeriodDay = values.isPeriodDay,
+                    isPregnancyDay = values.isPregnancyDay,
                     flow = values.flowLevel,
                     labels = values.labels,
+                    customLabels = values.customLabels,
                     note = values.note,
                     weightKg = values.weightKg,
                 ) ?: loaded
@@ -260,8 +297,10 @@ class DayEditViewModel(
 private fun DayEntry.toValues(): DayEntryValues = DayEntryValues(
     date = date,
     isPeriodDay = isPeriodDay,
+    isPregnancyDay = isPregnancyDay,
     flowLevel = flowLevel,
     labels = labels,
+    customLabels = customLabels,
     note = note,
     weightKg = weightKg,
 )

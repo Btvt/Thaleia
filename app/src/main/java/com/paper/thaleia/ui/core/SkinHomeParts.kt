@@ -44,11 +44,13 @@ import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.CycleProgression
 import com.paper.thaleia.domain.LateCycleStatus
+import com.paper.thaleia.domain.PregnancyProgress
 import com.paper.thaleia.ui.formatShortForDisplay
 import com.paper.thaleia.ui.home.HomeUiState
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.nextCyclePhaseWarmMessage
 import com.paper.thaleia.ui.phaseColor
+import com.paper.thaleia.ui.pregnancyPhaseColor
 import com.paper.thaleia.ui.randomCyclePhaseWarmMessage
 import com.paper.thaleia.ui.theme.LocalAppSkin
 import com.paper.thaleia.ui.theme.LocalSkin
@@ -279,6 +281,65 @@ fun SkinCycleRing(
                 )
                 Text(
                     text = stringResource(R.string.home_cycle_day_label_short),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/** Ring that fills across the pregnancy, with the current week in the centre. */
+@Composable
+fun SkinPregnancyRing(
+    progress: PregnancyProgress?,
+    modifier: Modifier = Modifier,
+) {
+    val skin = LocalAppSkin.current
+    val total = (progress?.totalDays ?: 1).coerceAtLeast(1)
+    val elapsed = progress?.let {
+        (it.totalDays - it.daysUntilDue).coerceIn(0L, it.totalDays.toLong())
+    } ?: 0L
+    val fraction = (elapsed.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    val phaseColor = if (progress != null) {
+        pregnancyPhaseColor(progress.phaseIndex)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val ringPrimary = MaterialTheme.colorScheme.primary
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Canvas(modifier = Modifier.size(if (skin == AppSkin.BOTANICAL) 150.dp else 128.dp)) {
+                val stroke = 12.dp.toPx()
+                drawArc(
+                    color = phaseColor.copy(alpha = 0.45f),
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+                drawArc(
+                    color = ringPrimary,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction,
+                    useCenter = false,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = progress?.week?.toString() ?: "—",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.pregnancy_week_label_short),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

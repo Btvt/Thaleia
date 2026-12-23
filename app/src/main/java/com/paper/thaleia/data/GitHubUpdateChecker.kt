@@ -48,19 +48,27 @@ class GitHubUpdateChecker(
             val tag = root.optString("tag_name").takeIf { it.isNotBlank() } ?: return null
             val releaseUrl = root.optString("html_url").takeIf { it.isNotBlank() } ?: return null
             var apkUrl: String? = null
+            var debugApkUrl: String? = null
             val assets = root.optJSONArray("assets")
             if (assets != null) {
                 for (index in 0 until assets.length()) {
                     val asset = assets.optJSONObject(index) ?: continue
                     val name = asset.optString("name")
                     val downloadUrl = asset.optString("browser_download_url")
-                    if (name.endsWith(".apk", ignoreCase = true) && downloadUrl.isNotBlank()) {
+                    if (!name.endsWith(".apk", ignoreCase = true) || downloadUrl.isBlank()) continue
+                    if (name.endsWith("-debug.apk", ignoreCase = true)) {
+                        if (debugApkUrl == null) debugApkUrl = downloadUrl
+                    } else if (apkUrl == null) {
                         apkUrl = downloadUrl
-                        break
                     }
                 }
             }
-            return ReleaseInfo(tagName = tag, releaseUrl = releaseUrl, apkUrl = apkUrl)
+            return ReleaseInfo(
+                tagName = tag,
+                releaseUrl = releaseUrl,
+                apkUrl = apkUrl,
+                debugApkUrl = debugApkUrl,
+            )
         }
     }
 }

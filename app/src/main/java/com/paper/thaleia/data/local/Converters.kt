@@ -25,6 +25,18 @@ class Converters {
             ?.joinToString(SEPARATOR)
 
     @TypeConverter
+    fun fromCustomLabelKeys(value: String?): Set<String> =
+        value?.split(SEPARATOR)?.filter { it.isNotBlank() }?.toSet().orEmpty()
+
+    @TypeConverter
+    fun toCustomLabelKeys(labels: Set<String>): String =
+        labels
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
+            .joinToString(SEPARATOR)
+
+    @TypeConverter
     fun fromFlowLevel(value: String?): FlowLevel? = FlowLevel.fromKey(value)
 
     @TypeConverter
