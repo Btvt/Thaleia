@@ -38,6 +38,8 @@ import com.paper.thaleia.ui.home.HomeRoute
 import com.paper.thaleia.ui.home.HomeViewModel
 import com.paper.thaleia.ui.journal.JournalRoute
 import com.paper.thaleia.ui.journal.JournalViewModel
+import com.paper.thaleia.ui.partnershare.PartnerSharingRoute
+import com.paper.thaleia.ui.partnershare.PartnerSharingViewModel
 import com.paper.thaleia.ui.notifications.NotificationsRoute
 import com.paper.thaleia.ui.notifications.NotificationsViewModel
 import com.paper.thaleia.ui.pregnancy.PregnancyRoute
@@ -62,6 +64,7 @@ private object Routes {
             "&$CALENDAR_HIGHLIGHT_END_ARG={$CALENDAR_HIGHLIGHT_END_ARG}"
     const val SETTINGS = "settings"
     const val PRIVACY = "privacy"
+    const val PARTNER_SHARING = "partner_sharing"
     const val APPEARANCE = "appearance"
     const val HELP = "help"
     const val PATCH_NOTES = "patch_notes"
@@ -179,6 +182,7 @@ fun ThaleiaApp(
                     onOpenPregnancy = { navController.navigate(Routes.PREGNANCY) },
                     onOpenJournal = { navController.navigate(Routes.JOURNAL) },
                     onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
+                    onOpenPartnerSharing = { navController.navigate(Routes.PARTNER_SHARING) },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
                 )
             }
@@ -192,6 +196,17 @@ fun ThaleiaApp(
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
                     onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                )
+            }
+
+            composable(Routes.PARTNER_SHARING) {
+                val context = LocalContext.current.applicationContext
+                val viewModel: PartnerSharingViewModel = viewModel(
+                    factory = PartnerSharingViewModel.factory(repository, context),
+                )
+                PartnerSharingRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
                 )
             }
 

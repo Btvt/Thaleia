@@ -158,6 +158,7 @@ fun SettingsRoute(
     onOpenPregnancy: () -> Unit = {},
     onOpenJournal: () -> Unit = {},
     onOpenPrivacy: () -> Unit = {},
+    onOpenPartnerSharing: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -232,6 +233,7 @@ fun SettingsRoute(
         onOpenPregnancy = onOpenPregnancy,
         onOpenJournal = onOpenJournal,
         onOpenPrivacy = onOpenPrivacy,
+        onOpenPartnerSharing = onOpenPartnerSharing,
         onOpenHistory = onOpenHistory,
         onExport = { passphrase, format ->
             pendingExportPassphrase = passphrase
@@ -294,6 +296,7 @@ fun SettingsScreen(
       onOpenPregnancy: () -> Unit = {},
       onOpenJournal: () -> Unit = {},
       onOpenPrivacy: () -> Unit = {},
+      onOpenPartnerSharing: () -> Unit = {},
       onOpenHistory: () -> Unit = {},
       onExport: (String, ExportFormat) -> Unit,
       onImport: () -> Unit,
@@ -818,6 +821,21 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.settings_privacy_open))
+                }
+            }
+
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_partner_sharing_title))
+                Text(
+                    text = stringResource(R.string.settings_partner_sharing_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkinOutlinedButton(
+                    onClick = onOpenPartnerSharing,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_partner_sharing_open))
                 }
             }
 

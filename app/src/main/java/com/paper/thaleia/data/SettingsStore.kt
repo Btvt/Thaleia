@@ -229,6 +229,19 @@ class SettingsStore(context: Context) {
         }
     }
 
+    fun loadPartnerExpectedPeriod(): LocalDate? =
+        preferences.getString(KEY_PARTNER_EXPECTED_PERIOD, null)?.let {
+            runCatching { LocalDate.parse(it) }.getOrNull()
+        }
+
+    fun savePartnerExpectedPeriod(date: LocalDate?) {
+        if (date == null) {
+            preferences.edit().remove(KEY_PARTNER_EXPECTED_PERIOD).apply()
+        } else {
+            preferences.edit().putString(KEY_PARTNER_EXPECTED_PERIOD, date.toString()).apply()
+        }
+    }
+
     fun loadShowCycleDayNumbers(): Boolean =
         preferences.getBoolean(KEY_SHOW_CYCLE_DAY_NUMBERS, false)
 
@@ -616,6 +629,7 @@ class SettingsStore(context: Context) {
         const val KEY_OVULATORY_PHASE_DAYS = "ovulatory_phase_days"
         const val KEY_LUTEAL_PHASE_DAYS = "luteal_phase_days"
         const val KEY_SHOW_CYCLE_DAY_NUMBERS = "show_cycle_day_numbers"
+        const val KEY_PARTNER_EXPECTED_PERIOD = "partner_expected_period"
         const val KEY_SHOW_FERTILE_WINDOW = "show_fertile_window"
         const val KEY_PREDICTIONS_ENABLED = "predictions_enabled"
         const val KEY_REPRODUCTIVE_EVENTS = "reproductive_events"
