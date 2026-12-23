@@ -31,6 +31,7 @@ import com.paper.thaleia.ui.core.SkinNavigationShell
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
 import com.paper.thaleia.ui.dayedit.DayEditRoute
 import com.paper.thaleia.ui.dayedit.DayEditViewModel
+import com.paper.thaleia.ui.didyouknow.DidYouKnowRoute
 import com.paper.thaleia.ui.help.HelpRoute
 import com.paper.thaleia.ui.history.ReproductiveHistoryRoute
 import com.paper.thaleia.ui.history.ReproductiveHistoryViewModel
@@ -67,6 +68,7 @@ private object Routes {
     const val PARTNER_SHARING = "partner_sharing"
     const val APPEARANCE = "appearance"
     const val HELP = "help"
+    const val DID_YOU_KNOW = "did_you_know"
     const val PATCH_NOTES = "patch_notes"
     const val NOTIFICATIONS = "notifications"
     const val STATISTICS = "statistics"
@@ -184,6 +186,7 @@ fun ThaleiaApp(
                     onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
                     onOpenPartnerSharing = { navController.navigate(Routes.PARTNER_SHARING) },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                    onOpenDidYouKnow = { navController.navigate(Routes.DID_YOU_KNOW) },
                 )
             }
 
@@ -222,7 +225,14 @@ fun ThaleiaApp(
             }
 
             composable(Routes.HELP) {
-                HelpRoute(onBack = { navController.popBackStack() })
+                HelpRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenDidYouKnow = { navController.navigate(Routes.DID_YOU_KNOW) },
+                )
+            }
+
+            composable(Routes.DID_YOU_KNOW) {
+                DidYouKnowRoute(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.PATCH_NOTES) {

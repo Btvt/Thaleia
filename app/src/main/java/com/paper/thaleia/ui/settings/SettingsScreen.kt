@@ -160,6 +160,7 @@ fun SettingsRoute(
     onOpenPrivacy: () -> Unit = {},
     onOpenPartnerSharing: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
+    onOpenDidYouKnow: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var pendingExportPassphrase by remember { mutableStateOf("") }
@@ -235,6 +236,7 @@ fun SettingsRoute(
         onOpenPrivacy = onOpenPrivacy,
         onOpenPartnerSharing = onOpenPartnerSharing,
         onOpenHistory = onOpenHistory,
+        onOpenDidYouKnow = onOpenDidYouKnow,
         onExport = { passphrase, format ->
             pendingExportPassphrase = passphrase
             pendingExportFormat = format
@@ -298,6 +300,7 @@ fun SettingsScreen(
       onOpenPrivacy: () -> Unit = {},
       onOpenPartnerSharing: () -> Unit = {},
       onOpenHistory: () -> Unit = {},
+      onOpenDidYouKnow: () -> Unit = {},
       onExport: (String, ExportFormat) -> Unit,
       onImport: () -> Unit,
       onSubmitImportPassphrase: (String) -> Unit = {},
@@ -809,6 +812,21 @@ fun SettingsScreen(
             }
 
             } else {
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.did_you_know_title))
+                Text(
+                    text = stringResource(R.string.did_you_know_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkinOutlinedButton(
+                    onClick = onOpenDidYouKnow,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.did_you_know_open))
+                }
+            }
+
             SkinCard(modifier = Modifier.fillMaxWidth()) {
                 SkinSectionTitle(title = stringResource(R.string.settings_privacy_title))
                 Text(

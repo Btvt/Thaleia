@@ -30,6 +30,7 @@ import com.paper.thaleia.R
 import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinPageScaffold
+import com.paper.thaleia.ui.core.SkinPrimaryButton
 import com.paper.thaleia.ui.core.SkinSectionTitle
 
 private const val OPEN_SOURCE_URL = "https://github.com/Btvt/Thaleia"
@@ -40,13 +41,19 @@ private data class HelpItem(
 )
 
 @Composable
-fun HelpRoute(onBack: () -> Unit) {
-    HelpScreen(onBack = onBack)
+fun HelpRoute(
+    onBack: () -> Unit,
+    onOpenDidYouKnow: () -> Unit = {},
+) {
+    HelpScreen(onBack = onBack, onOpenDidYouKnow = onOpenDidYouKnow)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HelpScreen(onBack: () -> Unit) {
+fun HelpScreen(
+    onBack: () -> Unit,
+    onOpenDidYouKnow: () -> Unit = {},
+) {
     val context = LocalContext.current
     SkinPageScaffold(
         title = stringResource(R.string.help_title),
@@ -61,6 +68,19 @@ fun HelpScreen(onBack: () -> Unit) {
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.did_you_know_title))
+                Text(
+                    text = stringResource(R.string.did_you_know_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                SkinPrimaryButton(
+                    onClick = onOpenDidYouKnow,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.did_you_know_open))
+                }
+            }
             HelpSection(
                 titleRes = R.string.help_section_log_title,
                 items = listOf(
