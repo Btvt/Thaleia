@@ -4,6 +4,8 @@
 [![License](https://img.shields.io/github/license/Btvt/Thaleia?label=license)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/Btvt/Thaleia/total?label=downloads)](https://github.com/Btvt/Thaleia/releases)
 
+[![Download the latest APK](https://img.shields.io/badge/Download-Latest%20APK-3F5D4A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Btvt/Thaleia/releases/latest)
+
 | <img src="docs/skin-icons/editorial.png" width="88" alt="Editorial skin icon"> | <img src="docs/skin-icons/botanical.png" width="88" alt="Botanical skin icon"> | <img src="docs/skin-icons/minimalist.png" width="88" alt="Minimalist skin icon"> | <img src="docs/skin-icons/rosewater.png" width="88" alt="Rosewater skin icon"> | <img src="docs/skin-icons/aether.png" width="88" alt="Aether skin icon"> | <img src="docs/skin-icons/solstice.png" width="88" alt="Solstice skin icon"> |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | Editorial | Botanical | Minimalist | Rosewater | Aether | Solstice |
@@ -53,8 +55,6 @@ I don't need your money. I mean, I do want money, just give me Steam gift cards.
 - Android backups are disabled (`android:allowBackup="false"`), so uninstalling the app removes all app data. Updates keep the data. To keep data across a reinstall, export it first.
 
 ## Install
-
-[![Download the latest APK](https://img.shields.io/badge/Download-Latest%20APK-3F5D4A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Btvt/Thaleia/releases/latest)
 
 Download the latest `Thaleia-<version>.apk` from the
 [GitHub Releases](https://github.com/Btvt/Thaleia/releases/latest) page and open
