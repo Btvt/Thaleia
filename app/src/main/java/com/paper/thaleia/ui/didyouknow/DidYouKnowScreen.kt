@@ -4,7 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,17 +14,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,18 +34,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.DidYouKnowCard
+import com.paper.thaleia.domain.DidYouKnowKeyword
 import com.paper.thaleia.domain.DidYouKnowTopic
 import com.paper.thaleia.domain.didYouKnowCards
 import com.paper.thaleia.domain.matchesDidYouKnowQuery
+import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinSectionTitle
@@ -59,24 +65,48 @@ fun DidYouKnowRoute(onBack: () -> Unit) {
 @Composable
 private fun DidYouKnowScreen(onBack: () -> Unit) {
     var selectedTopicKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedKeywordCsv by rememberSaveable { mutableStateOf("") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCardId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showDictionary by rememberSaveable { mutableStateOf(false) }
     val selectedCard = didYouKnowCards.firstOrNull { it.id == selectedCardId }
+    val selectedKeywords = DidYouKnowKeyword.entries
+        .filter { keyword -> selectedKeywordCsv.split(',').contains(keyword.name) }
+        .toSet()
 
-    BackHandler(enabled = selectedCard != null) {
-        selectedCardId = null
+    fun updateSelectedKeywords(keywords: Set<DidYouKnowKeyword>) {
+        selectedKeywordCsv = keywords.joinToString(",") { it.name }
+    }
+
+    BackHandler(enabled = showDictionary || selectedCard != null) {
+        when {
+            showDictionary -> showDictionary = false
+            selectedCard != null -> selectedCardId = null
+        }
+    }
+
+    if (showDictionary) {
+        DictionaryScreen(onBack = { showDictionary = false })
+        return
     }
 
     if (selectedCard != null) {
         DidYouKnowDetailScreen(
             card = selectedCard,
+            selectedKeywords = selectedKeywords,
             onBack = { selectedCardId = null },
+            onOpenDictionary = { showDictionary = true },
+            onTagClick = { keyword ->
+                updateSelectedKeywords(selectedKeywords + keyword)
+                selectedCardId = null
+            },
         )
         return
     }
 
     val context = LocalContext.current
     val selectedTopic = DidYouKnowTopic.entries.firstOrNull { it.name == selectedTopicKey }
+    val keywordLabels = DidYouKnowKeyword.entries.associateWith { stringResource(it.labelRes) }
     val searchableTexts = buildMap {
         didYouKnowCards.forEach { card ->
             put(
@@ -85,13 +115,14 @@ private fun DidYouKnowScreen(onBack: () -> Unit) {
                     stringResource(card.titleRes),
                     stringResource(card.summaryRes),
                     stringResource(card.topic.labelRes),
-                ) + card.keywords.map { stringResource(it.labelRes) },
+                ) + card.keywords.map { keywordLabels.getValue(it) },
             )
         }
     }
     val visibleCards = didYouKnowCards.filter { card ->
         val texts = searchableTexts[card.id].orEmpty()
         (selectedTopic == null || card.topic == selectedTopic) &&
+            selectedKeywords.all { keyword -> keyword in card.keywords } &&
             matchesDidYouKnowQuery(
                 query = searchQuery,
                 title = texts.getOrElse(0) { "" },
@@ -104,6 +135,13 @@ private fun DidYouKnowScreen(onBack: () -> Unit) {
     SkinPageScaffold(
         title = stringResource(R.string.did_you_know_title),
         kicker = stringResource(R.string.app_name),
+        titleActions = {
+            SkinActionButton(
+                onClick = { showDictionary = true },
+                contentDescription = stringResource(R.string.did_you_know_dictionary),
+                iconRes = R.drawable.ic_dictionary,
+            )
+        },
         onBack = onBack,
     ) { innerPadding ->
         Column(
@@ -111,8 +149,8 @@ private fun DidYouKnowScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = stringResource(R.string.did_you_know_intro),
@@ -120,27 +158,15 @@ private fun DidYouKnowScreen(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            OutlinedTextField(
+            CompactSearchField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = { Text(stringResource(R.string.did_you_know_search_label)) },
-                placeholder = { Text(stringResource(R.string.did_you_know_search_placeholder)) },
-                singleLine = true,
-                trailingIcon = if (searchQuery.isNotBlank()) {
-                    {
-                        TextButton(onClick = { searchQuery = "" }) {
-                            Text(stringResource(R.string.did_you_know_search_clear))
-                        }
-                    }
-                } else {
-                    null
-                },
-                modifier = Modifier.fillMaxWidth(),
+                clearLabel = stringResource(R.string.did_you_know_search_clear),
             )
 
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 TopicPill(
                     label = stringResource(R.string.did_you_know_topic_all),
@@ -152,6 +178,38 @@ private fun DidYouKnowScreen(onBack: () -> Unit) {
                         label = stringResource(topic.labelRes),
                         selected = selectedTopic == topic,
                         onClick = { selectedTopicKey = topic.name },
+                    )
+                }
+            }
+
+            if (selectedKeywords.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.did_you_know_tags_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                    selectedKeywords.sortedBy { it.name }.forEach { keyword ->
+                        KeywordTag(
+                            label = keywordLabels.getValue(keyword),
+                            selected = true,
+                            onClick = { updateSelectedKeywords(selectedKeywords - keyword) },
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.did_you_know_clear_tags),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .align(Alignment.CenterVertically)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(role = Role.Button) { updateSelectedKeywords(emptySet()) }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
                 }
             }
@@ -178,7 +236,9 @@ private fun DidYouKnowScreen(onBack: () -> Unit) {
             visibleCards.forEach { card ->
                 DidYouKnowCardView(
                     card = card,
+                    selectedKeywords = selectedKeywords,
                     onClick = { selectedCardId = card.id },
+                    onTagClick = { keyword -> updateSelectedKeywords(selectedKeywords + keyword) },
                 )
             }
 
@@ -198,12 +258,26 @@ private fun DidYouKnowScreen(onBack: () -> Unit) {
 @Composable
 private fun DidYouKnowDetailScreen(
     card: DidYouKnowCard,
+    selectedKeywords: Set<DidYouKnowKeyword>,
     onBack: () -> Unit,
+    onOpenDictionary: () -> Unit,
+    onTagClick: (DidYouKnowKeyword) -> Unit,
 ) {
     val context = LocalContext.current
+    val paragraphs = stringResource(card.detailRes)
+        .split(Regex("\\n\\s*\\n"))
+        .filter { it.isNotBlank() }
+    val sourceDate = card.sourceDate?.formatForDisplay()
     SkinPageScaffold(
         title = stringResource(R.string.did_you_know_article_title),
         kicker = stringResource(card.topic.labelRes),
+        titleActions = {
+            SkinActionButton(
+                onClick = onOpenDictionary,
+                contentDescription = stringResource(R.string.did_you_know_dictionary),
+                iconRes = R.drawable.ic_dictionary,
+            )
+        },
         onBack = onBack,
     ) { innerPadding ->
         Column(
@@ -211,8 +285,8 @@ private fun DidYouKnowDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
                 text = stringResource(card.titleRes),
@@ -225,49 +299,58 @@ private fun DidYouKnowDetailScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = stringResource(card.detailRes),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                card.keywords.forEach { keyword ->
-                    KeywordTag(label = stringResource(keyword.labelRes))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                paragraphs.forEach { paragraph ->
+                    Text(
+                        text = paragraph,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
 
-            SkinCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.did_you_know_source, card.sourceName),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                card.sourceDate?.let { date ->
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                card.keywords.forEach { keyword ->
+                    KeywordTag(
+                        label = stringResource(keyword.labelRes),
+                        selected = keyword in selectedKeywords,
+                        onClick = { onTagClick(keyword) },
+                    )
+                }
+            }
+
+            SkinCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = stringResource(R.string.did_you_know_source_date, date.formatForDisplay()),
+                        text = if (sourceDate != null) {
+                            stringResource(R.string.did_you_know_source, card.sourceName, sourceDate)
+                        } else {
+                            stringResource(R.string.did_you_know_source_no_date, card.sourceName)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.did_you_know_open_source),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(role = Role.Button) { openUrl(context, card.sourceUrl) }
+                            .padding(vertical = 2.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.did_you_know_link_leaves_app),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(
-                    onClick = { openUrl(context, card.sourceUrl) },
-                    contentPadding = PaddingValues(horizontal = 0.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            R.string.did_you_know_open_source,
-                            card.sourceName,
-                        ),
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.did_you_know_link_leaves_app),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
 
             SkinCard(modifier = Modifier.fillMaxWidth()) {
@@ -283,17 +366,96 @@ private fun DidYouKnowDetailScreen(
 }
 
 @Composable
-private fun KeywordTag(label: String) {
+private fun CompactSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    clearLabel: String,
+) {
     val shape = RoundedCornerShape(12.dp)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+        modifier = Modifier.fillMaxWidth(),
+        decorationBox = { innerTextField ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .size(16.dp),
+                )
+                Box(modifier = Modifier.weight(1f)) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.did_you_know_search_placeholder),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    innerTextField()
+                }
+                if (value.isNotBlank()) {
+                    Text(
+                        text = clearLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(role = Role.Button) { onValueChange("") }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun KeywordTag(
+    label: String,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    val base = Modifier
+        .clip(shape)
+        .background(
+            if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
+        )
+        .border(
+            BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+            shape,
+        )
+        .semantics { this.selected = selected }
+    val clickModifier = if (onClick != null) {
+        base.clickable(role = Role.Button, onClick = onClick)
+    } else {
+        base
+    }
     Text(
         text = label,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = clickModifier.padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
 
@@ -303,10 +465,9 @@ private fun TopicPill(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier
-            .heightIn(min = 44.dp)
             .clip(shape)
             .background(
                 if (selected) {
@@ -324,13 +485,13 @@ private fun TopicPill(
                 onClick = onClick,
                 role = Role.Tab,
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) {
                 MaterialTheme.colorScheme.onPrimary
@@ -346,8 +507,13 @@ private fun TopicPill(
 @Composable
 private fun DidYouKnowCardView(
     card: DidYouKnowCard,
+    selectedKeywords: Set<DidYouKnowKeyword>,
     onClick: () -> Unit,
+    onTagClick: (DidYouKnowKeyword) -> Unit,
 ) {
+    val displayedKeywords = card.keywords.toList()
+        .sortedBy { keyword -> if (keyword in selectedKeywords) 0 else 1 }
+        .take(4)
     SkinCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
@@ -373,8 +539,12 @@ private fun DidYouKnowCardView(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            card.keywords.take(4).forEach { keyword ->
-                KeywordTag(label = stringResource(keyword.labelRes))
+            displayedKeywords.forEach { keyword ->
+                KeywordTag(
+                    label = stringResource(keyword.labelRes),
+                    selected = keyword in selectedKeywords,
+                    onClick = { onTagClick(keyword) },
+                )
             }
         }
         Row(

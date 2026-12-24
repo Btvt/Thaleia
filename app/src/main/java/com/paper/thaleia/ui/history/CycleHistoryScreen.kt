@@ -26,10 +26,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.R
 import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.PeriodHistoryEntry
 import com.paper.thaleia.domain.PregnancyHistoryEntry
 import com.paper.thaleia.domain.buildPeriodHistory
 import com.paper.thaleia.domain.buildPregnancyHistory
+import com.paper.thaleia.domain.toCalendarRange
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinSectionTitle
@@ -79,16 +81,18 @@ class CycleHistoryViewModel(
 fun CycleHistoryRoute(
     viewModel: CycleHistoryViewModel,
     onBack: () -> Unit,
+    onOpenRange: (CalendarDateRange) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
-    CycleHistoryScreen(uiState = uiState, onBack = onBack)
+    CycleHistoryScreen(uiState = uiState, onBack = onBack, onOpenRange = onOpenRange)
 }
 
 @Composable
 fun CycleHistoryScreen(
     uiState: CycleHistoryUiState,
     onBack: () -> Unit,
+    onOpenRange: (CalendarDateRange) -> Unit = {},
 ) {
     SkinPageScaffold(
         title = stringResource(R.string.cycle_history_title),
@@ -129,7 +133,12 @@ fun CycleHistoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                uiState.periods.forEach { period -> PeriodHistoryCard(period) }
+                uiState.periods.forEach { period ->
+                    PeriodHistoryCard(
+                        period = period,
+                        onClick = { onOpenRange(period.toCalendarRange()) },
+                    )
+                }
             }
 
             SkinSectionTitle(title = stringResource(R.string.cycle_history_pregnancies_title))
@@ -140,15 +149,23 @@ fun CycleHistoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                uiState.pregnancies.forEach { pregnancy -> PregnancyHistoryCard(pregnancy) }
+                uiState.pregnancies.forEach { pregnancy ->
+                    PregnancyHistoryCard(
+                        pregnancy = pregnancy,
+                        onClick = { onOpenRange(pregnancy.toCalendarRange()) },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PeriodHistoryCard(period: PeriodHistoryEntry) {
-    SkinCard(modifier = Modifier.fillMaxWidth()) {
+private fun PeriodHistoryCard(
+    period: PeriodHistoryEntry,
+    onClick: () -> Unit,
+) {
+    SkinCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(
                 R.string.cycle_history_date_range,
@@ -175,8 +192,11 @@ private fun PeriodHistoryCard(period: PeriodHistoryEntry) {
 }
 
 @Composable
-private fun PregnancyHistoryCard(pregnancy: PregnancyHistoryEntry) {
-    SkinCard(modifier = Modifier.fillMaxWidth()) {
+private fun PregnancyHistoryCard(
+    pregnancy: PregnancyHistoryEntry,
+    onClick: () -> Unit,
+) {
+    SkinCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(
                 if (pregnancy.isOngoing) R.string.cycle_history_pregnancy_ongoing else R.string.cycle_history_pregnancy_ended,

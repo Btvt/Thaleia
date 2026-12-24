@@ -86,3 +86,13 @@ fun buildPregnancyHistory(
         }
     return entries.sortedByDescending { it.startDate }
 }
+
+/** Calendar range to highlight when a period history entry is opened. */
+fun PeriodHistoryEntry.toCalendarRange(): CalendarDateRange =
+    CalendarDateRange(startDate, maxOf(startDate, endDate))
+
+/** Calendar range to highlight when a pregnancy history entry is opened. */
+fun PregnancyHistoryEntry.toCalendarRange(today: LocalDate = LocalDate.now()): CalendarDateRange {
+    val end = endDate ?: dueDate ?: maxOf(startDate, today)
+    return CalendarDateRange(startDate, maxOf(startDate, end))
+}

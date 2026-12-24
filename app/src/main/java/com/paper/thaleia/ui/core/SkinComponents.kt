@@ -90,6 +90,7 @@ fun SkinPageScaffold(
     kicker: String? = null,
     subtitle: String? = null,
     titleBadge: (@Composable () -> Unit)? = null,
+    titleActions: @Composable RowScope.() -> Unit = {},
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
@@ -115,6 +116,7 @@ fun SkinPageScaffold(
                 kicker = kicker,
                 subtitle = subtitle,
                 titleBadge = titleBadge,
+                titleActions = titleActions,
                 onBack = onBack,
                 applyStatusBarInset = !topConsumed,
                 actions = actions,
@@ -131,6 +133,7 @@ private fun SkinTopBar(
     kicker: String?,
     subtitle: String?,
     titleBadge: (@Composable () -> Unit)?,
+    titleActions: @Composable RowScope.() -> Unit,
     onBack: (() -> Unit)?,
     applyStatusBarInset: Boolean,
     actions: @Composable RowScope.() -> Unit,
@@ -167,6 +170,8 @@ private fun SkinTopBar(
                     modifier = Modifier.semantics { heading() },
                 )
                 titleBadge?.invoke()
+                Spacer(Modifier.weight(1f))
+                titleActions()
             }
             if (subtitle != null) {
                 Text(
@@ -223,7 +228,10 @@ private fun SkinTopBar(
                             .background(MaterialTheme.colorScheme.secondary),
                     )
                     Spacer(Modifier.width(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
                             text = title,
                             style = MaterialTheme.typography.headlineMedium,
@@ -231,6 +239,8 @@ private fun SkinTopBar(
                             modifier = Modifier.semantics { heading() },
                         )
                         titleBadge?.invoke()
+                        Spacer(Modifier.weight(1f))
+                        titleActions()
                     }
                 }
                 if (subtitle != null) {
@@ -276,6 +286,8 @@ private fun SkinTopBar(
                             modifier = Modifier.semantics { heading() },
                         )
                         titleBadge?.invoke()
+                        Spacer(Modifier.weight(1f))
+                        titleActions()
                     }
                 }
                 actions()
@@ -332,6 +344,8 @@ private fun SkinTopBar(
                     modifier = Modifier.semantics { heading() },
                 )
                 titleBadge?.invoke()
+                Spacer(Modifier.weight(1f))
+                titleActions()
             }
             if (subtitle != null) {
                 Text(
@@ -374,6 +388,8 @@ private fun SkinTopBar(
                         .semantics { heading() },
                 )
                 titleBadge?.invoke()
+                Spacer(Modifier.weight(1f))
+                titleActions()
             }
             if (subtitle != null) {
                 Text(
@@ -441,6 +457,8 @@ private fun SkinTopBar(
                     modifier = Modifier.semantics { heading() },
                 )
                 titleBadge?.invoke()
+                Spacer(Modifier.weight(1f))
+                titleActions()
             }
             if (subtitle != null) {
                 Text(

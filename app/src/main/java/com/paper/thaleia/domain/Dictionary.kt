@@ -1,0 +1,65 @@
+package com.paper.thaleia.domain
+
+import androidx.annotation.StringRes
+import com.paper.thaleia.R
+
+/** One entry in the offline women's health dictionary. */
+data class DictionaryTerm(
+    val id: String,
+    @param:StringRes val termRes: Int,
+    @param:StringRes val descriptionRes: Int,
+)
+
+/** Static dictionary terms. The screen sorts them alphabetically for the active language. */
+val dictionaryTerms: List<DictionaryTerm> = listOf(
+    DictionaryTerm("cycle", R.string.dictionary_term_cycle, R.string.dictionary_desc_cycle),
+    DictionaryTerm("period", R.string.dictionary_term_period, R.string.dictionary_desc_period),
+    DictionaryTerm("ovulation", R.string.dictionary_term_ovulation, R.string.dictionary_desc_ovulation),
+    DictionaryTerm("fertile_window", R.string.dictionary_term_fertile_window, R.string.dictionary_desc_fertile_window),
+    DictionaryTerm("conception", R.string.dictionary_term_conception, R.string.dictionary_desc_conception),
+    DictionaryTerm("pregnancy", R.string.dictionary_term_pregnancy, R.string.dictionary_desc_pregnancy),
+    DictionaryTerm("postpartum", R.string.dictionary_term_postpartum, R.string.dictionary_desc_postpartum),
+    DictionaryTerm("menopause", R.string.dictionary_term_menopause, R.string.dictionary_desc_menopause),
+    DictionaryTerm("pms", R.string.dictionary_term_pms, R.string.dictionary_desc_pms),
+    DictionaryTerm("pmdd", R.string.dictionary_term_pmdd, R.string.dictionary_desc_pmdd),
+    DictionaryTerm("contraception", R.string.dictionary_term_contraception, R.string.dictionary_desc_contraception),
+    DictionaryTerm("pill", R.string.dictionary_term_pill, R.string.dictionary_desc_pill),
+    DictionaryTerm("iud", R.string.dictionary_term_iud, R.string.dictionary_desc_iud),
+    DictionaryTerm("hormonal_ius", R.string.dictionary_term_hormonal_ius, R.string.dictionary_desc_hormonal_ius),
+    DictionaryTerm("implant", R.string.dictionary_term_implant, R.string.dictionary_desc_implant),
+    DictionaryTerm("condom", R.string.dictionary_term_condom, R.string.dictionary_desc_condom),
+    DictionaryTerm("emergency_contraception", R.string.dictionary_term_emergency_contraception, R.string.dictionary_desc_emergency_contraception),
+    DictionaryTerm("vulva", R.string.dictionary_term_vulva, R.string.dictionary_desc_vulva),
+    DictionaryTerm("vagina", R.string.dictionary_term_vagina, R.string.dictionary_desc_vagina),
+    DictionaryTerm("uterus", R.string.dictionary_term_uterus, R.string.dictionary_desc_uterus),
+    DictionaryTerm("cervix", R.string.dictionary_term_cervix, R.string.dictionary_desc_cervix),
+    DictionaryTerm("ovary", R.string.dictionary_term_ovary, R.string.dictionary_desc_ovary),
+    DictionaryTerm("endometrium", R.string.dictionary_term_endometrium, R.string.dictionary_desc_endometrium),
+    DictionaryTerm("discharge", R.string.dictionary_term_discharge, R.string.dictionary_desc_discharge),
+    DictionaryTerm("spotting", R.string.dictionary_term_spotting, R.string.dictionary_desc_spotting),
+    DictionaryTerm("dysmenorrhoea", R.string.dictionary_term_dysmenorrhoea, R.string.dictionary_desc_dysmenorrhoea),
+    DictionaryTerm("heavy_bleeding", R.string.dictionary_term_heavy_bleeding, R.string.dictionary_desc_heavy_bleeding),
+    DictionaryTerm("thrush", R.string.dictionary_term_thrush, R.string.dictionary_desc_thrush),
+    DictionaryTerm("bv", R.string.dictionary_term_bv, R.string.dictionary_desc_bv),
+    DictionaryTerm("sti", R.string.dictionary_term_sti, R.string.dictionary_desc_sti),
+    DictionaryTerm("chlamydia", R.string.dictionary_term_chlamydia, R.string.dictionary_desc_chlamydia),
+    DictionaryTerm("gonorrhoea", R.string.dictionary_term_gonorrhoea, R.string.dictionary_desc_gonorrhoea),
+    DictionaryTerm("herpes", R.string.dictionary_term_herpes, R.string.dictionary_desc_herpes),
+    DictionaryTerm("hpv", R.string.dictionary_term_hpv, R.string.dictionary_desc_hpv),
+    DictionaryTerm("hiv", R.string.dictionary_term_hiv, R.string.dictionary_desc_hiv),
+    DictionaryTerm("uti", R.string.dictionary_term_uti, R.string.dictionary_desc_uti),
+    DictionaryTerm("pid", R.string.dictionary_term_pid, R.string.dictionary_desc_pid),
+    DictionaryTerm("endometriosis", R.string.dictionary_term_endometriosis, R.string.dictionary_desc_endometriosis),
+    DictionaryTerm("adenomyosis", R.string.dictionary_term_adenomyosis, R.string.dictionary_desc_adenomyosis),
+    DictionaryTerm("fibroids", R.string.dictionary_term_fibroids, R.string.dictionary_desc_fibroids),
+    DictionaryTerm("pcos", R.string.dictionary_term_pcos, R.string.dictionary_desc_pcos),
+    DictionaryTerm("ovarian_cyst", R.string.dictionary_term_ovarian_cyst, R.string.dictionary_desc_ovarian_cyst),
+    DictionaryTerm("polyp", R.string.dictionary_term_polyp, R.string.dictionary_desc_polyp),
+    DictionaryTerm("ectropion", R.string.dictionary_term_ectropion, R.string.dictionary_desc_ectropion),
+    DictionaryTerm("tss", R.string.dictionary_term_tss, R.string.dictionary_desc_tss),
+    DictionaryTerm("pelvic_floor", R.string.dictionary_term_pelvic_floor, R.string.dictionary_desc_pelvic_floor),
+    DictionaryTerm("screening", R.string.dictionary_term_screening, R.string.dictionary_desc_screening),
+    DictionaryTerm("folic_acid", R.string.dictionary_term_folic_acid, R.string.dictionary_desc_folic_acid),
+    DictionaryTerm("amniotic_fluid", R.string.dictionary_term_amniotic_fluid, R.string.dictionary_desc_amniotic_fluid),
+    DictionaryTerm("douching", R.string.dictionary_term_douching, R.string.dictionary_desc_douching),
+)

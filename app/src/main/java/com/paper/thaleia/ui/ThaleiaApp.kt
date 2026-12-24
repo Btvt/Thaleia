@@ -394,6 +394,11 @@ fun ThaleiaApp(
                 CycleHistoryRoute(
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
+                    onOpenRange = { range ->
+                        navController.navigate(Routes.calendarWithRange(range)) {
+                            popUpTo(Routes.CALENDAR_ROUTE) { inclusive = true }
+                        }
+                    },
                 )
             }
 

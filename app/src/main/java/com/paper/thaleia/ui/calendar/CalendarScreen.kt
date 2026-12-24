@@ -276,6 +276,8 @@ fun CalendarScreen(
                 contentDescription = stringResource(R.string.home_open_help),
                 iconRes = LocalSkin.current.icons.help,
             )
+        },
+        titleActions = {
             SkinActionButton(
                 onClick = onOpenHistory,
                 contentDescription = stringResource(R.string.cycle_history_title),
