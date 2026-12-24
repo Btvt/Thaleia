@@ -134,6 +134,7 @@ fun CalendarRoute(
     onOpenSettings: () -> Unit,
     onOpenNotifications: () -> Unit = {},
     onOpenStatistics: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
     initialMonth: YearMonth? = null,
     initialHighlight: CalendarDateRange? = null,
     dayEditOutcome: DayEditOutcome? = null,
@@ -173,6 +174,7 @@ fun CalendarRoute(
         onOpenSettings = onOpenSettings,
         onOpenNotifications = onOpenNotifications,
         onOpenStatistics = onOpenStatistics,
+        onOpenHistory = onOpenHistory,
         onConfirmLogRange = viewModel::confirmLogRange,
         onConfirmRemoveDay = viewModel::confirmRemoveDay,
         onConfirmRemovePeriod = viewModel::confirmRemovePeriod,
@@ -204,6 +206,7 @@ fun CalendarScreen(
     onOpenSettings: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenStatistics: () -> Unit,
+    onOpenHistory: () -> Unit = {},
     onConfirmLogRange: () -> Unit,
     onConfirmRemoveDay: () -> Unit,
     onConfirmRemovePeriod: () -> Unit,
@@ -272,6 +275,11 @@ fun CalendarScreen(
                 onClick = onOpenHelp,
                 contentDescription = stringResource(R.string.home_open_help),
                 iconRes = LocalSkin.current.icons.help,
+            )
+            SkinActionButton(
+                onClick = onOpenHistory,
+                contentDescription = stringResource(R.string.cycle_history_title),
+                iconRes = LocalSkin.current.icons.history,
             )
         },
     ) { innerPadding ->

@@ -33,6 +33,8 @@ import com.paper.thaleia.ui.dayedit.DayEditRoute
 import com.paper.thaleia.ui.dayedit.DayEditViewModel
 import com.paper.thaleia.ui.didyouknow.DidYouKnowRoute
 import com.paper.thaleia.ui.help.HelpRoute
+import com.paper.thaleia.ui.history.CycleHistoryRoute
+import com.paper.thaleia.ui.history.CycleHistoryViewModel
 import com.paper.thaleia.ui.history.ReproductiveHistoryRoute
 import com.paper.thaleia.ui.history.ReproductiveHistoryViewModel
 import com.paper.thaleia.ui.home.HomeRoute
@@ -77,6 +79,7 @@ private object Routes {
     const val PREGNANCY_PHASES = "pregnancy_phases"
     const val JOURNAL = "journal"
     const val HISTORY = "reproductive_history"
+    const val CYCLE_HISTORY = "cycle_history"
     const val DAY_EDIT = "dayEdit"
     const val DAY_EDIT_DATE_ARG = "date"
     const val DAY_EDIT_ROUTE = "$DAY_EDIT/{$DAY_EDIT_DATE_ARG}"
@@ -364,6 +367,7 @@ fun ThaleiaApp(
                     onOpenSettings = { navigatePrimary(SkinDestination.SETTINGS) },
                     onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                     onOpenStatistics = { navigatePrimary(SkinDestination.STATISTICS) },
+                    onOpenHistory = { navController.navigate(Routes.CYCLE_HISTORY) },
                     initialMonth = initialMonth,
                     initialHighlight = initialHighlight,
                     dayEditOutcome = dayEditOutcome,
@@ -378,6 +382,16 @@ fun ThaleiaApp(
                     factory = ReproductiveHistoryViewModel.factory(repository),
                 )
                 ReproductiveHistoryRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.CYCLE_HISTORY) {
+                val viewModel: CycleHistoryViewModel = viewModel(
+                    factory = CycleHistoryViewModel.factory(repository),
+                )
+                CycleHistoryRoute(
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
                 )
