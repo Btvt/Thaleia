@@ -3,6 +3,7 @@ package com.paper.thaleia.data
 import androidx.room.withTransaction
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.data.local.ThaleiaDatabase
+import com.paper.thaleia.domain.BackupSettings
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CycleRecord
@@ -10,6 +11,15 @@ import com.paper.thaleia.domain.DayEntryValues
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.LogLabel
+import com.paper.thaleia.domain.PARTNER_SHARE_HISTORY_DAYS
+import com.paper.thaleia.domain.PARTNER_SHARE_MAX_APPOINTMENTS
+import com.paper.thaleia.domain.PARTNER_SHARE_PERIOD_MONTHS
+import com.paper.thaleia.domain.PartnerShareAppointment
+import com.paper.thaleia.domain.PartnerShareCategory
+import com.paper.thaleia.domain.PartnerShareNote
+import com.paper.thaleia.domain.PartnerSharePayload
+import com.paper.thaleia.domain.PartnerSharePeriod
+import com.paper.thaleia.domain.PartnerShareSymptoms
 import com.paper.thaleia.domain.Period
 import com.paper.thaleia.domain.PregnancyAppointment
 import com.paper.thaleia.domain.PregnancyLogEntry
@@ -17,6 +27,8 @@ import com.paper.thaleia.domain.PregnancyState
 import com.paper.thaleia.domain.ReproductiveEvent
 import com.paper.thaleia.domain.StoredDocument
 import com.paper.thaleia.domain.ThaleiaExport
+import com.paper.thaleia.domain.cyclePhaseForDate
+import com.paper.thaleia.domain.currentCycleDay
 import com.paper.thaleia.domain.effectiveCycleLength
 import com.paper.thaleia.domain.effectivePeriodDuration
 import com.paper.thaleia.domain.effectiveStartDate
@@ -24,6 +36,7 @@ import com.paper.thaleia.domain.estimateNextStart
 import com.paper.thaleia.domain.groupPeriodDays
 import com.paper.thaleia.domain.markPeriodDayValues
 import com.paper.thaleia.domain.markPregnancyDayValues
+import com.paper.thaleia.domain.mergePartnerShareEntries
 import com.paper.thaleia.domain.periodContaining
 import com.paper.thaleia.domain.planDayEntryImport
 import com.paper.thaleia.domain.planReproductiveEventImport
@@ -417,6 +430,19 @@ class CycleRepository(
                 dayEntries = dayEntryDao.getAll(),
                 pauseTracking = settings.pauseTracking,
                 reproductiveEvents = settingsStore.loadReproductiveEvents(),
+                pregnancyState = settingsStore.loadPregnancyState(),
+                pregnancyLogs = settingsStore.loadPregnancyLogs(),
+                pregnancyAppointments = settingsStore.loadPregnancyAppointments(),
+                backupSettings = BackupSettings(
+                    categoryOrder = settingsStore.loadCategoryOrder(),
+                    hiddenCategories = settingsStore.loadHiddenCategories(),
+                    customLogCatalog = settingsStore.loadCustomLogCatalog(),
+                    cycleDurationSettings = settingsStore.loadCycleDurationSettings(),
+                    showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
+                    showFertileWindow = settingsStore.loadShowFertileWindow(),
+                    showPredictions = settingsStore.loadPredictionsEnabled(),
+                    manualCyclePhase = settingsStore.loadManualCyclePhase(),
+                ),
             )
         }
 
@@ -445,6 +471,287 @@ class CycleRepository(
             event.copy(id = settingsStore.allocateReproductiveEventId())
         }
         settingsStore.saveReproductiveEvents(eventsToSave)
+
+        if (export.formatVersion >= 8) {
+            importPregnancyData(export, mode)
+            notifyPregnancyStateChanged()
+        }
+        if (export.formatVersion >= 9) {
+            importBackupSettings(export.backupSettings, mode)
+            notifyCyclesChanged()
+        }
+    }
+
+    private fun importBackupSettings(settings: BackupSettings, mode: ImportMode) {
+        when (mode) {
+            ImportMode.REPLACE -> {
+                settingsStore.saveCategoryOrder(settings.categoryOrder)
+                settingsStore.saveHiddenCategories(settings.hiddenCategories)
+                settingsStore.saveCustomLogCatalog(settings.customLogCatalog)
+                settingsStore.saveCycleDurationSettings(settings.cycleDurationSettings)
+                settingsStore.saveShowCycleDayNumbers(settings.showCycleDayNumbers)
+                settingsStore.saveShowFertileWindow(settings.showFertileWindow)
+                settingsStore.savePredictionsEnabled(settings.showPredictions)
+                settingsStore.saveManualCyclePhase(settings.manualCyclePhase)
+            }
+            ImportMode.MERGE -> {
+                val existing = settingsStore.loadCustomLogCatalog()
+                val incoming = settings.customLogCatalog
+                val existingCategoryIds = existing.categories.mapTo(mutableSetOf()) { it.id }
+                val existingLabelIds = existing.labels.mapTo(mutableSetOf()) { it.id }
+                val merged = existing.copy(
+                    categories = existing.categories + incoming.categories.filterNot {
+                        it.id in existingCategoryIds
+                    },
+                    labels = existing.labels + incoming.labels.filterNot {
+                        it.id in existingLabelIds
+                    },
+                )
+                settingsStore.saveCustomLogCatalog(merged)
+            }
+        }
+    }
+
+    private fun importPregnancyData(export: ThaleiaExport, mode: ImportMode) {
+        when (mode) {
+            ImportMode.REPLACE -> {
+                settingsStore.savePregnancyState(export.pregnancyState)
+                settingsStore.savePregnancyLogs(export.pregnancyLogs)
+                settingsStore.savePregnancyAppointments(
+                    export.pregnancyAppointments.map { appointment ->
+                        appointment.copy(id = settingsStore.allocatePregnancyAppointmentId())
+                    },
+                )
+            }
+            ImportMode.MERGE -> {
+                if (export.pregnancyState.active) {
+                    settingsStore.savePregnancyState(export.pregnancyState)
+                }
+                val logsByDate = settingsStore.loadPregnancyLogs()
+                    .associateBy { it.date }
+                    .toMutableMap()
+                export.pregnancyLogs.forEach { log -> logsByDate[log.date] = log }
+                settingsStore.savePregnancyLogs(logsByDate.values.sortedBy { it.date })
+
+                val existingAppointments = settingsStore.loadPregnancyAppointments()
+                fun key(appointment: PregnancyAppointment) =
+                    Triple(appointment.title, appointment.date, appointment.time)
+                val seenKeys = existingAppointments.map(::key).toMutableSet()
+                val mergedAppointments = existingAppointments.toMutableList()
+                export.pregnancyAppointments.forEach { appointment ->
+                    if (seenKeys.add(key(appointment))) {
+                        mergedAppointments += appointment.copy(
+                            id = settingsStore.allocatePregnancyAppointmentId(),
+                        )
+                    }
+                }
+                settingsStore.savePregnancyAppointments(
+                    mergedAppointments.sortedWith(compareBy({ it.date }, { it.time })),
+                )
+            }
+        }
+    }
+
+    /**
+     * Builds an opt-in partner share package. Data is limited to fit in one QR code:
+     * period dates from the last 12 months, and symptoms and notes from the last 90 days.
+     */
+    suspend fun buildPartnerShare(
+        categories: Set<PartnerShareCategory>,
+        today: LocalDate,
+    ): PartnerSharePayload {
+        val cycles = getCycles()
+        val durationSettings = getCycleDurationSettings()
+        val pregnancy = getPregnancyState()
+        val paused = isPauseTracking()
+        val historyStart = today.minusDays(PARTNER_SHARE_HISTORY_DAYS)
+        val periodStart = today.minusMonths(PARTNER_SHARE_PERIOD_MONTHS)
+        val dayEntries = dayEntryDao.getAll()
+
+        val expectedPeriod = if (
+            PartnerShareCategory.EXPECTED_PERIOD in categories && !pregnancy.active && !paused
+        ) {
+            estimateNextStart(cycles, durationSettings)
+        } else {
+            null
+        }
+
+        val cyclePhase = if (
+            PartnerShareCategory.CYCLE_PHASE in categories && !pregnancy.active
+        ) {
+            getManualCyclePhase() ?: cyclePhaseForDate(
+                cycles = cycles,
+                averageCycleLengthDays = effectiveCycleLength(cycles, durationSettings),
+                averagePeriodDurationDays = effectivePeriodDuration(cycles, durationSettings),
+                date = today,
+                settings = durationSettings,
+            )
+        } else {
+            null
+        }
+        val cycleDay = if (
+            PartnerShareCategory.CYCLE_PHASE in categories && !pregnancy.active
+        ) {
+            currentCycleDay(cycles, today)
+        } else {
+            null
+        }
+
+        val periods = if (PartnerShareCategory.PERIOD_DATES in categories) {
+            cycles.filter { !it.startDate.isBefore(periodStart) && !it.startDate.isAfter(today) }
+                .mapNotNull { cycle ->
+                    val end = cycle.endDate ?: cycle.startDate
+                    if (end.isBefore(cycle.startDate)) null else PartnerSharePeriod(cycle.startDate, end)
+                }
+        } else {
+            emptyList()
+        }
+
+        val symptoms = if (PartnerShareCategory.SYMPTOMS in categories) {
+            dayEntries.filter { entry ->
+                !entry.date.isBefore(historyStart) && !entry.date.isAfter(today) &&
+                    (entry.labels.isNotEmpty() || entry.customLabels.isNotEmpty() || entry.isPregnancyDay)
+            }.map {
+                PartnerShareSymptoms(
+                    date = it.date,
+                    labels = it.labels,
+                    customLabels = it.customLabels,
+                    isPregnancyDay = it.isPregnancyDay,
+                )
+            }
+        } else {
+            emptyList()
+        }
+
+        val notes = if (PartnerShareCategory.CUSTOM_NOTES in categories) {
+            dayEntries.filter { entry ->
+                !entry.date.isBefore(historyStart) && !entry.date.isAfter(today) &&
+                    !entry.note.isNullOrBlank()
+            }.map { PartnerShareNote(it.date, it.note.orEmpty()) }
+        } else {
+            emptyList()
+        }
+
+        val dueDate = if (PartnerShareCategory.DUE_DATE in categories) {
+            pregnancy.dueDate ?: if (pregnancy.active) {
+                pregnancy.effectiveStartDate()?.let {
+                    pregnancyDueDateFromLmp(it, pregnancy.termWeeks)
+                }
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+
+        val appointments = if (PartnerShareCategory.APPOINTMENTS in categories) {
+            settingsStore.loadPregnancyAppointments()
+                .filter { !it.date.isBefore(today.minusDays(30)) && !it.date.isAfter(today.plusMonths(12)) }
+                .take(PARTNER_SHARE_MAX_APPOINTMENTS)
+                .map { PartnerShareAppointment(it.title, it.date, it.time) }
+        } else {
+            emptyList()
+        }
+
+        return PartnerSharePayload(
+            generatedOn = today,
+            categories = categories,
+            expectedPeriod = expectedPeriod,
+            cyclePhase = cyclePhase,
+            cycleDay = cycleDay,
+            cyclePhaseDate = if (PartnerShareCategory.CYCLE_PHASE in categories) today else null,
+            periods = periods,
+            symptoms = symptoms,
+            pregnancyActive = if (PartnerShareCategory.PREGNANCY_STATUS in categories) {
+                pregnancy.active
+            } else {
+                null
+            },
+            pregnancyStartDate = if (
+                PartnerShareCategory.PREGNANCY_STATUS in categories &&
+                PartnerShareCategory.DUE_DATE in categories
+            ) {
+                pregnancy.effectiveStartDate()
+            } else {
+                null
+            },
+            dueDate = dueDate,
+            appointments = appointments,
+            notes = notes,
+        )
+    }
+
+    /** Merges selected data from a partner share into this device without deleting local data. */
+    suspend fun importPartnerShare(payload: PartnerSharePayload, today: LocalDate) {
+        val categories = payload.categories
+        database.withTransaction {
+            mergePartnerShareEntries(dayEntryDao.getAll(), payload).forEach { entry ->
+                dayEntryDao.upsert(entry)
+            }
+        }
+
+        if (PartnerShareCategory.EXPECTED_PERIOD in categories && payload.expectedPeriod != null) {
+            settingsStore.savePartnerExpectedPeriod(payload.expectedPeriod)
+        }
+        if (PartnerShareCategory.CYCLE_PHASE in categories && payload.cyclePhase != null) {
+            saveManualCyclePhase(payload.cyclePhase)
+        }
+
+        var pregnancy = settingsStore.loadPregnancyState()
+        var pregnancyChanged = false
+        if (
+            PartnerShareCategory.PREGNANCY_STATUS in categories &&
+            payload.pregnancyActive == true
+        ) {
+            pregnancy = pregnancy.copy(
+                active = true,
+                dueDate = if (PartnerShareCategory.DUE_DATE in categories) {
+                    payload.dueDate ?: pregnancy.dueDate
+                } else {
+                    pregnancy.dueDate
+                },
+                startDate = if (PartnerShareCategory.DUE_DATE in categories) {
+                    payload.pregnancyStartDate ?: pregnancy.startDate
+                } else {
+                    pregnancy.startDate
+                },
+                startedOn = pregnancy.startedOn ?: today,
+                endedOn = null,
+            )
+            pregnancyChanged = true
+        }
+        if (PartnerShareCategory.DUE_DATE in categories && payload.dueDate != null) {
+            pregnancy = pregnancy.copy(
+                dueDate = payload.dueDate,
+                startDate = payload.pregnancyStartDate ?: pregnancy.startDate,
+            )
+            pregnancyChanged = true
+        }
+        if (pregnancyChanged) {
+            settingsStore.savePregnancyState(pregnancy)
+        }
+
+        if (PartnerShareCategory.APPOINTMENTS in categories && payload.appointments.isNotEmpty()) {
+            val existing = settingsStore.loadPregnancyAppointments()
+            val additions = payload.appointments
+                .filter { shared -> existing.none {
+                    it.title == shared.title && it.date == shared.date && it.time == shared.time
+                } }
+                .map { shared ->
+                    PregnancyAppointment(
+                        id = settingsStore.allocatePregnancyAppointmentId(),
+                        title = shared.title,
+                        date = shared.date,
+                        time = shared.time,
+                        reminder = true,
+                    )
+                }
+            if (additions.isNotEmpty()) {
+                settingsStore.savePregnancyAppointments(existing + additions)
+            }
+        }
+
+        notifyCyclesChanged()
     }
 
     suspend fun deleteAllData() {

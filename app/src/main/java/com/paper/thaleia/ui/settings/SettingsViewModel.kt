@@ -31,13 +31,19 @@ import com.paper.thaleia.domain.ExportDecodeResult
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.domain.ImportMode
+import com.paper.thaleia.domain.PregnancyAppointment
+import com.paper.thaleia.domain.PregnancyLogEntry
+import com.paper.thaleia.domain.PregnancyState
 import com.paper.thaleia.domain.PrivacySettings
 import com.paper.thaleia.domain.ReleaseInfo
+import com.paper.thaleia.domain.ReproductiveEvent
 import com.paper.thaleia.domain.ThaleiaExport
 import com.paper.thaleia.domain.decodeDataExport
 import com.paper.thaleia.domain.decodeImportedData
+import com.paper.thaleia.domain.encodeCustomLogCatalog
 import com.paper.thaleia.domain.encodeDataCsv
 import com.paper.thaleia.domain.encodeDataExport
+import com.paper.thaleia.domain.parseCustomLogCatalog
 import com.paper.thaleia.domain.isNewerVersion
 import com.paper.thaleia.domain.normalizeCategoryOrder
 import com.paper.thaleia.domain.createPinHash
@@ -51,6 +57,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -65,6 +72,16 @@ data class PendingImport(
     val periodCount: Int,
     val dayLogCount: Int,
     val eventCount: Int = 0,
+)
+
+private data class SampleBackupData(
+    val entries: List<DayEntry>,
+    val reproductiveEvents: List<ReproductiveEvent>,
+    val pauseTracking: Boolean,
+    val customLogCatalog: CustomLogCatalog,
+    val pregnancyState: PregnancyState,
+    val pregnancyLogs: List<PregnancyLogEntry>,
+    val pregnancyAppointments: List<PregnancyAppointment>,
 )
 
 enum class SettingsError {
@@ -617,6 +634,7 @@ class SettingsViewModel(
             try {
                 repository.importData(export, mode)
                 pendingExport = null
+                refresh()
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -784,12 +802,29 @@ class SettingsViewModel(
             var backupWritten = false
             try {
                 val entries = debugSampleEntries() ?: error("Sample data is unavailable")
-                val originalEntries = repository.getDayEntries()
+                val sampleCatalog = debugSampleValue<CustomLogCatalog>("sampleCustomCatalog")
+                    ?: CustomLogCatalog()
+                val sampleEvents = debugSampleValue<List<ReproductiveEvent>>("sampleReproductiveEvents")
+                    .orEmpty()
+                val samplePregnancyState = debugSampleValue<PregnancyState>("samplePregnancyState")
+                    ?: PregnancyState()
+                val samplePregnancyLogs =
+                    debugSampleValue<List<PregnancyLogEntry>>("samplePregnancyLogs").orEmpty()
+                val sampleAppointments =
+                    debugSampleValue<List<PregnancyAppointment>>("samplePregnancyAppointments")
+                        .orEmpty()
+                val backupData = SampleBackupData(
+                    entries = repository.getDayEntries(),
+                    reproductiveEvents = repository.getReproductiveEvents(),
+                    pauseTracking = settingsStore.loadReminderSettings().pauseTracking,
+                    customLogCatalog = settingsStore.loadCustomLogCatalog(),
+                    pregnancyState = settingsStore.loadPregnancyState(),
+                    pregnancyLogs = settingsStore.loadPregnancyLogs(),
+                    pregnancyAppointments = settingsStore.loadPregnancyAppointments(),
+                )
                 withContext(Dispatchers.IO) {
                     val backup = BackupCrypto.encrypt(
-                        encodeDataExport(
-                            ThaleiaExport(exportDate = now().toString(), dayEntries = originalEntries),
-                        ),
+                        encodeSampleBackup(backupData),
                         debugBackupPassphrase.toCharArray(),
                     )
                     val tempFile = File(debugBackupFile.parentFile, "${debugBackupFile.name}.tmp")
@@ -801,6 +836,20 @@ class SettingsViewModel(
                 }
                 backupWritten = true
                 repository.replaceAllDayEntries(entries)
+                settingsStore.saveCustomLogCatalog(sampleCatalog)
+                settingsStore.saveReproductiveEvents(
+                    sampleEvents.map { it.copy(id = repository.allocateReproductiveEventId()) },
+                )
+                settingsStore.savePregnancyState(samplePregnancyState)
+                settingsStore.savePregnancyLogs(samplePregnancyLogs)
+                settingsStore.savePregnancyAppointments(
+                    sampleAppointments.map { it.copy(id = repository.allocatePregnancyAppointmentId()) },
+                )
+                settingsStore.saveReminderSettings(
+                    settingsStore.loadReminderSettings().copy(pauseTracking = true),
+                )
+                repository.notifyPregnancyStateChanged()
+                refresh()
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -831,7 +880,7 @@ class SettingsViewModel(
         _uiState.update { it.copy(isBusy = true, error = null, message = null) }
         viewModelScope.launch {
             try {
-                val entries = withContext(Dispatchers.IO) {
+                val backupData = withContext(Dispatchers.IO) {
                     if (!debugBackupFile.exists()) throw IOException("No original data backup")
                     val text = debugBackupFile.readText(Charsets.UTF_8)
                     val plain = if (BackupCrypto.isEncrypted(text)) {
@@ -841,13 +890,20 @@ class SettingsViewModel(
                     } else {
                         text
                     }
-                    val decoded = decodeDataExport(plain)
-                    val export = (decoded as? ExportDecodeResult.Success)?.export
-                        ?: throw IOException("Invalid original data backup")
-                    export.resolvedDayEntries()
+                    decodeSampleBackup(plain)
                 }
-                repository.replaceAllDayEntries(entries)
+                repository.replaceAllDayEntries(backupData.entries)
+                settingsStore.saveReproductiveEvents(backupData.reproductiveEvents)
+                settingsStore.saveCustomLogCatalog(backupData.customLogCatalog)
+                settingsStore.savePregnancyState(backupData.pregnancyState)
+                settingsStore.savePregnancyLogs(backupData.pregnancyLogs)
+                settingsStore.savePregnancyAppointments(backupData.pregnancyAppointments)
+                settingsStore.saveReminderSettings(
+                    settingsStore.loadReminderSettings().copy(pauseTracking = backupData.pauseTracking),
+                )
+                repository.notifyPregnancyStateChanged()
                 withContext(Dispatchers.IO) { debugBackupFile.delete() }
+                refresh()
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -865,19 +921,74 @@ class SettingsViewModel(
         }
     }
 
+    private fun encodeSampleBackup(data: SampleBackupData): String {
+        val export = ThaleiaExport(
+            exportDate = now().toString(),
+            dayEntries = data.entries,
+            pauseTracking = data.pauseTracking,
+            reproductiveEvents = data.reproductiveEvents,
+        )
+        return JSONObject()
+            .put("sampleBackupVersion", 1)
+            .put("exportJson", encodeDataExport(export))
+            .put("customLogCatalog", encodeCustomLogCatalog(data.customLogCatalog))
+            .put("pregnancyState", settingsStore.encodePregnancyState(data.pregnancyState))
+            .put("pregnancyLogs", settingsStore.encodePregnancyLogs(data.pregnancyLogs))
+            .put(
+                "pregnancyAppointments",
+                settingsStore.encodePregnancyAppointments(data.pregnancyAppointments),
+            )
+            .toString()
+    }
+
+    private fun decodeSampleBackup(plain: String): SampleBackupData {
+        val root = runCatching { JSONObject(plain) }.getOrNull()
+        if (root != null && root.has("sampleBackupVersion")) {
+            val decoded = decodeDataExport(root.optString("exportJson"))
+            val export = (decoded as? ExportDecodeResult.Success)?.export
+                ?: throw IOException("Invalid original data backup")
+            return SampleBackupData(
+                entries = export.resolvedDayEntries(),
+                reproductiveEvents = export.reproductiveEvents,
+                pauseTracking = export.pauseTracking,
+                customLogCatalog = parseCustomLogCatalog(root.optString("customLogCatalog")),
+                pregnancyState = settingsStore.decodePregnancyState(root.optString("pregnancyState")),
+                pregnancyLogs = settingsStore.decodePregnancyLogs(root.optString("pregnancyLogs")),
+                pregnancyAppointments = settingsStore.decodePregnancyAppointments(
+                    root.optString("pregnancyAppointments"),
+                ),
+            )
+        }
+        val decoded = decodeDataExport(plain)
+        val export = (decoded as? ExportDecodeResult.Success)?.export
+            ?: throw IOException("Invalid original data backup")
+        return SampleBackupData(
+            entries = export.resolvedDayEntries(),
+            reproductiveEvents = export.reproductiveEvents,
+            pauseTracking = export.pauseTracking,
+            customLogCatalog = CustomLogCatalog(),
+            pregnancyState = PregnancyState(),
+            pregnancyLogs = emptyList(),
+            pregnancyAppointments = emptyList(),
+        )
+    }
+
     @Suppress("UNCHECKED_CAST")
-    private fun debugSampleEntries(): List<DayEntry>? =
+    private fun <T> debugSampleValue(method: String): T? =
         if (!BuildConfig.DEBUG) {
             null
         } else {
             try {
                 Class.forName("com.paper.thaleia.DebugSampleData")
-                    .getMethod("sampleEntries")
-                    .invoke(null) as? List<DayEntry>
+                    .getMethod(method)
+                    .invoke(null) as? T
             } catch (_: Exception) {
                 null
             }
         }
+
+    private fun debugSampleEntries(): List<DayEntry>? =
+        debugSampleValue<List<DayEntry>>("sampleEntries")
 
     companion object {
         const val DELETE_CONFIRMATION_WORD = "DELETE"

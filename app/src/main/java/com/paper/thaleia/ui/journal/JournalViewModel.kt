@@ -11,6 +11,7 @@ import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.PregnancyState
+import com.paper.thaleia.domain.StoredDocument
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,7 @@ data class JournalUiState(
     val cycleDurationSettings: CycleDurationSettings = CycleDurationSettings(),
     val manualCyclePhase: CyclePhase? = null,
     val pregnancy: PregnancyState = PregnancyState(),
+    val documentsByDate: Map<LocalDate, List<StoredDocument>> = emptyMap(),
 ) {
     val pageCount: Int
         get() = (ChronoUnit.DAYS.between(startDate, endDate) + 1).toInt()
@@ -59,6 +61,9 @@ class JournalViewModel(
                 val settings = repository.getCycleDurationSettings()
                 val manualCyclePhase = repository.getManualCyclePhase()
                 val pregnancy = repository.getPregnancyState()
+                val documentsByDate = repository.getDocuments()
+                    .filter { it.date != null }
+                    .groupBy { it.date!! }
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -69,6 +74,7 @@ class JournalViewModel(
                         cycleDurationSettings = settings,
                         manualCyclePhase = manualCyclePhase,
                         pregnancy = pregnancy,
+                        documentsByDate = documentsByDate,
                         startDate = today.minusDays(JOURNAL_DAYS_BEFORE),
                         endDate = today.plusDays(JOURNAL_DAYS_AFTER),
                     )

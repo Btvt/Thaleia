@@ -31,13 +31,18 @@ import com.paper.thaleia.ui.core.SkinNavigationShell
 import com.paper.thaleia.ui.dayedit.DayEditOutcome
 import com.paper.thaleia.ui.dayedit.DayEditRoute
 import com.paper.thaleia.ui.dayedit.DayEditViewModel
+import com.paper.thaleia.ui.didyouknow.DidYouKnowRoute
 import com.paper.thaleia.ui.help.HelpRoute
+import com.paper.thaleia.ui.history.CycleHistoryRoute
+import com.paper.thaleia.ui.history.CycleHistoryViewModel
 import com.paper.thaleia.ui.history.ReproductiveHistoryRoute
 import com.paper.thaleia.ui.history.ReproductiveHistoryViewModel
 import com.paper.thaleia.ui.home.HomeRoute
 import com.paper.thaleia.ui.home.HomeViewModel
 import com.paper.thaleia.ui.journal.JournalRoute
 import com.paper.thaleia.ui.journal.JournalViewModel
+import com.paper.thaleia.ui.partnershare.PartnerSharingRoute
+import com.paper.thaleia.ui.partnershare.PartnerSharingViewModel
 import com.paper.thaleia.ui.notifications.NotificationsRoute
 import com.paper.thaleia.ui.notifications.NotificationsViewModel
 import com.paper.thaleia.ui.pregnancy.PregnancyRoute
@@ -62,8 +67,10 @@ private object Routes {
             "&$CALENDAR_HIGHLIGHT_END_ARG={$CALENDAR_HIGHLIGHT_END_ARG}"
     const val SETTINGS = "settings"
     const val PRIVACY = "privacy"
+    const val PARTNER_SHARING = "partner_sharing"
     const val APPEARANCE = "appearance"
     const val HELP = "help"
+    const val DID_YOU_KNOW = "did_you_know"
     const val PATCH_NOTES = "patch_notes"
     const val NOTIFICATIONS = "notifications"
     const val STATISTICS = "statistics"
@@ -72,6 +79,7 @@ private object Routes {
     const val PREGNANCY_PHASES = "pregnancy_phases"
     const val JOURNAL = "journal"
     const val HISTORY = "reproductive_history"
+    const val CYCLE_HISTORY = "cycle_history"
     const val DAY_EDIT = "dayEdit"
     const val DAY_EDIT_DATE_ARG = "date"
     const val DAY_EDIT_ROUTE = "$DAY_EDIT/{$DAY_EDIT_DATE_ARG}"
@@ -179,7 +187,9 @@ fun ThaleiaApp(
                     onOpenPregnancy = { navController.navigate(Routes.PREGNANCY) },
                     onOpenJournal = { navController.navigate(Routes.JOURNAL) },
                     onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
+                    onOpenPartnerSharing = { navController.navigate(Routes.PARTNER_SHARING) },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                    onOpenDidYouKnow = { navController.navigate(Routes.DID_YOU_KNOW) },
                 )
             }
 
@@ -195,6 +205,17 @@ fun ThaleiaApp(
                 )
             }
 
+            composable(Routes.PARTNER_SHARING) {
+                val context = LocalContext.current.applicationContext
+                val viewModel: PartnerSharingViewModel = viewModel(
+                    factory = PartnerSharingViewModel.factory(repository, context),
+                )
+                PartnerSharingRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
             composable(Routes.APPEARANCE) {
                 val activeSkin by settingsStore.skin.collectAsState()
                 SkinPickerRoute(
@@ -207,7 +228,14 @@ fun ThaleiaApp(
             }
 
             composable(Routes.HELP) {
-                HelpRoute(onBack = { navController.popBackStack() })
+                HelpRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenDidYouKnow = { navController.navigate(Routes.DID_YOU_KNOW) },
+                )
+            }
+
+            composable(Routes.DID_YOU_KNOW) {
+                DidYouKnowRoute(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.PATCH_NOTES) {
@@ -339,6 +367,7 @@ fun ThaleiaApp(
                     onOpenSettings = { navigatePrimary(SkinDestination.SETTINGS) },
                     onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                     onOpenStatistics = { navigatePrimary(SkinDestination.STATISTICS) },
+                    onOpenHistory = { navController.navigate(Routes.CYCLE_HISTORY) },
                     initialMonth = initialMonth,
                     initialHighlight = initialHighlight,
                     dayEditOutcome = dayEditOutcome,
@@ -355,6 +384,21 @@ fun ThaleiaApp(
                 ReproductiveHistoryRoute(
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.CYCLE_HISTORY) {
+                val viewModel: CycleHistoryViewModel = viewModel(
+                    factory = CycleHistoryViewModel.factory(repository),
+                )
+                CycleHistoryRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenRange = { range ->
+                        navController.navigate(Routes.calendarWithRange(range)) {
+                            popUpTo(Routes.CALENDAR_ROUTE) { inclusive = true }
+                        }
+                    },
                 )
             }
 

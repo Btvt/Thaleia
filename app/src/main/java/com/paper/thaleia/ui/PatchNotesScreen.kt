@@ -27,6 +27,8 @@ private data class PatchNotesVersion(
 )
 
 private val patchNotesVersions = listOf(
+    PatchNotesVersion("0.4.0", R.string.patch_notes_body_040),
+    PatchNotesVersion("0.3.0", R.string.whats_new_body_030),
     PatchNotesVersion("0.2.1", R.string.patch_notes_body_021),
     PatchNotesVersion("0.2.0", R.string.patch_notes_body_020),
     PatchNotesVersion("0.1.0", R.string.patch_notes_body_010),

@@ -169,6 +169,7 @@ abstract class ThaleiaDatabase : RoomDatabase() {
             System.loadLibrary("sqlcipher")
             val passphrase = SecurePrefs.databasePassphrase(context)
             migratePlaintextDatabaseIfNeeded(context, passphrase)
+            repairMissingUserVersionIfNeeded(context, passphrase)
             return Room.databaseBuilder(
                 context,
                 ThaleiaDatabase::class.java,
@@ -212,12 +213,17 @@ abstract class ThaleiaDatabase : RoomDatabase() {
             }
             try {
                 database.rawExecSQL("PRAGMA wal_checkpoint(TRUNCATE);")
+                val schemaVersion = readUserVersion(database)
                 val escapedPath = encryptedFile.path.replace("'", "''")
                 val escapedPassphrase = passphrase.replace("'", "''")
                 database.rawExecSQL(
                     "ATTACH DATABASE '$escapedPath' AS encrypted KEY '$escapedPassphrase';",
                 )
                 database.rawExecSQL("SELECT sqlcipher_export('encrypted');")
+                // sqlcipher_export does not copy PRAGMA user_version; Room needs it to migrate.
+                if (schemaVersion > 0) {
+                    database.rawExecSQL("PRAGMA encrypted.user_version = $schemaVersion;")
+                }
                 database.rawExecSQL("DETACH DATABASE encrypted;")
             } finally {
                 database.close()
@@ -233,6 +239,69 @@ abstract class ThaleiaDatabase : RoomDatabase() {
             }
             deleteSidecarFiles(dbFile)
         }
+
+        /**
+         * Version 0.3.0 exported old databases without their user_version, so Room could
+         * not open them. Restore the version from the tables that are present.
+         */
+        private fun repairMissingUserVersionIfNeeded(context: Context, passphrase: String) {
+            val dbFile = context.getDatabasePath(DATABASE_NAME)
+            if (!dbFile.exists() || isPlaintextSqlite(dbFile)) return
+            try {
+                val database = SqlCipherDatabase.openDatabase(
+                    dbFile.path,
+                    passphrase,
+                    null,
+                    SqlCipherDatabase.OPEN_READWRITE,
+                    null,
+                ) ?: return
+                try {
+                    if (readUserVersion(database) != 0) return
+                    val schemaVersion = inferSchemaVersion(database)
+                    if (schemaVersion > 0) {
+                        database.rawExecSQL("PRAGMA user_version = $schemaVersion;")
+                    }
+                } finally {
+                    database.close()
+                }
+            } catch (_: Exception) {
+                // Let Room report any remaining open error.
+            }
+        }
+
+        private fun readUserVersion(database: SqlCipherDatabase): Int =
+            database.rawQuery("PRAGMA user_version", null).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+
+        private fun inferSchemaVersion(database: SqlCipherDatabase): Int {
+            if (hasColumn(database, "day_entries", "isPregnancyDay")) return 7
+            if (hasColumn(database, "day_entries", "customLabels")) return 6
+            if (hasColumn(database, "day_entries", "weightKg")) return 5
+            if (tableExists(database, "day_entries")) {
+                return if (tableExists(database, "cycles") || tableExists(database, "day_logs")) 3 else 4
+            }
+            if (tableExists(database, "day_logs")) {
+                return if (hasColumn(database, "day_logs", "flowLevel")) 2 else 1
+            }
+            return 0
+        }
+
+        private fun tableExists(database: SqlCipherDatabase, name: String): Boolean =
+            database.rawQuery(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1",
+                arrayOf(name),
+            ).use { cursor -> cursor.moveToFirst() }
+
+        private fun hasColumn(database: SqlCipherDatabase, table: String, column: String): Boolean =
+            database.rawQuery("PRAGMA table_info(`$table`)", null).use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                if (nameIndex < 0) return@use false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIndex) == column) return@use true
+                }
+                false
+            }
 
         private fun isPlaintextSqlite(file: File): Boolean {
             val header = ByteArray(16)

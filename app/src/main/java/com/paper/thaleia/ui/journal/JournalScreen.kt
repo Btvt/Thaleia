@@ -1,5 +1,6 @@
 package com.paper.thaleia.ui.journal
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,12 +40,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.paper.thaleia.R
@@ -53,6 +56,7 @@ import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
+import com.paper.thaleia.domain.StoredDocument
 import com.paper.thaleia.domain.currentCycleDay
 import com.paper.thaleia.domain.effectiveCycleLength
 import com.paper.thaleia.domain.effectivePeriodDuration
@@ -81,6 +85,7 @@ import com.paper.thaleia.ui.theme.LocalSkin
 import com.paper.thaleia.ui.toPickerDate
 import com.paper.thaleia.ui.toPickerMillis
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -255,6 +260,7 @@ fun JournalScreen(
                             cyclePhase = cyclePhase,
                             pregnancyPhaseIndex = pregnancyPhaseIndex,
                             pregnancyEndWeeks = pregnancy.phaseEndWeeks,
+                            documents = uiState.documentsByDate[date].orEmpty(),
                             onEditDay = { onEditDay(date) },
                             onDateClick = {
                                 pickerDate = date
@@ -322,10 +328,12 @@ private fun JournalDayPage(
     cyclePhase: CyclePhase?,
     pregnancyPhaseIndex: Int?,
     pregnancyEndWeeks: List<Int>,
+    documents: List<StoredDocument> = emptyList(),
     onEditDay: () -> Unit,
     onDateClick: () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val context = LocalContext.current
     val visibleCategories = LocalCategoryOrder.current
     val flow = entry?.flowLevel?.takeUnless { it == FlowLevel.NONE }
     val labels = entry?.labels.orEmpty()
@@ -370,6 +378,36 @@ private fun JournalDayPage(
                     Text(
                         text = stringResource(R.string.calendar_day_cycle_day, cycleDay),
                         style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            documents.forEach { document ->
+                IconButton(
+                    onClick = {
+                        runCatching {
+                            val file = File(document.storedPath)
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                file,
+                            )
+                            val intent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(uri, document.mimeType)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_attachment),
+                        contentDescription = stringResource(
+                            R.string.journal_attached_document,
+                            document.name,
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
