@@ -25,6 +25,85 @@ class PregnancyTest {
     }
 
     @Test
+    fun `week starts at zero on the lmp date`() {
+        val lmp = LocalDate.of(2026, 1, 1)
+        val due = pregnancyDueDateFromLmp(lmp, 41)
+        val progress = pregnancyProgress(
+            PregnancyState(active = true, dueDate = due, termWeeks = 41),
+            lmp,
+        )
+        assertEquals(0, progress!!.week)
+        assertEquals(0, progress.dayInWeek)
+        assertEquals(287L, progress.daysUntilDue)
+        assertEquals(1, progress.trimester)
+    }
+
+    @Test
+    fun `trimester boundaries follow ACOG weeks`() {
+        val lmp = LocalDate.of(2026, 1, 1)
+        val due = pregnancyDueDateFromLmp(lmp, 41)
+        val state = PregnancyState(active = true, dueDate = due, termWeeks = 41)
+
+        val lastFirstTrimesterDay = pregnancyProgress(state, lmp.plusDays(97))!! // 13 weeks 6 days
+        assertEquals(13, lastFirstTrimesterDay.week)
+        assertEquals(6, lastFirstTrimesterDay.dayInWeek)
+        assertEquals(1, lastFirstTrimesterDay.trimester)
+
+        val firstSecondTrimesterDay = pregnancyProgress(state, lmp.plusDays(98))!! // 14 weeks 0 days
+        assertEquals(14, firstSecondTrimesterDay.week)
+        assertEquals(0, firstSecondTrimesterDay.dayInWeek)
+        assertEquals(2, firstSecondTrimesterDay.trimester)
+
+        val lastSecondTrimesterDay = pregnancyProgress(state, lmp.plusDays(195))!! // 27 weeks 6 days
+        assertEquals(27, lastSecondTrimesterDay.week)
+        assertEquals(2, lastSecondTrimesterDay.trimester)
+
+        val firstThirdTrimesterDay = pregnancyProgress(state, lmp.plusDays(196))!! // 28 weeks 0 days
+        assertEquals(28, firstThirdTrimesterDay.week)
+        assertEquals(3, firstThirdTrimesterDay.trimester)
+    }
+
+    @Test
+    fun `weeks past the due date are not capped`() {
+        val lmp = LocalDate.of(2026, 1, 1)
+        val due = pregnancyDueDateFromLmp(lmp, 40)
+        val progress = pregnancyProgress(
+            PregnancyState(active = true, dueDate = due, termWeeks = 40),
+            due.plusDays(7),
+        )
+        assertEquals(41, progress!!.week)
+        assertEquals(-7L, progress.daysUntilDue)
+        assertEquals(3, progress.trimester)
+    }
+
+    @Test
+    fun `default phases include their end week`() {
+        assertEquals(0, pregnancyPhaseIndexForWeek(0))
+        assertEquals(0, pregnancyPhaseIndexForWeek(10))
+        assertEquals(1, pregnancyPhaseIndexForWeek(11))
+        assertEquals(1, pregnancyPhaseIndexForWeek(14))
+        assertEquals(2, pregnancyPhaseIndexForWeek(15))
+        assertEquals(6, pregnancyPhaseIndexForWeek(40))
+        assertEquals(6, pregnancyPhaseIndexForWeek(41))
+        assertEquals(7, pregnancyPhaseIndexForWeek(42))
+    }
+
+    @Test
+    fun `saved custom phase end weeks do not change the phase`() {
+        val lmp = LocalDate.of(2026, 1, 1)
+        val due = pregnancyDueDateFromLmp(lmp, 41)
+        val state = PregnancyState(
+            active = true,
+            dueDate = due,
+            termWeeks = 41,
+            phaseEndWeeks = listOf(9, 13, 20, 26, 31, 35, 40),
+        )
+        val progress = pregnancyProgress(state, lmp.plusDays(10 * 7L))
+        assertEquals(10, progress!!.week)
+        assertEquals(0, progress.phaseIndex)
+    }
+
+    @Test
     fun `lmp and due date convert both ways`() {
         val due = LocalDate.of(2027, 5, 20)
         val lmp = pregnancyLmpFromDueDate(due, 41)

@@ -1,0 +1,1498 @@
+{
+  "schemaVersion": 2,
+  "validatedOn": "2026-12-24",
+  "notes": "Bundled read-only educational database for the Thaleia Baby page. All texts are general education, not medical advice. Approximate length and weight are rounded ranges from named sources. Gestational age is counted in completed weeks and days from the first day of the last menstrual period (LMP), equivalent to French 'semaines d'aménorrhée' (SA).",
+  "framework": {
+    "gestationalAgeBasis": "lmp_completed_weeks_days",
+    "embryonicPeriodEndWeek": 10,
+    "trimesterFirstEndWeek": 13,
+    "trimesterSecondEndWeek": 27,
+    "motherPhaseSource": "domain/Pregnancy.kt#PREGNANCY_PHASE_IDS",
+    "motherPhaseTitleSource": "res/values/strings.xml#pregnancy_phase_title_*",
+    "motherPhaseIds": [
+      "t1_debut",
+      "t1_echo",
+      "t2_repit",
+      "t2_mouvements",
+      "t3_installation",
+      "t3_xxl",
+      "terme",
+      "apres_terme"
+    ],
+    "motherPhaseEndWeeks": [
+      10,
+      14,
+      21,
+      27,
+      32,
+      36,
+      41
+    ]
+  },
+  "sources": [
+    {
+      "id": "acog_faq156",
+      "name": "ACOG FAQ156: How Your Fetus Grows During Pregnancy",
+      "publisher": "ACOG",
+      "url": "https://www.acog.org/womens-health/faqs/how-your-fetus-grows-during-pregnancy",
+      "checkedOn": "2026-12-24"
+    },
+    {
+      "id": "nhs_week_by_week",
+      "name": "NHS week-by-week guide to pregnancy",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/best-start-in-life/pregnancy/week-by-week-guide-to-pregnancy/",
+      "checkedOn": "2026-12-24"
+    },
+    {
+      "id": "nhs_movements",
+      "name": "NHS: Your baby's movements",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/",
+      "checkedOn": "2026-12-24"
+    },
+    {
+      "id": "who_ultrasound_2022",
+      "name": "WHO antenatal care recommendation: imaging ultrasound before 24 weeks",
+      "publisher": "WHO",
+      "url": "https://iris.who.int/server/api/core/bitstreams/5924dc9d-d46e-4549-b0d6-bbe00b38d159/content",
+      "checkedOn": "2026-12-24"
+    },
+    {
+      "id": "has_suivi_grossesse",
+      "name": "HAS: Suivi et orientation des femmes enceintes",
+      "publisher": "HAS",
+      "url": "https://www.has-sante.fr/jcms/c_547976/fr/suivi-et-orientation-des-femmes-enceintes",
+      "checkedOn": "2026-12-24"
+    },
+    {
+      "id": "nice_ng201",
+      "name": "NICE NG201: Antenatal care",
+      "publisher": "NICE",
+      "url": "https://www.nice.org.uk/guidance/NG201/chapter/recommendations",
+      "checkedOn": "2026-12-24"
+    },
+    {
+      "id": "merck_gestational_age",
+      "name": "Merck Manual Professional: Gestational Age",
+      "publisher": "Merck Manual",
+      "url": "https://www.merckmanuals.com/professional/pediatrics/perinatal-problems/gestational-age",
+      "checkedOn": "2026-12-24"
+    },
+    {
+      "id": "hadlock_1991",
+      "name": "Hadlock 1991: In utero analysis of fetal growth (Radiology)",
+      "publisher": "Hadlock, Harrist, Martinez-Poyer",
+      "url": "https://obgyn.utoronto.ca/sites/default/files/Hadlock%20Growth%20Chart-Radiology-1991.pdf",
+      "checkedOn": "2026-12-24"
+    }
+  ],
+  "stages": [
+    {
+      "id": "early",
+      "modelId": "stage_early",
+      "animations": [
+        "float_subtle"
+      ],
+      "title": {
+        "en": "The very beginning",
+        "fr": "Tout début"
+      },
+      "summary": {
+        "en": "The pregnancy begins with a fertilised egg. It travels to the uterus and implants there. Many people do not know yet.",
+        "fr": "La grossesse commence par un ovule fécondé. Il voyage jusqu’à l’utérus et s’y implante. Beaucoup de personnes ne le savent pas encore."
+      },
+      "description": {
+        "en": "Pregnancy is counted from the first day of your last period. Ovulation and fertilisation usually happen about 2 weeks later. Implantation in the uterus follows about a week after that. There is no measurable embryo yet in these first days.",
+        "fr": "La grossesse se compte à partir du premier jour des dernières règles. L’ovulation et la fécondation ont lieu en général environ 2 semaines plus tard. L’implantation dans l’utérus suit environ une semaine après. Il n’y a pas encore d’embryon mesurable pendant ces premiers jours."
+      },
+      "length": null,
+      "weight": null,
+      "milestones": [
+        {
+          "text": {
+            "en": "Pregnancy is dated from the first day of the last period, about 2 weeks before fertilisation.",
+            "fr": "La grossesse se date à partir du premier jour des dernières règles, environ 2 semaines avant la fécondation."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "merck_gestational_age"
+          ]
+        },
+        {
+          "text": {
+            "en": "The fertilised egg implants in the lining of the uterus around week 4.",
+            "fr": "L’ovule fécondé s’implante dans la paroi de l’utérus vers la semaine 4."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "There is no measurable embryo yet in the first weeks.",
+            "fr": "Il n’y a pas encore d’embryon mesurable pendant les premières semaines."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "The amniotic sac and the placenta start to form.",
+            "fr": "Le sac amniotique et le placenta commencent à se former."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "merck_gestational_age"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "Pregnancy is dated from the first day of your last period. Ovulation and fertilisation usually happen about 2 weeks later.",
+            "fr": "La grossesse se date à partir du premier jour des dernières règles. L’ovulation et la fécondation ont lieu en général environ 2 semaines plus tard."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "merck_gestational_age"
+          ]
+        },
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The amniotic sac and the placenta start to form.",
+            "fr": "Le sac amniotique et le placenta commencent à se former."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "There is no measurable embryo yet in these first weeks.",
+            "fr": "Il n’y a pas encore d’embryon mesurable pendant ces premières semaines."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "embryo",
+      "modelId": "stage_embryo",
+      "animations": [
+        "heartbeat_subtle",
+        "float_subtle"
+      ],
+      "title": {
+        "en": "Embryo",
+        "fr": "Embryon"
+      },
+      "summary": {
+        "en": "The heart starts to beat. The main organs start to form.",
+        "fr": "Le cœur commence à battre. Les principaux organes commencent à se former."
+      },
+      "description": {
+        "en": "The embryo forms. The neural tube, which becomes the brain and spine, develops. The heart starts to beat around week 5. Arm and leg buds appear, and the face, eyes and ears begin to form.",
+        "fr": "L’embryon se forme. Le tube neural, qui devient le cerveau et la colonne vertébrale, se développe. Le cœur commence à battre vers la semaine 5. Les bourgeons des bras et des jambes apparaissent, et le visage, les yeux et les oreilles commencent à se former."
+      },
+      "length": {
+        "fromMm": 2,
+        "toMm": 16,
+        "basis": "crown_rump",
+        "sourceId": "nhs_week_by_week"
+      },
+      "weight": null,
+      "milestones": [
+        {
+          "text": {
+            "en": "The neural tube forms and develops into the brain and spine.",
+            "fr": "Le tube neural se forme et devient le cerveau et la colonne vertébrale."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "The heart starts to beat around week 5.",
+            "fr": "Le cœur commence à battre vers la semaine 5."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "Arm and leg buds appear, and the face, eyes and ears begin to form.",
+            "fr": "Les bourgeons des bras et des jambes apparaissent, et le visage, les yeux et les oreilles commencent à se former."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "The main organs, including the brain, heart, lungs, kidneys and gut, start to form.",
+            "fr": "Les principaux organes, dont le cerveau, le cœur, les poumons, les reins et l’intestin, commencent à se former."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "The embryo is called an embryo until the end of week 10 gestational in this framework.",
+            "fr": "L’embryon reste appelé embryon jusqu’à la fin de la semaine 10 de grossesse dans ce repère."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "merck_gestational_age"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "merck_gestational_age"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The neural tube forms and becomes the brain and spine.",
+            "fr": "Le tube neural se forme et devient le cerveau et la colonne vertébrale."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "abilities",
+          "text": {
+            "en": "The heart starts to beat around week 5.",
+            "fr": "Le cœur commence à battre vers la semaine 5."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "aspect": "senses",
+          "text": {
+            "en": "The face, eyes and ears begin to form.",
+            "fr": "Le visage, les yeux et les oreilles commencent à se former."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "The embryo is called an embryo until the end of week 10 gestational in this framework.",
+            "fr": "L’embryon reste appelé embryon jusqu’à la fin de la semaine 10 de grossesse dans ce repère."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "merck_gestational_age"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "embryo_to_fetus",
+      "modelId": "stage_embryo_to_fetus",
+      "animations": [
+        "heartbeat_subtle",
+        "float_subtle"
+      ],
+      "title": {
+        "en": "From embryo to fetus",
+        "fr": "De l’embryon au fœtus"
+      },
+      "summary": {
+        "en": "Fingers and toes form. Facial features appear. Most organs are in place.",
+        "fr": "Les doigts et les orteils se forment. Les traits du visage apparaissent. La plupart des organes sont en place."
+      },
+      "description": {
+        "en": "The embryo becomes a fetus. From about week 11 gestational, it is called a fetus. Fingers, toes and facial features form. The main organs are in place and keep maturing. Some lay sources switch to the word fetus earlier, around week 8 or 9.",
+        "fr": "L’embryon devient un fœtus. À partir d’environ la semaine 11 de grossesse, on parle de fœtus. Les doigts, les orteils et les traits du visage se forment. Les principaux organes sont en place et continuent de mûrir. Certaines sources grand public emploient le mot fœtus plus tôt, vers la semaine 8 ou 9."
+      },
+      "length": {
+        "fromMm": 22,
+        "toMm": 54,
+        "basis": "crown_rump",
+        "sourceId": "nhs_week_by_week"
+      },
+      "weight": {
+        "fromG": 30,
+        "toG": 70,
+        "sourceId": "hadlock_1991"
+      },
+      "milestones": [
+        {
+          "text": {
+            "en": "Fingers and toes separate, and facial features become clearer.",
+            "fr": "Les doigts et les orteils se séparent, et les traits du visage deviennent plus nets."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "From about week 11, the embryo is called a fetus.",
+            "fr": "À partir d’environ la semaine 11, l’embryon est appelé fœtus."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "merck_gestational_age"
+          ]
+        },
+        {
+          "text": {
+            "en": "The heartbeat can be seen on an ultrasound scan. The dating scan is usually at 11 to 13+6 weeks.",
+            "fr": "Le cœur est visible à l’échographie. L’échographie de datation a généralement lieu entre 11 et 13 SA + 6 jours."
+          },
+          "sourceIds": [
+            "who_ultrasound_2022",
+            "has_suivi_grossesse"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "Most organs are formed and keep maturing. The kidneys start to make urine.",
+            "fr": "La plupart des organes sont formés et continuent de mûrir. Les reins commencent à produire de l’urine."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "Eyelids form and stay closed for now.",
+            "fr": "Les paupières se forment et restent fermées pour le moment."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "The skeleton starts to harden into bone.",
+            "fr": "Le squelette commence à durcir pour devenir de l’os."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "merck_gestational_age",
+        "who_ultrasound_2022",
+        "has_suivi_grossesse",
+        "hadlock_1991"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "Most organs are formed and keep maturing.",
+            "fr": "La plupart des organes sont formés et continuent de mûrir."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "aspect": "abilities",
+          "text": {
+            "en": "Fingers and toes separate, and facial features become clearer.",
+            "fr": "Les doigts et les orteils se séparent, et les traits du visage deviennent plus nets."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "senses",
+          "text": {
+            "en": "Eyelids form and stay closed for now.",
+            "fr": "Les paupières se forment et restent fermées pour le moment."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "From about week 11, the embryo is called a fetus.",
+            "fr": "À partir d’environ la semaine 11, l’embryon est appelé fœtus."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "merck_gestational_age"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "early_fetal",
+      "modelId": "stage_early_fetal",
+      "animations": [
+        "float_subtle"
+      ],
+      "title": {
+        "en": "Early fetal growth",
+        "fr": "Début de la croissance fœtale"
+      },
+      "summary": {
+        "en": "Bones start to harden. The sex organs form. Some people feel the first flutters.",
+        "fr": "Les os commencent à durcir. Les organes sexuels se forment. Certaines personnes sentent les premiers frôlements."
+      },
+      "description": {
+        "en": "The fetus grows quickly. Bones harden and the skeleton grows. The neck and limbs are more defined. Some people start to feel the first flutters between 16 and 24 weeks.",
+        "fr": "Le fœtus grandit vite. Les os durcissent et le squelette grandit. Le cou et les membres sont plus dessinés. Certaines personnes commencent à sentir les premiers frôlements entre 16 et 24 semaines."
+      },
+      "length": {
+        "fromMm": 74,
+        "toMm": 116,
+        "basis": "crown_rump",
+        "sourceId": "nhs_week_by_week"
+      },
+      "weight": {
+        "fromG": 60,
+        "toG": 175,
+        "sourceId": "hadlock_1991"
+      },
+      "milestones": [
+        {
+          "text": {
+            "en": "Bones harden and the skeleton grows quickly.",
+            "fr": "Les os durcissent et le squelette grandit vite."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "The sex organs form, though most scans cannot show the sex yet.",
+            "fr": "Les organes sexuels se forment, mais la plupart des échographies ne permettent pas encore de voir le sexe."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "Some people start to feel the first flutters between 16 and 24 weeks.",
+            "fr": "Certaines personnes commencent à sentir les premiers frôlements entre 16 et 24 semaines."
+          },
+          "sourceIds": [
+            "nhs_movements"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "The neck and limbs are more defined, and toenails start to form.",
+            "fr": "Le cou et les membres sont plus dessinés, et les ongles des orteils commencent à se former."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "The placenta is fully formed.",
+            "fr": "Le placenta est entièrement formé."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "Hearing starts to develop.",
+            "fr": "L’audition commence à se développer."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "nhs_movements",
+        "hadlock_1991"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "Bones harden and the skeleton grows quickly.",
+            "fr": "Les os durcissent et le squelette grandit vite."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "senses",
+          "text": {
+            "en": "Hearing starts to develop.",
+            "fr": "L’audition commence à se développer."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "abilities",
+          "text": {
+            "en": "The neck and limbs are more defined, and toenails start to form.",
+            "fr": "Le cou et les membres sont plus dessinés, et les ongles des orteils commencent à se former."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "The placenta is fully formed.",
+            "fr": "Le placenta est entièrement formé."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "growth_and_movement",
+      "modelId": "stage_growth_and_movement",
+      "animations": [
+        "kick_subtle",
+        "float_subtle"
+      ],
+      "title": {
+        "en": "Growth and movement",
+        "fr": "Croissance et mouvements"
+      },
+      "summary": {
+        "en": "First movements. A soft coating called vernix covers the skin.",
+        "fr": "Premiers mouvements. Une douce couche appelée vernix protège la peau."
+      },
+      "description": {
+        "en": "The baby grows and moves more. Many people feel the first clear movements now, often between 16 and 24 weeks. The brain area that controls movement forms. The anomaly scan is offered in this period. Until about week 20, length is measured from head to bottom; after that, from head to heel.",
+        "fr": "Le bébé grandit et bouge davantage. Beaucoup de personnes sentent les premiers mouvements clairs maintenant, souvent entre 16 et 24 semaines. La zone du cerveau qui contrôle les mouvements se forme. L’échographie morphologique est proposée pendant cette période. Jusqu’à environ la semaine 20, la taille se mesure de la tête aux fesses ; ensuite, de la tête aux talons."
+      },
+      "length": null,
+      "weight": {
+        "fromG": 150,
+        "toG": 390,
+        "sourceId": "hadlock_1991"
+      },
+      "milestones": [
+        {
+          "text": {
+            "en": "The brain area that controls movement forms.",
+            "fr": "La zone du cerveau qui contrôle les mouvements se forme."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "Many people feel the first clear movements between 16 and 24 weeks, sometimes later for a first baby.",
+            "fr": "Beaucoup de personnes sentent les premiers mouvements clairs entre 16 et 24 semaines, parfois plus tard pour un premier bébé."
+          },
+          "sourceIds": [
+            "nhs_movements"
+          ]
+        },
+        {
+          "text": {
+            "en": "The anomaly scan is offered in this period: usually 18 to 21 weeks in the UK and around 20 to 24 weeks in France.",
+            "fr": "L’échographie morphologique est proposée pendant cette période : généralement 18 à 21 semaines au Royaume-Uni et environ 20 à 24 semaines en France."
+          },
+          "sourceIds": [
+            "nice_ng201",
+            "has_suivi_grossesse"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "The digestive system starts to work, and the ears, nose and lips are visible on a scan.",
+            "fr": "Le système digestif commence à fonctionner, et les oreilles, le nez et les lèvres sont visibles à l’échographie."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "Lanugo, a fine hair, starts to cover the skin. Vernix, a soft coating, protects the skin.",
+            "fr": "Le lanugo, un duvet fin, commence à couvrir la peau. Le vernix, une douce couche, protège la peau."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nhs_week_by_week"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "nhs_movements",
+        "nice_ng201",
+        "has_suivi_grossesse",
+        "hadlock_1991"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The brain area that controls movement forms.",
+            "fr": "La zone du cerveau qui contrôle les mouvements se forme."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "perceives",
+          "text": {
+            "en": "Many people feel the first clear movements between 16 and 24 weeks.",
+            "fr": "Beaucoup de personnes sentent les premiers mouvements clairs entre 16 et 24 semaines."
+          },
+          "sourceIds": [
+            "nhs_movements"
+          ]
+        },
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The ears, nose and lips are visible on a scan.",
+            "fr": "Les oreilles, le nez et les lèvres sont visibles à l’échographie."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "Lanugo, a fine hair, starts to cover the skin. Vernix, a soft coating, protects the skin.",
+            "fr": "Le lanugo, un duvet fin, commence à couvrir la peau. Le vernix, une douce couche, protège la peau."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nhs_week_by_week"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stronger_movements",
+      "modelId": "stage_stronger_movements",
+      "animations": [
+        "kick_subtle",
+        "float_subtle"
+      ],
+      "title": {
+        "en": "Stronger movements",
+        "fr": "Mouvements plus forts"
+      },
+      "summary": {
+        "en": "Movements get stronger. The lungs start to branch. Fingerprints form.",
+        "fr": "Les mouvements deviennent plus forts. Les poumons commencent à se ramifier. Les empreintes digitales se forment."
+      },
+      "description": {
+        "en": "Movements become stronger and more regular. The lungs develop their branches. The baby swallows amniotic fluid and practices sucking. The skin is still thin and wrinkled, and fat starts to build under it.",
+        "fr": "Les mouvements deviennent plus forts et plus réguliers. Les poumons développent leurs branches. Le bébé avale du liquide amniotique et s’entraîne à téter. La peau est encore fine et plissée, et de la graisse commence à se déposer dessous."
+      },
+      "length": {
+        "fromMm": 267,
+        "toMm": 300,
+        "basis": "crown_heel",
+        "sourceId": "nhs_week_by_week"
+      },
+      "weight": {
+        "fromG": 330,
+        "toG": 790,
+        "sourceId": "hadlock_1991"
+      },
+      "milestones": [
+        {
+          "text": {
+            "en": "Movements become stronger and more regular.",
+            "fr": "Les mouvements deviennent plus forts et plus réguliers."
+          },
+          "sourceIds": [
+            "nhs_movements"
+          ]
+        },
+        {
+          "text": {
+            "en": "The baby swallows amniotic fluid and practices sucking.",
+            "fr": "Le bébé avale du liquide amniotique et s’entraîne à téter."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "The skin is thin and wrinkled, and fat starts to build under it.",
+            "fr": "La peau est fine et plissée, et de la graisse commence à se former dessous."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nhs_week_by_week"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "The lungs start to branch into smaller airways.",
+            "fr": "Les poumons commencent à se ramifier en voies respiratoires plus petites."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "Fingerprints and footprints form.",
+            "fr": "Les empreintes des doigts et des pieds se forment."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "nhs_movements",
+        "hadlock_1991"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "perceives",
+          "text": {
+            "en": "Movements become stronger and more regular.",
+            "fr": "Les mouvements deviennent plus forts et plus réguliers."
+          },
+          "sourceIds": [
+            "nhs_movements"
+          ]
+        },
+        {
+          "aspect": "abilities",
+          "text": {
+            "en": "The baby swallows amniotic fluid and practices sucking.",
+            "fr": "Le bébé avale du liquide amniotique et s’entraîne à téter."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The lungs start to branch into smaller airways.",
+            "fr": "Les poumons commencent à se ramifier en voies respiratoires plus petites."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "Fingerprints and footprints form.",
+            "fr": "Les empreintes des doigts et des pieds se forment."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lungs_and_senses",
+      "modelId": "stage_lungs_and_senses",
+      "animations": [
+        "breathing_subtle",
+        "float_subtle"
+      ],
+      "title": {
+        "en": "Lungs and senses",
+        "fr": "Poumons et sens"
+      },
+      "summary": {
+        "en": "The eyes can open and close. The senses mature. The lungs keep growing.",
+        "fr": "Les yeux peuvent s’ouvrir et se fermer. Les sens mûrissent. Les poumons continuent de grandir."
+      },
+      "description": {
+        "en": "The eyes can open and close, and the baby may respond to light and loud sounds. The lungs keep maturing, but they are not ready for birth outside the womb yet. The brain and nervous system grow fast. The baby has sleep and wake cycles.",
+        "fr": "Les yeux peuvent s’ouvrir et se fermer, et le bébé peut réagir à la lumière et aux sons forts. Les poumons continuent de mûrir, mais ils ne sont pas encore prêts pour une naissance hors de l’utérus. Le cerveau et le système nerveux grandissent vite. Le bébé a des cycles de sommeil et d’éveil."
+      },
+      "length": {
+        "fromMm": 340,
+        "toMm": 380,
+        "basis": "crown_heel",
+        "sourceId": "nhs_week_by_week"
+      },
+      "weight": {
+        "fromG": 650,
+        "toG": 1420,
+        "sourceId": "hadlock_1991"
+      },
+      "milestones": [
+        {
+          "text": {
+            "en": "The eyes can open and close, and the baby may respond to light and loud sounds.",
+            "fr": "Les yeux peuvent s’ouvrir et se fermer, et le bébé peut réagir à la lumière et aux sons forts."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "The baby has sleep and wake cycles.",
+            "fr": "Le bébé a des cycles de sommeil et d’éveil."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "The lungs keep maturing, but they are not ready for birth outside the womb yet.",
+            "fr": "Les poumons continuent de mûrir, mais ils ne sont pas encore prêts pour une naissance hors de l’utérus."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "The nervous system develops fast, and the brain starts to control breathing movements and body temperature.",
+            "fr": "Le système nerveux se développe vite, et le cerveau commence à contrôler les mouvements respiratoires et la température du corps."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "Eyelids open and close, and the eyes can sense light.",
+            "fr": "Les paupières s’ouvrent et se ferment, et les yeux peuvent percevoir la lumière."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "hadlock_1991"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "senses",
+          "text": {
+            "en": "The eyes can open and close, and can sense light.",
+            "fr": "Les yeux peuvent s’ouvrir et se fermer, et peuvent percevoir la lumière."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "perceives",
+          "text": {
+            "en": "The baby may respond to light and loud sounds.",
+            "fr": "Le bébé peut réagir à la lumière et aux sons forts."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "aspect": "abilities",
+          "text": {
+            "en": "The baby has sleep and wake cycles.",
+            "fr": "Le bébé a des cycles de sommeil et d’éveil."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The brain starts to control breathing movements and body temperature.",
+            "fr": "Le cerveau commence à contrôler les mouvements respiratoires et la température du corps."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "third_trimester_growth",
+      "modelId": "stage_third_trimester_growth",
+      "animations": [
+        "breathing_subtle",
+        "float_subtle"
+      ],
+      "title": {
+        "en": "Rapid growth",
+        "fr": "Croissance rapide"
+      },
+      "summary": {
+        "en": "Weight gain. The brain keeps developing. The lungs mature.",
+        "fr": "Prise de poids. Le cerveau continue de se développer. Les poumons mûrissent."
+      },
+      "description": {
+        "en": "The baby gains weight quickly. The bones are formed but still soft. The brain and lungs keep developing. The baby stretches, kicks and may grasp the umbilical cord. The pupils can change size in response to light.",
+        "fr": "Le bébé prend du poids rapidement. Les os sont formés mais encore souples. Le cerveau et les poumons continuent de se développer. Le bébé s’étire, donne des coups de pied et peut saisir le cordon ombilical. Les pupilles peuvent changer de taille selon la lumière."
+      },
+      "length": {
+        "fromMm": 390,
+        "toMm": 430,
+        "basis": "crown_heel",
+        "sourceId": "nhs_week_by_week"
+      },
+      "weight": {
+        "fromG": 1140,
+        "toG": 2290,
+        "sourceId": "hadlock_1991"
+      },
+      "milestones": [
+        {
+          "text": {
+            "en": "The baby stretches and kicks more, and may grasp the umbilical cord.",
+            "fr": "Le bébé s’étire et bouge davantage, et peut saisir le cordon ombilical."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "The pupils can change size in response to light.",
+            "fr": "Les pupilles peuvent changer de taille selon la lumière."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "Bone marrow starts to make red blood cells.",
+            "fr": "La moelle osseuse commence à produire des globules rouges."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "The lungs and brain keep maturing.",
+            "fr": "Les poumons et le cerveau continuent de mûrir."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "Lanugo, the fine hair, starts to fade.",
+            "fr": "Le lanugo, le duvet fin, commence à disparaître."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "hadlock_1991"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The baby gains weight quickly, and the brain and lungs keep maturing.",
+            "fr": "Le bébé prend du poids rapidement, et le cerveau et les poumons continuent de mûrir."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "perceives",
+          "text": {
+            "en": "The pupils can change size in response to light.",
+            "fr": "Les pupilles peuvent changer de taille selon la lumière."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "abilities",
+          "text": {
+            "en": "The baby stretches, kicks and may grasp the umbilical cord.",
+            "fr": "Le bébé s’étire, donne des coups de pied et peut saisir le cordon ombilical."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "Bone marrow starts to make red blood cells.",
+            "fr": "La moelle osseuse commence à produire des globules rouges."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "Lanugo, the fine hair, starts to fade.",
+            "fr": "Le lanugo, le duvet fin, commence à disparaître."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "getting_ready",
+      "modelId": "stage_getting_ready",
+      "animations": [
+        "breathing_subtle",
+        "float_subtle"
+      ],
+      "title": {
+        "en": "Getting ready",
+        "fr": "Bientôt prêt"
+      },
+      "summary": {
+        "en": "The baby practices breathing. The head may turn down. Weight keeps rising.",
+        "fr": "Le bébé s’entraîne à respirer. La tête peut se tourner vers le bas. Le poids continue d’augmenter."
+      },
+      "description": {
+        "en": "The baby gains weight and builds fat stores. The baby practices breathing movements. Many babies turn head-down by this stage. The bones harden, except the soft skull that helps birth.",
+        "fr": "Le bébé prend du poids et constitue des réserves de graisse. Le bébé s’entraîne aux mouvements respiratoires. Beaucoup de bébés se tournent la tête en bas à ce stade. Les os durcissent, sauf le crâne souple qui aide à la naissance."
+      },
+      "length": {
+        "fromMm": 440,
+        "toMm": 470,
+        "basis": "crown_heel",
+        "sourceId": "nhs_week_by_week"
+      },
+      "weight": {
+        "fromG": 1790,
+        "toG": 3300,
+        "sourceId": "hadlock_1991"
+      },
+      "milestones": [
+        {
+          "text": {
+            "en": "The baby keeps gaining weight and building fat stores.",
+            "fr": "Le bébé continue de prendre du poids et de constituer des réserves de graisse."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "Many babies turn head-down by this stage.",
+            "fr": "Beaucoup de bébés se tournent la tête en bas à ce stade."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "The baby practices breathing movements.",
+            "fr": "Le bébé s’entraîne aux mouvements respiratoires."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "The bones harden, except the soft skull that helps birth.",
+            "fr": "Les os durcissent, sauf le crâne souple qui aide à la naissance."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "The lungs keep maturing.",
+            "fr": "Les poumons continuent de mûrir."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "The nails reach the ends of the fingers.",
+            "fr": "Les ongles atteignent le bout des doigts."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "hadlock_1991"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The baby keeps gaining weight and building fat stores.",
+            "fr": "Le bébé continue de prendre du poids et de constituer des réserves de graisse."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "abilities",
+          "text": {
+            "en": "The baby practices breathing movements.",
+            "fr": "Le bébé s’entraîne aux mouvements respiratoires."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The bones harden, except the soft skull that helps birth.",
+            "fr": "Les os durcissent, sauf le crâne souple qui aide à la naissance."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "Many babies turn head-down by this stage.",
+            "fr": "Beaucoup de bébés se tournent la tête en bas à ce stade."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "The nails reach the ends of the fingers.",
+            "fr": "Les ongles atteignent le bout des doigts."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "term",
+      "modelId": "stage_term",
+      "animations": [
+        "breathing_subtle",
+        "float_subtle"
+      ],
+      "title": {
+        "en": "At term",
+        "fr": "À terme"
+      },
+      "summary": {
+        "en": "Birth can happen any time. The baby keeps gaining weight.",
+        "fr": "La naissance peut survenir à tout moment. Le bébé continue de prendre du poids."
+      },
+      "description": {
+        "en": "The baby is at term from 37 weeks. Birth can happen any time. The baby keeps gaining weight and adding fat. The lungs, brain and nervous system keep finishing their development. The baby has less room to move, but movements should continue.",
+        "fr": "Le bébé est à terme à partir de 37 semaines. La naissance peut survenir à tout moment. Le bébé continue de prendre du poids et de la graisse. Les poumons, le cerveau et le système nerveux terminent leur développement. Le bébé a moins de place pour bouger, mais les mouvements doivent continuer."
+      },
+      "length": {
+        "fromMm": 480,
+        "toMm": 520,
+        "basis": "crown_heel",
+        "sourceId": "nhs_week_by_week"
+      },
+      "weight": {
+        "fromG": 2510,
+        "toG": 4240,
+        "sourceId": "hadlock_1991"
+      },
+      "milestones": [
+        {
+          "text": {
+            "en": "Birth can happen any time from 37 weeks.",
+            "fr": "La naissance peut survenir à tout moment à partir de 37 semaines."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nice_ng201"
+          ]
+        },
+        {
+          "text": {
+            "en": "The baby keeps gaining weight and adding fat.",
+            "fr": "Le bébé continue de prendre du poids et de la graisse."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "The lungs, brain and nervous system keep finishing their development.",
+            "fr": "Les poumons, le cerveau et le système nerveux terminent leur développement."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "text": {
+            "en": "The baby has less room to move, but movements should continue.",
+            "fr": "Le bébé a moins de place pour bouger, mais les mouvements doivent continuer."
+          },
+          "sourceIds": [
+            "nhs_movements"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "nhs_movements",
+        "nice_ng201",
+        "hadlock_1991"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The lungs, brain and nervous system keep finishing their development.",
+            "fr": "Les poumons, le cerveau et le système nerveux terminent leur développement."
+          },
+          "sourceIds": [
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "abilities",
+          "text": {
+            "en": "The baby keeps gaining weight and adding fat.",
+            "fr": "Le bébé continue de prendre du poids et de la graisse."
+          },
+          "sourceIds": [
+            "nhs_week_by_week",
+            "acog_faq156"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "The baby has less room to move, but movements should continue.",
+            "fr": "Le bébé a moins de place pour bouger, mais les mouvements doivent continuer."
+          },
+          "sourceIds": [
+            "nhs_movements"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "Birth can happen any time from 37 weeks.",
+            "fr": "La naissance peut survenir à tout moment à partir de 37 semaines."
+          },
+          "sourceIds": [
+            "acog_faq156",
+            "nice_ng201"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "after_due_date",
+      "modelId": "stage_term",
+      "animations": [
+        "breathing_subtle",
+        "float_subtle"
+      ],
+      "title": {
+        "en": "After the due date",
+        "fr": "Après la date prévue"
+      },
+      "summary": {
+        "en": "Birth is close. Medical follow-up is closer.",
+        "fr": "La naissance est proche. Le suivi médical est renforcé."
+      },
+      "description": {
+        "en": "The due date has passed. Birth is close. Your team may offer extra checks and discuss options for birth. Contact your midwife or maternity unit for any question or warning sign.",
+        "fr": "La date prévue est passée. La naissance est proche. Votre équipe peut proposer des contrôles supplémentaires et discuter des options pour la naissance. Contactez votre sage-femme ou la maternité pour toute question ou signe inhabituel."
+      },
+      "length": null,
+      "weight": null,
+      "milestones": [
+        {
+          "text": {
+            "en": "The due date has passed and birth is close.",
+            "fr": "La date prévue est passée et la naissance est proche."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "text": {
+            "en": "Contact your midwife or maternity unit for any question or warning sign.",
+            "fr": "Contactez votre sage-femme ou la maternité pour toute question ou signe inhabituel."
+          },
+          "sourceIds": [
+            "nhs_movements",
+            "nice_ng201"
+          ]
+        }
+      ],
+      "organsAndSenses": [
+        {
+          "text": {
+            "en": "Your team may offer extra checks and discuss options for birth.",
+            "fr": "Votre équipe peut proposer des contrôles supplémentaires et discuter des options pour la naissance."
+          },
+          "sourceIds": [
+            "nice_ng201"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "acog_faq156",
+        "nhs_week_by_week",
+        "nhs_movements",
+        "nice_ng201"
+      ],
+      "validatedOn": "2026-12-24",
+      "discoveries": [
+        {
+          "aspect": "developing",
+          "text": {
+            "en": "The due date has passed and birth is close.",
+            "fr": "La date prévue est passée et la naissance est proche."
+          },
+          "sourceIds": [
+            "nhs_week_by_week"
+          ]
+        },
+        {
+          "aspect": "fact",
+          "text": {
+            "en": "Your team may offer extra checks and discuss options for birth.",
+            "fr": "Votre équipe peut proposer des examens supplémentaires et discuter des options pour la naissance."
+          },
+          "sourceIds": [
+            "nice_ng201"
+          ]
+        }
+      ]
+    }
+  ]
+}

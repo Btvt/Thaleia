@@ -12,6 +12,7 @@ data class ReleaseNote(
 
 /** Earlier releases, newest first. The current release uses R.string.whats_new_body. */
 private val previousReleaseNotes = listOf(
+    ReleaseNote("0.4.0", R.string.whats_new_body_040),
     ReleaseNote("0.3.0", R.string.whats_new_body_030),
     ReleaseNote("0.2.1", R.string.whats_new_body_021),
     ReleaseNote("0.2.0", R.string.whats_new_body_020),

@@ -24,11 +24,14 @@ fun pregnancyPhaseTrimester(index: Int): Int = when (index) {
 }
 
 @StringRes
-fun pregnancyPhaseTrimesterRes(index: Int): Int = when (pregnancyPhaseTrimester(index)) {
+fun pregnancyTrimesterRes(trimester: Int): Int = when (trimester) {
     1 -> R.string.pregnancy_phase_first
     2 -> R.string.pregnancy_phase_second
     else -> R.string.pregnancy_phase_third
 }
+
+@StringRes
+fun pregnancyPhaseTrimesterRes(index: Int): Int = pregnancyTrimesterRes(pregnancyPhaseTrimester(index))
 
 @StringRes
 fun pregnancyPhaseTitleRes(index: Int): Int = when (index) {
@@ -89,14 +92,14 @@ fun pregnancyPhaseWeeksLabel(index: Int, endWeeks: List<Int>): String {
 /** Compact option label for the phase picker: trimester and week range. */
 @Composable
 fun pregnancyPhaseOptionLabel(index: Int, endWeeks: List<Int>): String {
-    val trimester = pregnancyPhaseTrimester(index)
+    val phaseNumber = index + 1
     val start = pregnancyPhaseStartWeek(index, endWeeks) ?: return ""
     val end = pregnancyPhaseEndWeek(index, endWeeks)
     val startWeek = maxOf(1, start)
     return when {
-        end == null -> stringResource(R.string.pregnancy_phase_option_from, trimester, startWeek)
-        startWeek == end -> stringResource(R.string.pregnancy_phase_option_one, trimester, startWeek)
-        else -> stringResource(R.string.pregnancy_phase_option_range, trimester, startWeek, end)
+        end == null -> stringResource(R.string.pregnancy_phase_option_from, phaseNumber, startWeek)
+        startWeek == end -> stringResource(R.string.pregnancy_phase_option_one, phaseNumber, startWeek)
+        else -> stringResource(R.string.pregnancy_phase_option_range, phaseNumber, startWeek, end)
     }
 }
 

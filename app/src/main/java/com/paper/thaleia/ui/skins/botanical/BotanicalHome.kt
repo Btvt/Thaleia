@@ -117,6 +117,7 @@ fun BotanicalHomeScreen(
                             uiState = uiState,
                             onOpenPregnancy = actions.onOpenPregnancy,
                             onOpenJournal = actions.onOpenJournal,
+                            onOpenBaby = actions.onOpenBaby,
                             onShowInfo = actions.onShowPregnancyInfo,
                         )
                     } else if (uiState.hasCycles) {
@@ -135,6 +136,7 @@ fun BotanicalHomeScreen(
                                 PregnancyHomeActions(
                                     onOpenPregnancy = actions.onOpenPregnancy,
                                     onOpenJournal = actions.onOpenJournal,
+                                    onOpenBaby = actions.onOpenBaby,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }

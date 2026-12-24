@@ -20,15 +20,28 @@ import com.paper.thaleia.data.AppSkin
 import com.paper.thaleia.ui.theme.LocalAppSkin
 import com.paper.thaleia.ui.theme.LocalSkin
 
-/** Icon-only button for pregnancy mode, with the baby icon. */
+/** Icon-only button for pregnancy mode, with a pregnant woman icon. */
 @Composable
 fun PregnancyPillButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     EntryIconButton(
         onClick = onClick,
-        iconRes = R.drawable.ic_baby,
+        iconRes = R.drawable.ic_pregnant_woman,
         label = stringResource(R.string.home_pregnancy_title),
         container = MaterialTheme.colorScheme.primaryContainer,
         content = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = modifier,
+    )
+}
+
+/** Icon-only button that opens the Baby page. */
+@Composable
+fun BabyPillButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    EntryIconButton(
+        onClick = onClick,
+        iconRes = R.drawable.ic_baby,
+        label = stringResource(R.string.baby_title),
+        container = MaterialTheme.colorScheme.tertiaryContainer,
+        content = MaterialTheme.colorScheme.onTertiaryContainer,
         modifier = modifier,
     )
 }
@@ -50,6 +63,7 @@ fun JournalPillButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 fun PregnancyHomeActions(
     onOpenPregnancy: () -> Unit,
     onOpenJournal: () -> Unit,
+    onOpenBaby: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -58,6 +72,7 @@ fun PregnancyHomeActions(
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
     ) {
         JournalPillButton(onClick = onOpenJournal)
+        BabyPillButton(onClick = onOpenBaby)
         PregnancyPillButton(onClick = onOpenPregnancy)
     }
 }
