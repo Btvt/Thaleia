@@ -1,5 +1,7 @@
 package com.paper.thaleia.ui.didyouknow
 
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -11,7 +13,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,11 +32,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,15 +48,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
 import com.paper.thaleia.domain.DidYouKnowCard
 import com.paper.thaleia.domain.DidYouKnowKeyword
 import com.paper.thaleia.domain.DidYouKnowTopic
 import com.paper.thaleia.domain.didYouKnowCards
+import com.paper.thaleia.domain.didYouKnowDiagramsFor
+import com.paper.thaleia.domain.didYouKnowMainImagePath
 import com.paper.thaleia.domain.matchesDidYouKnowQuery
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.paper.thaleia.ui.core.SkinActionButton
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinPageScaffold
@@ -299,12 +317,28 @@ private fun DidYouKnowDetailScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val title = stringResource(card.titleRes)
+            val imageDescription = stringResource(R.string.did_you_know_illustration, title)
+            ArticleIllustration(
+                assetPath = didYouKnowMainImagePath(card.id),
+                contentDescription = imageDescription,
+            )
+            val diagrams = didYouKnowDiagramsFor(card.id)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                paragraphs.forEach { paragraph ->
+                paragraphs.forEachIndexed { index, paragraph ->
                     Text(
                         text = paragraph,
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    diagrams
+                        .filter { it.afterParagraphIndex == index }
+                        .forEach { diagram ->
+                            ArticleIllustration(
+                                assetPath = diagram.assetPath,
+                                contentDescription = imageDescription,
+                                modifier = Modifier.padding(vertical = 2.dp),
+                            )
+                        }
                 }
             }
 
@@ -326,24 +360,46 @@ private fun DidYouKnowDetailScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = if (sourceDate != null) {
-                            stringResource(R.string.did_you_know_source, card.sourceName, sourceDate)
+                    // The source name is a link inside the sentence, like the Baby page sources.
+                    val linkColor = MaterialTheme.colorScheme.primary
+                    val sourceWithToken = if (sourceDate != null) {
+                        stringResource(R.string.did_you_know_source, SOURCE_LINK_TOKEN, sourceDate)
+                    } else {
+                        stringResource(R.string.did_you_know_source_no_date, SOURCE_LINK_TOKEN)
+                    }
+                    val tokenIndex = sourceWithToken.indexOf(SOURCE_LINK_TOKEN)
+                    val sourceText = buildAnnotatedString {
+                        if (tokenIndex < 0) {
+                            append(sourceWithToken)
                         } else {
-                            stringResource(R.string.did_you_know_source_no_date, card.sourceName)
-                        },
+                            append(sourceWithToken.substring(0, tokenIndex))
+                            val url = card.sourceUrl
+                            if (url.startsWith("https://") || url.startsWith("http://")) {
+                                withLink(
+                                    LinkAnnotation.Url(
+                                        url = url,
+                                        styles = TextLinkStyles(
+                                            SpanStyle(
+                                                color = linkColor,
+                                                fontWeight = FontWeight.SemiBold,
+                                                textDecoration = TextDecoration.Underline,
+                                            ),
+                                        ),
+                                        linkInteractionListener = { openUrl(context, url) },
+                                    ),
+                                ) {
+                                    append(card.sourceName)
+                                }
+                            } else {
+                                append(card.sourceName)
+                            }
+                            append(sourceWithToken.substring(tokenIndex + SOURCE_LINK_TOKEN.length))
+                        }
+                    }
+                    Text(
+                        text = sourceText,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = stringResource(R.string.did_you_know_open_source),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable(role = Role.Button) { openUrl(context, card.sourceUrl) }
-                            .padding(vertical = 2.dp),
                     )
                     Text(
                         text = stringResource(R.string.did_you_know_link_leaves_app),
@@ -361,6 +417,55 @@ private fun DidYouKnowDetailScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+private const val SOURCE_LINK_TOKEN = "\u0001"
+
+/** Small in-memory cache so reopening or scrolling back to an article does not decode again. */
+private object ArticleImageCache {
+    private val cache = LruCache<String, ImageBitmap>(6)
+
+    fun get(key: String): ImageBitmap? = cache.get(key)
+
+    fun put(key: String, value: ImageBitmap) {
+        cache.put(key, value)
+    }
+}
+
+/** Local image loaded from assets/articles/, kept in a small memory cache. */
+@Composable
+private fun ArticleIllustration(
+    assetPath: String,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val bitmap by produceState<ImageBitmap?>(initialValue = ArticleImageCache.get(assetPath), assetPath) {
+        if (value != null) return@produceState
+        value = withContext(Dispatchers.IO) {
+            ArticleImageCache.get(assetPath) ?: runCatching {
+                context.assets.open(assetPath).use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()?.also { decoded -> ArticleImageCache.put(assetPath, decoded) }
+        }
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        bitmap?.let { image ->
+            Image(
+                bitmap = image,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }

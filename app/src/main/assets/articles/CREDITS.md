@@ -1,0 +1,212 @@
+# Article image credits
+
+Each image is cropped to 16:9 and has a small credit line drawn at the bottom.
+The full source page, author and licence are listed below.
+
+- **adenomyosis** — 3D Medical Animation Uterus.jpg — https://www.scientificanimations.com — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:3D_Medical_Animation_Uterus.jpg
+- **alcohol_drugs** — Common alcoholic beverages.jpg — TrafficJan82 — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Common_alcoholic_beverages.jpg
+- **amniotic_fluid** — Amniocentesis tubes.jpg — Eliran t — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Amniocentesis_tubes.jpg
+- **bacterial_vaginosis** — Normal vaginal flora versus bacterial vaginosis on Pap stain.jpg — Mikael Häggström — CC0
+  - Licence: http://creativecommons.org/publicdomain/zero/1.0/deed.en
+  - Source: https://commons.wikimedia.org/wiki/File:Normal_vaginal_flora_versus_bacterial_vaginosis_on_Pap_stain.jpg
+- **bloating** — Abdomen-periumbilical region.png — 7mike5000 — CC BY-SA 3.0
+  - Licence: https://creativecommons.org/licenses/by-sa/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:Abdomen-periumbilical_region.png
+- **cervical_cancer** — Blausen 0221 CervicalDysplasia.png — Blausen Medical Communications, Inc — CC BY 3.0
+  - Licence: https://creativecommons.org/licenses/by/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:Blausen_0221_CervicalDysplasia.png
+- **cervical_ectropion** — Cervix birth.png — CFCF — CC BY-SA 3.0
+  - Licence: https://creativecommons.org/licenses/by-sa/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:Cervix_birth.png
+- **chlamydia** — Pap smear showing clamydia in the vacuoles 500x H&E.jpg — National Cancer Institute — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Pap_smear_showing_clamydia_in_the_vacuoles_500x_H%26E.jpg
+- **combined_pill** — Pilule contraceptive.jpg — Unknown — CC BY-SA 2.0
+  - Licence: https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en
+  - Source: https://commons.wikimedia.org/wiki/File:Pilule_contraceptive.jpg
+- **condoms** — Condoms Package.png — Khantarak — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Condoms_Package.png
+- **contraception_methods** — Birth Control Methods.jpg — Ryan Somma — CC BY-SA 2.0
+  - Licence: https://creativecommons.org/licenses/by-sa/2.0
+  - Source: https://commons.wikimedia.org/wiki/File:Birth_Control_Methods.jpg
+- **copper_iud** — Multiload-Gynefix-Paragard.jpg — LeiaWonder — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Multiload-Gynefix-Paragard.jpg
+- **cramps_help** — MenstrualCramps.jpg — Chidiebere Ibe — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:MenstrualCramps.jpg
+- **cup_care** — Boiling a menstrual cup2.jpg — AnnchenSwe — CC BY-SA 3.0
+  - Licence: http://creativecommons.org/licenses/by-sa/3.0/
+  - Source: https://commons.wikimedia.org/wiki/File:Boiling_a_menstrual_cup2.jpg
+- **cycle_age** — Menstrual Life Cycle.jpg — Parsleyandpomegrantes — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Menstrual_Life_Cycle.jpg
+- **cycle_energy** — Tired woman resting on yoga mat in home setting.jpg — Shixart1985 — CC BY 2.0
+  - Licence: https://creativecommons.org/licenses/by/2.0
+  - Source: https://commons.wikimedia.org/wiki/File:Tired_woman_resting_on_yoga_mat_in_home_setting.jpg
+- **cycle_length** — Estradiol and progesterone % changes across the menstrual cycle.tif — Dharani Kalidasan MSc and Jerilynn C. Prior — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Estradiol_and_progesterone_%25_changes_across_the_menstrual_cycle.tif
+- **diagram_cycle_wheel** — MenstrualCycle2 en.svg — Isometrik — CC BY-SA 3.0
+  - Licence: https://creativecommons.org/licenses/by-sa/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:MenstrualCycle2_en.svg
+- **diagram_emergency_clock** — BoxEmergBC.jpg — Doc James — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:BoxEmergBC.jpg
+- **diagram_fertile_window** — Uterus across menstrual cycle stages illustration - Ong et al 2026 - Figure 6.jpg — Huan Ting Ong, Diane C. Saunders, et al — CC BY 4.0
+  - Licence: https://creativecommons.org/licenses/by/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Uterus_across_menstrual_cycle_stages_illustration_-_Ong_et_al_2026_-_Figure_6.jpg
+- **discharge_colors** — Cervical mucus1.jpg — User:Acaparadora — CC BY-SA 2.5
+  - Licence: https://creativecommons.org/licenses/by-sa/2.5
+  - Source: https://commons.wikimedia.org/wiki/File:Cervical_mucus1.jpg
+- **douching** — Pelvic douche.svg — The Wednesday Island — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Pelvic_douche.svg
+- **emergency_contraception** — Emergency contraceptive (cropped).jpg — Anka Grzywacz — CC BY 2.5
+  - Licence: https://creativecommons.org/licenses/by/2.5/pl/deed.en
+  - Source: https://commons.wikimedia.org/wiki/File:Emergency_contraceptive_(cropped).jpg
+- **endometriosis** — 202503 Endometriosis with annotation.svg — Femke — CC BY 4.0
+  - Licence: https://creativecommons.org/licenses/by/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:202503_Endometriosis_with_annotation.svg
+- **exercise_periods** — London Marathon 24.04.2016 - DSC04997 (26015726153).jpg — JULIAN MASON from London, UK — CC BY 2.0
+  - Licence: https://creativecommons.org/licenses/by/2.0
+  - Source: https://commons.wikimedia.org/wiki/File:London_Marathon_24.04.2016_-_DSC04997_(26015726153).jpg
+- **fetal_senses** — Pregnant belly button.jpg — Inferis — CC BY-SA 2.0
+  - Licence: https://creativecommons.org/licenses/by-sa/2.0
+  - Source: https://commons.wikimedia.org/wiki/File:Pregnant_belly_button.jpg
+- **fibroids** — Uterine Fibroids.png — BruceBlaus — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Uterine_Fibroids.png
+- **folic_acid** — Spinach leaves.jpg — Nillerdk — CC BY 3.0
+  - Licence: https://creativecommons.org/licenses/by/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:Spinach_leaves.jpg
+- **genital_herpes** — Herpes simplex virus TEM B82-0474 lores.jpg — CDC/Dr. Erskine Palmer — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Herpes_simplex_virus_TEM_B82-0474_lores.jpg
+- **gonorrhoea** — Gonococcal urethritis PHIL 4085 lores.jpg — CDC/ Joe Millar — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Gonococcal_urethritis_PHIL_4085_lores.jpg
+- **heavy_bleeding** — Always maxipads all sizes.jpg — Gsvadds — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Always_maxipads_all_sizes.jpg
+- **hormonal_iud** — Mirena IUD with hand.jpg — Sarahmirk — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Mirena_IUD_with_hand.jpg
+- **hpv** — HPV-vaccine- Gardasil2016JAPAN.jpg — melvil — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:HPV-vaccine-_Gardasil2016JAPAN.jpg
+- **implant** — Implanon 01.jpg — Vera de Kok — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Implanon_01.jpg
+- **irregular_periods** — Business Calendar & Schedule — photosteve101 — CC BY 2.0
+  - Licence: https://creativecommons.org/licenses/by/2.0/
+  - Source: https://www.flickr.com/photos/42931449@N07/6812481635
+- **libido** — Couple in love (8175382088).jpg — Pedro Ribeiro Simões — CC BY 2.0
+  - Licence: https://creativecommons.org/licenses/by/2.0
+  - Source: https://commons.wikimedia.org/wiki/File:Couple_in_love_(8175382088).jpg
+- **myth_douching** — Vaginal bulb syringe.jpg — Shattonbury~commonswiki — CC BY-SA 1.0
+  - Licence: https://creativecommons.org/licenses/by-sa/1.0
+  - Source: https://commons.wikimedia.org/wiki/File:Vaginal_bulb_syringe.jpg
+- **myth_period_pregnancy** — Pregnancy test series starting to show positive.jpg — Grendelkhan — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Pregnancy_test_series_starting_to_show_positive.jpg
+- **nutrition_iron** — 3 types of lentil.jpg — User:Justinc — CC BY-SA 2.0
+  - Licence: https://creativecommons.org/licenses/by-sa/2.0
+  - Source: https://commons.wikimedia.org/wiki/File:3_types_of_lentil.jpg
+- **ovarian_cysts** — Ovarian Cyst.JPG — James Heilman, MD — CC BY-SA 3.0
+  - Licence: https://creativecommons.org/licenses/by-sa/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:Ovarian_Cyst.JPG
+- **ovarian_womb_cancer** — Uterus with Cancer Origins.jpg — Crosscoupling — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Uterus_with_Cancer_Origins.jpg
+- **ovulation_signs** — Ovulatietest.jpg — Sapp — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Ovulatietest.jpg
+- **ovulation_window** — Pregnancy chance by day near ovulation.jpg — Mikael Häggström — CC0
+  - Licence: http://creativecommons.org/publicdomain/zero/1.0/deed.en
+  - Source: https://commons.wikimedia.org/wiki/File:Pregnancy_chance_by_day_near_ovulation.jpg
+- **pcos** — Polycystic Ovaries.jpg — http://www.scientificanimations.com — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Polycystic_Ovaries.jpg
+- **period_color** — Always Platinum 1.jpg — Gsvadds — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Always_Platinum_1.jpg
+- **period_pain** — Experiencing menstrual pain with hot water bottle.jpg — Vulvani — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Experiencing_menstrual_pain_with_hot_water_bottle.jpg
+- **period_product_hygiene** — OCD handwash.jpg — Lars Klintwall Malmqvist — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:OCD_handwash.jpg
+- **period_products** — Fleurcup and tampons.jpg — גביע האלופות — CC BY-SA 3.0
+  - Licence: https://creativecommons.org/licenses/by-sa/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:Fleurcup_and_tampons.jpg
+- **period_smell** — Sanitary towels on a shelf 02.jpg — 維基小霸王 — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Sanitary_towels_on_a_shelf_02.jpg
+- **pid** — Blausen 0732 PID-Sites.png — BruceBlaus — CC BY 3.0
+  - Licence: https://creativecommons.org/licenses/by/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:Blausen_0732_PID-Sites.png
+- **pmdd** — Anemone123-woman-2048905 1920.jpg — Anemone123 — CC0
+  - Licence: http://creativecommons.org/publicdomain/zero/1.0/deed.en
+  - Source: https://commons.wikimedia.org/wiki/File:Anemone123-woman-2048905_1920.jpg
+- **pms** — Premenstrual syndrome by hariadhi.svg — Hariadhi — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Premenstrual_syndrome_by_hariadhi.svg
+- **postpartum_periods** — Mother and newborn child in Orissa.jpg — Pippa Ranger/Department for International Development — CC BY-SA 2.0
+  - Licence: https://creativecommons.org/licenses/by-sa/2.0
+  - Source: https://commons.wikimedia.org/wiki/File:Mother_and_newborn_child_in_Orissa.jpg
+- **pregnancy_dating** — 3D and 4D Ultrasound Imaging in Navi Mumbai.jpg — Goleisureintl — CC BY 4.0
+  - Licence: https://creativecommons.org/licenses/by/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:3D_and_4D_Ultrasound_Imaging_in_Navi_Mumbai.jpg
+- **pregnancy_exercise** — Pregnant Woman With Dumbells.JPG — Unknown — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Pregnant_Woman_With_Dumbells.JPG
+- **retroverted_uterus** — Positions of the human uterus 1.png — User:Sciencia58 und Plim79 — CC BY-SA 3.0
+  - Licence: https://creativecommons.org/licenses/by-sa/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:Positions_of_the_human_uterus_1.png
+- **reusable_care** — Menstrual underwear period underwear 1.jpg — Vulvani — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Menstrual_underwear_period_underwear_1.jpg
+- **sex_comfort** — Couple hugging and smiling.jpg — Rhoda Baer (Photographer) — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Couple_hugging_and_smiling.jpg
+- **spotting** — Pantiliner.png — Saibo, Michiel1972 — CC BY-SA 3.0
+  - Licence: http://creativecommons.org/licenses/by-sa/3.0/
+  - Source: https://commons.wikimedia.org/wiki/File:Pantiliner.png
+- **sti_overview** — Sanfranciscocityclinicnight.jpeg — Hemanetwork — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Sanfranciscocityclinicnight.jpeg
+- **tampon_time** — Gestion menstrual tampon toallitas menstruación periodicas 06.jpg — TitiNicola — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Gestion_menstrual_tampon_toallitas_menstruaci%C3%B3n_periodicas_06.jpg
+- **thrush** — SEM of C albicans.tif — Vader1941 — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:SEM_of_C_albicans.tif
+- **thrush_prevention** — Joghurt.jpg — Rainer Zenz — CC BY-SA 3.0
+  - Licence: http://creativecommons.org/licenses/by-sa/3.0/
+  - Source: https://commons.wikimedia.org/wiki/File:Joghurt.jpg
+- **thrush_treatment** — Canesten.jpg — Editor182 — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Canesten.jpg
+- **trichomoniasis** — Trichomonas vaginalis observed by scanning electron microscopy.jpg — Geovane Dias-Lopes et al — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Trichomonas_vaginalis_observed_by_scanning_electron_microscopy.jpg
+- **urgent_help** — Logo-notruf-112-europaweit.svg — LiliCharlie — Public domain
+  - Source: https://commons.wikimedia.org/wiki/File:Logo-notruf-112-europaweit.svg
+- **urinary_incontinence** — Urinary Incontinence.jpg — http://www.scientificanimations.com/ — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Urinary_Incontinence.jpg
+- **uterine_polyps** — Uterine Polyps.png — BruceBlaus — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Uterine_Polyps.png
+- **uti_prevention** — Clean water for a village in West Lombok (10686572086).jpg — Josh Estey/AusAID — CC BY 2.0
+  - Licence: https://creativecommons.org/licenses/by/2.0
+  - Source: https://commons.wikimedia.org/wiki/File:Clean_water_for_a_village_in_West_Lombok_(10686572086).jpg
+- **uti_symptoms** — Bladder Infection.png — BruceBlaus — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Bladder_Infection.png
+- **vaginal_discharge** — Cervix svg hariadhi.svg — Hariadhi — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Cervix_svg_hariadhi.svg
+- **vaginal_dryness** — Vaginal Mucosa Normal vs Menopause.png — BruceBlaus — CC BY-SA 4.0
+  - Licence: https://creativecommons.org/licenses/by-sa/4.0
+  - Source: https://commons.wikimedia.org/wiki/File:Vaginal_Mucosa_Normal_vs_Menopause.png
+- **vulva_cleaning** — Chuveiro eletrico brasileiro.jpg — HenriqueBarraMansa — CC BY-SA 3.0
+  - Licence: https://creativecommons.org/licenses/by-sa/3.0
+  - Source: https://commons.wikimedia.org/wiki/File:Chuveiro_eletrico_brasileiro.jpg

@@ -22,8 +22,10 @@ app/release/
 *.keystore
 keystore.properties
 
-# AI prompting
+# AI prompting and AI agent state
 .agents/
 AGENTS.md
 SPEC.md
 handoff.md
+.freebuff/
+skills-lock.json

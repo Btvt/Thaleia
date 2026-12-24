@@ -41,7 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +53,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.paper.thaleia.R
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.CyclePhase
+import com.paper.thaleia.domain.DEFAULT_PREGNANCY_PHASE_END_WEEKS
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
@@ -80,7 +81,7 @@ import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.formatWeightKgInput
 import com.paper.thaleia.ui.iconRes
 import com.paper.thaleia.ui.labelRes
-import com.paper.thaleia.ui.pregnancyPhaseTrimesterRes
+import com.paper.thaleia.ui.pregnancyTrimesterRes
 import com.paper.thaleia.ui.theme.LocalSkin
 import com.paper.thaleia.ui.toPickerDate
 import com.paper.thaleia.ui.toPickerMillis
@@ -233,11 +234,13 @@ fun JournalScreen(
                             !date.isAfter(pregnancyEnd)
                         val dayEntry = uiState.entries[date]
                         val pregnancyDay = inPregnancy || (pregnancyActive && dayEntry?.isPregnancyDay == true)
-                        val pregnancyPhaseIndex = if (pregnancyDay) {
-                            pregnancyProgress(pregnancy, date)?.phaseIndex
+                        val dayPregnancyProgress = if (pregnancyDay) {
+                            pregnancyProgress(pregnancy, date)
                         } else {
                             null
                         }
+                        val pregnancyPhaseIndex = dayPregnancyProgress?.phaseIndex
+                        val pregnancyTrimester = dayPregnancyProgress?.trimester
                         val cycleDay = if (pregnancyDay) null else currentCycleDay(cycles, date)
                         val cyclePhase = if (pregnancyDay) {
                             null
@@ -259,7 +262,8 @@ fun JournalScreen(
                             cycleDay = cycleDay,
                             cyclePhase = cyclePhase,
                             pregnancyPhaseIndex = pregnancyPhaseIndex,
-                            pregnancyEndWeeks = pregnancy.phaseEndWeeks,
+                            pregnancyTrimester = pregnancyTrimester,
+                            pregnancyEndWeeks = DEFAULT_PREGNANCY_PHASE_END_WEEKS,
                             documents = uiState.documentsByDate[date].orEmpty(),
                             onEditDay = { onEditDay(date) },
                             onDateClick = {
@@ -327,6 +331,7 @@ private fun JournalDayPage(
     cycleDay: Int?,
     cyclePhase: CyclePhase?,
     pregnancyPhaseIndex: Int?,
+    pregnancyTrimester: Int?,
     pregnancyEndWeeks: List<Int>,
     documents: List<StoredDocument> = emptyList(),
     onEditDay: () -> Unit,
@@ -426,10 +431,10 @@ private fun JournalDayPage(
             }
         }
 
-        if (pregnancyPhaseIndex != null) {
+        if (pregnancyPhaseIndex != null && pregnancyTrimester != null) {
             SkinCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = stringResource(pregnancyPhaseTrimesterRes(pregnancyPhaseIndex)),
+                    text = stringResource(pregnancyTrimesterRes(pregnancyTrimester)),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )

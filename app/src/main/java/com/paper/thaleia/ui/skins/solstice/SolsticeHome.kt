@@ -123,6 +123,7 @@ fun SolsticeHomeScreen(
                             uiState = uiState,
                             onOpenPregnancy = actions.onOpenPregnancy,
                             onOpenJournal = actions.onOpenJournal,
+                            onOpenBaby = actions.onOpenBaby,
                             onShowInfo = actions.onShowPregnancyInfo,
                         )
                     } else if (uiState.hasCycles) {
@@ -496,6 +497,7 @@ private fun SolsticeForecastJournal(uiState: HomeUiState, actions: HomeActions) 
                 PregnancyHomeActions(
                     onOpenPregnancy = actions.onOpenPregnancy,
                     onOpenJournal = actions.onOpenJournal,
+                    onOpenBaby = actions.onOpenBaby,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

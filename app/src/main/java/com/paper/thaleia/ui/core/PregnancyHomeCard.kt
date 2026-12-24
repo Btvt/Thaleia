@@ -32,7 +32,7 @@ import com.paper.thaleia.ui.home.HomeUiState
 import com.paper.thaleia.ui.nextPregnancyMessageIndex
 import com.paper.thaleia.ui.pregnancyPhaseMessagesArrayRes
 import com.paper.thaleia.ui.pregnancyPhaseTitleRes
-import com.paper.thaleia.ui.pregnancyPhaseTrimesterRes
+import com.paper.thaleia.ui.pregnancyTrimesterRes
 import com.paper.thaleia.ui.theme.LocalSkin
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -45,6 +45,7 @@ fun PregnancyHomeCard(
     uiState: HomeUiState,
     onOpenPregnancy: () -> Unit,
     onOpenJournal: () -> Unit = {},
+    onOpenBaby: () -> Unit = {},
     onShowInfo: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -69,7 +70,7 @@ fun PregnancyHomeCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = stringResource(pregnancyPhaseTrimesterRes(phaseIndex)),
+                        text = stringResource(pregnancyTrimesterRes(progress.trimester)),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -138,6 +139,7 @@ fun PregnancyHomeCard(
         PregnancyHomeActions(
             onOpenPregnancy = onOpenPregnancy,
             onOpenJournal = onOpenJournal,
+            onOpenBaby = onOpenBaby,
             modifier = Modifier.fillMaxWidth(),
         )
     }

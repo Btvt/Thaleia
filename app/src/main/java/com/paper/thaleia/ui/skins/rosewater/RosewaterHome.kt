@@ -121,6 +121,7 @@ fun RosewaterHomeScreen(
                             uiState = uiState,
                             onOpenPregnancy = actions.onOpenPregnancy,
                             onOpenJournal = actions.onOpenJournal,
+                            onOpenBaby = actions.onOpenBaby,
                             onShowInfo = actions.onShowPregnancyInfo,
                         )
                         RosewaterTodayCard(uiState, actions)
@@ -192,6 +193,7 @@ fun RosewaterHomeScreen(
                                 PregnancyHomeActions(
                                     onOpenPregnancy = actions.onOpenPregnancy,
                                     onOpenJournal = actions.onOpenJournal,
+                                    onOpenBaby = actions.onOpenBaby,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }

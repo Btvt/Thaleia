@@ -56,6 +56,7 @@ fun HomeRoute(
     onOpenPregnancy: () -> Unit,
     onOpenJournal: () -> Unit = {},
     onOpenPregnancyPhases: () -> Unit = {},
+    onOpenBaby: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -71,6 +72,7 @@ fun HomeRoute(
         onOpenPregnancy = onOpenPregnancy,
         onOpenJournal = onOpenJournal,
         onOpenPregnancyPhases = onOpenPregnancyPhases,
+        onOpenBaby = onOpenBaby,
         onExpandToday = viewModel::expandToday,
         onTodayPeriodDayChanged = viewModel::onTodayPeriodDayChanged,
         onTodayPregnancyDayChanged = viewModel::onTodayPregnancyDayChanged,
@@ -106,6 +108,7 @@ fun HomeScreen(
     onOpenPregnancy: () -> Unit = {},
     onOpenJournal: () -> Unit = {},
     onOpenPregnancyPhases: () -> Unit = {},
+    onOpenBaby: () -> Unit = {},
     onExpandToday: () -> Unit,
     onTodayPeriodDayChanged: (Boolean) -> Unit,
     onTodayPregnancyDayChanged: (Boolean) -> Unit = {},
@@ -154,6 +157,7 @@ fun HomeScreen(
         onOpenCyclePhases = onOpenCyclePhases,
         onOpenPregnancy = onOpenPregnancy,
         onOpenJournal = onOpenJournal,
+        onOpenBaby = onOpenBaby,
         onExpandToday = onExpandToday,
         onTodayPeriodDayChanged = onTodayPeriodDayChanged,
         onTodayPregnancyDayChanged = onTodayPregnancyDayChanged,

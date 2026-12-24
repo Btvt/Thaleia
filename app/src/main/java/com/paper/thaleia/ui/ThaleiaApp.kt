@@ -6,7 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,6 +23,7 @@ import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.calendarMonthForRange
 import com.paper.thaleia.ui.CyclePhasesViewModel
 import com.paper.thaleia.ui.appearance.SkinPickerRoute
+import com.paper.thaleia.ui.baby.BabyRoute
 import com.paper.thaleia.ui.calendar.CalendarRoute
 import com.paper.thaleia.ui.calendar.CalendarViewModel
 import com.paper.thaleia.ui.core.SkinDestination
@@ -77,6 +78,7 @@ private object Routes {
     const val CYCLE_PHASES = "cycle_phases"
     const val PREGNANCY = "pregnancy"
     const val PREGNANCY_PHASES = "pregnancy_phases"
+    const val BABY = "baby"
     const val JOURNAL = "journal"
     const val HISTORY = "reproductive_history"
     const val CYCLE_HISTORY = "cycle_history"
@@ -171,6 +173,7 @@ fun ThaleiaApp(
                     onOpenPregnancy = { navController.navigate(Routes.PREGNANCY) },
                     onOpenJournal = { navController.navigate(Routes.JOURNAL) },
                     onOpenPregnancyPhases = { navController.navigate(Routes.PREGNANCY_PHASES) },
+                    onOpenBaby = { navController.navigate(Routes.BABY) },
                 )
             }
 
@@ -282,6 +285,22 @@ fun ThaleiaApp(
                     onBack = { navController.popBackStack() },
                     onOpenJournal = { navController.navigate(Routes.JOURNAL) },
                     onOpenPregnancyPhases = { navController.navigate(Routes.PREGNANCY_PHASES) },
+                    onOpenBaby = { navController.navigate(Routes.BABY) },
+                )
+            }
+
+            composable(Routes.BABY) {
+                val context = LocalContext.current.applicationContext
+                val viewModel: PregnancyViewModel = viewModel(
+                    factory = PregnancyViewModel.factory(repository, context),
+                )
+                BabyRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenJournalNote = { navController.navigate(Routes.dayEdit(LocalDate.now())) },
+                    onOpenPregnancy = {
+                        navController.navigate(Routes.PREGNANCY) { launchSingleTop = true }
+                    },
                 )
             }
 

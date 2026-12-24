@@ -19,7 +19,7 @@ import com.paper.thaleia.domain.effectiveStartDate
 import com.paper.thaleia.domain.pregnancyProgress
 import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.labelRes
-import com.paper.thaleia.ui.pregnancyPhaseTrimesterRes
+import com.paper.thaleia.ui.pregnancyTrimesterRes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,7 +87,7 @@ class CyclePhaseWidgetProvider : AppWidgetProvider() {
                     appContext.getString(R.string.widget_phase_no_data)
                 }
                 phaseText = if (progress != null) {
-                    appContext.getString(pregnancyPhaseTrimesterRes(progress.phaseIndex))
+                    appContext.getString(pregnancyTrimesterRes(progress.trimester))
                 } else {
                     ""
                 }

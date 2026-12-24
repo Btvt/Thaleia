@@ -83,6 +83,7 @@ import com.paper.thaleia.domain.CalendarRangeSelection
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CyclePhase
+import com.paper.thaleia.domain.DEFAULT_PREGNANCY_PHASE_END_WEEKS
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogCategory
 import com.paper.thaleia.domain.LogLabel
@@ -757,7 +758,7 @@ private fun CalendarContent(
             isPregnancyDayMarked = selectedIsMarkedPregnancy,
             pregnancyActive = uiState.pregnancyActive,
             pregnancyPhaseIndex = selectedPregnancyPhaseIndex,
-            pregnancyEndWeeks = uiState.pregnancyState.phaseEndWeeks,
+            pregnancyEndWeeks = DEFAULT_PREGNANCY_PHASE_END_WEEKS,
             onAddDetails = { selectedDate?.let(onEditDay) },
             onTogglePeriodDay = onTogglePeriodDay,
             onTogglePregnancyDay = onTogglePregnancyDay,

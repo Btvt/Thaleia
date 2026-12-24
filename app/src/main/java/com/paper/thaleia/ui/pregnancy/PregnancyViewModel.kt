@@ -14,7 +14,6 @@ import com.paper.thaleia.data.PregnancyReminderScheduler
 import com.paper.thaleia.data.ReminderScheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.WorkManagerReminderScheduler
-import com.paper.thaleia.domain.DEFAULT_PREGNANCY_PHASE_END_WEEKS
 import com.paper.thaleia.domain.PREGNANCY_PHASE_COUNT
 import com.paper.thaleia.domain.PregnancyAppointment
 import com.paper.thaleia.domain.PregnancyLogEntry
@@ -27,7 +26,6 @@ import com.paper.thaleia.domain.pregnancyDueDateFromLmp
 import com.paper.thaleia.domain.pregnancyPhaseIndexForWeek
 import com.paper.thaleia.domain.pregnancyLmpFromDueDate
 import com.paper.thaleia.domain.pregnancyProgress
-import com.paper.thaleia.domain.sanitizePregnancyPhaseEndWeeks
 import com.paper.thaleia.ui.formatDdMmYyyy
 import com.paper.thaleia.ui.parseDateInput
 import com.paper.thaleia.widget.CyclePhaseWidgetProvider
@@ -62,6 +60,7 @@ data class PregnancyUiState(
     val appointmentTime: String = "09:00",
     val appointmentReminder: Boolean = true,
     val showEndDialog: Boolean = false,
+    val showDeliveredDialog: Boolean = false,
     val documents: List<StoredDocument> = emptyList(),
     val documentDateInput: String = "",
     val documentDescriptionInput: String = "",
@@ -212,7 +211,8 @@ class PregnancyViewModel(
 
     fun setPregnancyActive(enabled: Boolean) {
         if (enabled == _uiState.value.state.active) return
-        if (enabled) startPregnancy() else endPregnancy()
+        // Turning the switch off asks first: the mother may just have tapped it by mistake.
+        if (enabled) startPregnancy() else requestEndPregnancy()
     }
 
     private fun startPregnancy() {
@@ -261,6 +261,20 @@ class PregnancyViewModel(
 
     fun confirmEndPregnancy() {
         _uiState.update { it.copy(showEndDialog = false) }
+        endPregnancy()
+    }
+
+    /** "My baby is here": warm confirmation, then the same clean end of pregnancy mode. */
+    fun requestDeliveredPregnancy() {
+        _uiState.update { it.copy(showDeliveredDialog = true) }
+    }
+
+    fun dismissDeliveredPregnancy() {
+        _uiState.update { it.copy(showDeliveredDialog = false) }
+    }
+
+    fun confirmDeliveredPregnancy() {
+        _uiState.update { it.copy(showDeliveredDialog = false) }
         endPregnancy()
     }
 
@@ -332,7 +346,7 @@ class PregnancyViewModel(
             state.manualPhaseIndex
         } else {
             val week = current.progress?.week ?: 0
-            pregnancyPhaseIndexForWeek(week, state.phaseEndWeeks)
+            pregnancyPhaseIndexForWeek(week)
         }
         val updated = state.copy(autoAdvancePhase = enabled, manualPhaseIndex = manualIndex)
         saveState(updated)
@@ -368,34 +382,12 @@ class PregnancyViewModel(
         val state = current.state
         val base = if (state.autoAdvancePhase) {
             val week = current.progress?.week ?: 0
-            pregnancyPhaseIndexForWeek(week, state.phaseEndWeeks)
+            pregnancyPhaseIndexForWeek(week)
         } else {
             state.manualPhaseIndex
         }
         val target = (base + delta).coerceIn(0, PREGNANCY_PHASE_COUNT - 1)
         val updated = state.copy(autoAdvancePhase = false, manualPhaseIndex = target)
-        saveState(updated)
-        _uiState.update { ui ->
-            ui.copy(state = updated, progress = pregnancyProgress(updated, ui.today))
-        }
-    }
-
-    fun adjustPhaseEndWeek(index: Int, delta: Int) {
-        val current = _uiState.value
-        val state = current.state
-        val ends = state.phaseEndWeeks.toMutableList()
-        if (index !in ends.indices) return
-        ends[index] = (ends[index] + delta).coerceIn(0, com.paper.thaleia.domain.MAX_PREGNANCY_PHASE_END_WEEK)
-        val updated = state.copy(phaseEndWeeks = sanitizePregnancyPhaseEndWeeks(ends))
-        saveState(updated)
-        _uiState.update { ui ->
-            ui.copy(state = updated, progress = pregnancyProgress(updated, ui.today))
-        }
-    }
-
-    fun resetPhaseEndWeeks() {
-        val current = _uiState.value
-        val updated = current.state.copy(phaseEndWeeks = DEFAULT_PREGNANCY_PHASE_END_WEEKS)
         saveState(updated)
         _uiState.update { ui ->
             ui.copy(state = updated, progress = pregnancyProgress(updated, ui.today))

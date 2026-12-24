@@ -132,6 +132,7 @@ fun EditorialHomeScreen(
                             uiState = uiState,
                             onOpenPregnancy = actions.onOpenPregnancy,
                             onOpenJournal = actions.onOpenJournal,
+                            onOpenBaby = actions.onOpenBaby,
                             onShowInfo = actions.onShowPregnancyInfo,
                         )
                     } else if (uiState.hasCycles) {
@@ -391,6 +392,7 @@ private fun EditorialForecast(uiState: HomeUiState, actions: HomeActions) {
                     PregnancyHomeActions(
                         onOpenPregnancy = actions.onOpenPregnancy,
                         onOpenJournal = actions.onOpenJournal,
+                        onOpenBaby = actions.onOpenBaby,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

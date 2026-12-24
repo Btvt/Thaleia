@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5wA3Z8E0Y0OTGN2sJH6JJETuF5CYTp6eGDxFbK0Gl1s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Thaleia baby viewer</title>
+<style>
+  :root {
+    --fg: #444;
+    --bg: #2f3732;
+    --glow: #47584b;
+    --womb-wall: #3a463c;
+    --womb-deep: #1f2622;
+    --womb-light: #5a6a5c;
+  }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse 78% 72% at 50% 44%, var(--womb-light) 0%, var(--womb-wall) 42%, var(--womb-deep) 92%);
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  /* Soft inner belly: warm glowing centre, darker rim and gentle curved wall folds. */
+  body::before {
+    content: ""; position: absolute; inset: -6%; pointer-events: none;
+    background:
+      radial-gradient(ellipse 46% 38% at 50% 48%, rgba(255, 238, 226, 0.20) 0%, rgba(255, 238, 226, 0.06) 45%, transparent 70%),
+      radial-gradient(ellipse 120% 85% at 50% 112%, var(--womb-wall) 0%, transparent 58%),
+      radial-gradient(ellipse 108% 82% at 50% -20%, var(--womb-deep) 0%, transparent 62%),
+      radial-gradient(ellipse 130% 105% at 50% 50%, transparent 58%, rgba(20, 10, 10, 0.28) 100%);
+  }
+  body::after {
+    content: ""; position: absolute; inset: -4%; pointer-events: none;
+    background:
+      repeating-radial-gradient(ellipse 68% 54% at 50% 50%, transparent 0 34px, rgba(255, 245, 238, 0.045) 36px 39px, transparent 41px 72px);
+    opacity: 0.85;
+  }
+  #stage { position: absolute; inset: 0; z-index: 1; touch-action: none; background: transparent; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #loading, #fallback {
+    position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 13px; line-height: 1.4; color: var(--fg); padding: 24px;
+    box-sizing: border-box; pointer-events: none;
+  }
+  #hint {
+    position: absolute; left: 0; right: 0; bottom: 10px; text-align: center;
+    font-size: 11px; color: var(--fg); opacity: 0.9; padding: 0 12px; pointer-events: none;
+  }
+  [hidden] { display: none !important; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<div id="loading"></div>
+<div id="fallback" hidden></div>
+<div id="hint" hidden></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

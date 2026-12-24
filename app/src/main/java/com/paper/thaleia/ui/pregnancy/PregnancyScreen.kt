@@ -63,9 +63,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.paper.thaleia.R
+import com.paper.thaleia.domain.DEFAULT_PREGNANCY_PHASE_END_WEEKS
 import com.paper.thaleia.domain.PREGNANCY_PHASE_COUNT
 import com.paper.thaleia.domain.PREGNANCY_TERM_WEEKS_FRANCE
 import com.paper.thaleia.domain.PREGNANCY_TERM_WEEKS_STANDARD
+import com.paper.thaleia.ui.baby.rememberBabyStageTitle
 import com.paper.thaleia.ui.core.PregnancyWarmMessage
 import com.paper.thaleia.ui.core.QuickToastHost
 import com.paper.thaleia.ui.core.SkinActionButton
@@ -76,6 +78,8 @@ import com.paper.thaleia.ui.core.SkinOutlinedButton
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinPrimaryButton
 import com.paper.thaleia.ui.core.SkinSectionTitle
+import com.paper.thaleia.ui.core.BabyPillButton
+import com.paper.thaleia.ui.core.JournalPillButton
 import com.paper.thaleia.ui.core.SkinPregnancyRing
 import com.paper.thaleia.ui.PregnancyPhaseDescriptionText
 import com.paper.thaleia.ui.formatDdMmYyyy
@@ -83,7 +87,7 @@ import com.paper.thaleia.ui.formatForDisplay
 import com.paper.thaleia.ui.parseDateInput
 import com.paper.thaleia.ui.pregnancyPhaseOptionLabel
 import com.paper.thaleia.ui.pregnancyPhaseTitleRes
-import com.paper.thaleia.ui.pregnancyPhaseTrimesterRes
+import com.paper.thaleia.ui.pregnancyTrimesterRes
 import com.paper.thaleia.ui.theme.LocalSkin
 import com.paper.thaleia.ui.toPickerDate
 import com.paper.thaleia.ui.toPickerMillis
@@ -106,6 +110,7 @@ fun PregnancyRoute(
     onBack: () -> Unit,
     onOpenJournal: () -> Unit = {},
     onOpenPregnancyPhases: () -> Unit = {},
+    onOpenBaby: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -123,6 +128,7 @@ fun PregnancyRoute(
         onRemoveDocument = viewModel::removeDocument,
         onOpenJournal = onOpenJournal,
         onOpenPregnancyPhases = onOpenPregnancyPhases,
+        onOpenBaby = onOpenBaby,
         onActiveChanged = viewModel::setPregnancyActive,
         onDueDateChanged = viewModel::onDueDateInputChanged,
         onLmpChanged = viewModel::onLmpInputChanged,
@@ -140,6 +146,9 @@ fun PregnancyRoute(
         onRequestEnd = viewModel::requestEndPregnancy,
         onDismissEnd = viewModel::dismissEndPregnancy,
         onConfirmEnd = viewModel::confirmEndPregnancy,
+        onRequestDelivered = viewModel::requestDeliveredPregnancy,
+        onDismissDelivered = viewModel::dismissDeliveredPregnancy,
+        onConfirmDelivered = viewModel::confirmDeliveredPregnancy,
         onMessageShown = viewModel::onMessageShown,
         onAutoAdvanceChanged = viewModel::setAutoAdvancePhase,
         onPreviousPhase = viewModel::selectPreviousPhase,
@@ -160,6 +169,7 @@ fun PregnancyScreen(
     onRemoveDocument: (Long) -> Unit = {},
     onOpenJournal: () -> Unit = {},
     onOpenPregnancyPhases: () -> Unit = {},
+    onOpenBaby: () -> Unit = {},
     onActiveChanged: (Boolean) -> Unit,
     onDueDateChanged: (String) -> Unit,
     onLmpChanged: (String) -> Unit,
@@ -177,6 +187,9 @@ fun PregnancyScreen(
     onRequestEnd: () -> Unit,
     onDismissEnd: () -> Unit,
     onConfirmEnd: () -> Unit,
+    onRequestDelivered: () -> Unit = {},
+    onDismissDelivered: () -> Unit = {},
+    onConfirmDelivered: () -> Unit = {},
     onMessageShown: () -> Unit,
     onAutoAdvanceChanged: (Boolean) -> Unit = {},
     onPreviousPhase: () -> Unit = {},
@@ -191,7 +204,10 @@ fun PregnancyScreen(
     var showPhaseInfo by rememberSaveable { mutableStateOf(false) }
     var showTermPicker by rememberSaveable { mutableStateOf(false) }
     var termPickerInteraction by rememberSaveable { mutableStateOf(0) }
-    var collapsedRaw by rememberSaveable { mutableStateOf("") }
+    // Everything starts collapsed except the pregnancy summary card.
+    var collapsedRaw by rememberSaveable {
+        mutableStateOf("phase,dates,appointments,documents,finish")
+    }
     val collapsedKeys = remember(collapsedRaw) {
         collapsedRaw.split(',').filter { it.isNotBlank() }.toSet()
     }
@@ -209,6 +225,18 @@ fun PregnancyScreen(
     SkinPageScaffold(
         title = stringResource(R.string.pregnancy_title),
         kicker = stringResource(R.string.pregnancy_kicker),
+        titleActions = {
+            SkinActionButton(
+                onClick = onOpenJournal,
+                contentDescription = stringResource(R.string.journal_title),
+                iconRes = LocalSkin.current.icons.note,
+            )
+            SkinActionButton(
+                onClick = onOpenBaby,
+                contentDescription = stringResource(R.string.baby_title),
+                iconRes = R.drawable.ic_baby,
+            )
+        },
         onBack = onBack,
     ) { padding ->
         Box(
@@ -281,7 +309,7 @@ fun PregnancyScreen(
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Text(
-                                        text = stringResource(pregnancyPhaseTrimesterRes(phaseIndex)),
+                                        text = stringResource(pregnancyTrimesterRes(progress.trimester)),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
@@ -294,11 +322,6 @@ fun PregnancyScreen(
                                             style = MaterialTheme.typography.titleLarge,
                                             fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.weight(1f),
-                                        )
-                                        SkinActionButton(
-                                            onClick = onOpenJournal,
-                                            contentDescription = stringResource(R.string.journal_title),
-                                            iconRes = LocalSkin.current.icons.note,
                                         )
                                         SkinActionButton(
                                             onClick = { showPhaseInfo = true },
@@ -318,6 +341,16 @@ fun PregnancyScreen(
                                         },
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
+                                    rememberBabyStageTitle(
+                                        week = progress.week,
+                                        isPastDueDate = progress.daysUntilDue < 0,
+                                    )?.let { stageTitle ->
+                                        Text(
+                                            text = stringResource(R.string.baby_stage_line, stageTitle),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                     uiState.state.dueDate?.let { due ->
                                         Text(
                                             text = stringResource(
@@ -349,6 +382,14 @@ fun PregnancyScreen(
                                 phaseIndex = phaseIndex,
                                 babyName = uiState.state.babyName,
                             )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                            ) {
+                                JournalPillButton(onClick = onOpenJournal)
+                                BabyPillButton(onClick = onOpenBaby)
+                            }
                         }
                     }
 
@@ -402,7 +443,7 @@ fun PregnancyScreen(
                                         PregnancyPickerRow(
                                             label = pregnancyPhaseOptionLabel(
                                                 index = index,
-                                                endWeeks = uiState.state.phaseEndWeeks,
+                                                endWeeks = DEFAULT_PREGNANCY_PHASE_END_WEEKS,
                                             ),
                                             selected = index == phaseIndex,
                                             onClick = { onSelectPhase(index) },
@@ -688,6 +729,36 @@ fun PregnancyScreen(
                     }
                 }
 
+                if (active) {
+                    PregnancyCollapsibleCard(
+                        title = stringResource(R.string.pregnancy_finish_title),
+                        collapsed = "finish" in collapsedKeys,
+                        onToggle = { toggleCard("finish") },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pregnancy_finish_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SkinPrimaryButton(
+                            onClick = onRequestDelivered,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.pregnancy_finish_delivered))
+                        }
+                        TextButton(
+                            onClick = onRequestEnd,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.pregnancy_finish_loss_action),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
                 PregnancyDisclaimerFooter()
             }
         }
@@ -704,7 +775,7 @@ fun PregnancyScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PregnancyPhaseDescriptionText(
                         phaseIndex = phaseIndex,
-                        endWeeks = uiState.state.phaseEndWeeks,
+                        endWeeks = DEFAULT_PREGNANCY_PHASE_END_WEEKS,
                     )
                 }
             },
@@ -738,6 +809,24 @@ fun PregnancyScreen(
             },
             dismissButton = {
                 TextButton(onClick = onDismissEnd) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (uiState.showDeliveredDialog) {
+        AlertDialog(
+            onDismissRequest = onDismissDelivered,
+            title = { Text(stringResource(R.string.pregnancy_finish_delivered_title)) },
+            text = { Text(stringResource(R.string.pregnancy_finish_delivered_message)) },
+            confirmButton = {
+                TextButton(onClick = onConfirmDelivered) {
+                    Text(stringResource(R.string.pregnancy_finish_delivered_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDelivered) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },

@@ -69,6 +69,7 @@ data class PregnancyState(
     val babyName: String = "",
     val autoAdvancePhase: Boolean = true,
     val manualPhaseIndex: Int = 0,
+    /** Kept for backup compatibility. The app uses the fixed [DEFAULT_PREGNANCY_PHASE_END_WEEKS]. */
     val phaseEndWeeks: List<Int> = DEFAULT_PREGNANCY_PHASE_END_WEEKS,
 )
 
@@ -129,6 +130,13 @@ fun pregnancyStartClearDates(oldStart: LocalDate, newStart: LocalDate): List<Loc
     return dates
 }
 
+/** Trimester for a gestational week: first before week 14, second before week 28, else third. */
+fun pregnancyTrimesterForWeek(week: Int): Int = when {
+    week < 14 -> 1
+    week < 28 -> 2
+    else -> 3
+}
+
 fun pregnancyProgress(state: PregnancyState, today: LocalDate): PregnancyProgress? {
     val due = state.dueDate ?: return null
     val totalDays = state.termWeeks.coerceIn(PREGNANCY_TERM_WEEKS_STANDARD, PREGNANCY_TERM_WEEKS_FRANCE) * 7
@@ -136,13 +144,9 @@ fun pregnancyProgress(state: PregnancyState, today: LocalDate): PregnancyProgres
     val elapsed = (totalDays - daysUntilDue).coerceAtLeast(0L)
     val week = (elapsed / 7L).toInt()
     val day = (elapsed % 7L).toInt()
-    val trimester = when {
-        week < 14 -> 1
-        week < 28 -> 2
-        else -> 3
-    }
+    val trimester = pregnancyTrimesterForWeek(week)
     val phaseIndex = if (state.autoAdvancePhase) {
-        pregnancyPhaseIndexForWeek(week, state.phaseEndWeeks)
+        pregnancyPhaseIndexForWeek(week)
     } else {
         state.manualPhaseIndex.coerceIn(0, PREGNANCY_PHASE_COUNT - 1)
     }

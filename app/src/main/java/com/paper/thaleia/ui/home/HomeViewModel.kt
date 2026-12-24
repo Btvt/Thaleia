@@ -180,7 +180,7 @@ fun homeUiState(
         pregnancyActive = pregnancyActive,
         pregnancyProgress = pregnancy?.let { pregnancyProgress(it, today) },
         pregnancyDueDate = pregnancy?.dueDate,
-        pregnancyPhaseEndWeeks = pregnancy?.phaseEndWeeks ?: DEFAULT_PREGNANCY_PHASE_END_WEEKS,
+        pregnancyPhaseEndWeeks = DEFAULT_PREGNANCY_PHASE_END_WEEKS,
         pregnancyBabyName = pregnancy?.babyName.orEmpty(),
         showFertileWindow = showFertileWindow,
         predictionsEnabled = predictionsEnabled,

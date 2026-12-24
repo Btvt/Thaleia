@@ -15,6 +15,7 @@ data class HomeActions(
     val onOpenCyclePhases: () -> Unit,
     val onOpenPregnancy: () -> Unit = {},
     val onOpenJournal: () -> Unit = {},
+    val onOpenBaby: () -> Unit = {},
     val onExpandToday: () -> Unit,
     val onTodayPeriodDayChanged: (Boolean) -> Unit,
     val onTodayPregnancyDayChanged: (Boolean) -> Unit = {},
