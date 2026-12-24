@@ -192,7 +192,6 @@ fun ThaleiaApp(
                     onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
                     onOpenPartnerSharing = { navController.navigate(Routes.PARTNER_SHARING) },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                    onOpenDidYouKnow = { navController.navigate(Routes.DID_YOU_KNOW) },
                 )
             }
 

@@ -668,10 +668,11 @@
     <string name="statistics_pdf_page">Page %1$d</string>
 
     <string name="backup_restore_title">Restaurer vos données exportées ?</string>
-    <string name="backup_restore_message">Si vous avez exporté vos données auparavant, choisissez le fichier de sauvegarde pour les utiliser.</string>
+    <string name="backup_restore_message">Si vous avez exporté vos données auparavant, choisissez le fichier de sauvegarde pour les utiliser. Choisissez Non pour garder vos données actuelles.</string>
     <string name="backup_restore_choose">Choisir un fichier</string>
+    <string name="backup_restore_no">Non</string>
     <string name="backup_found_title">Données exportées trouvées</string>
-    <string name="backup_found_message">Un fichier de sauvegarde exporté (%1$s) a été trouvé. Voulez-vous utiliser ces données ?</string>
+    <string name="backup_found_message">Un fichier de sauvegarde exporté (%1$s) a été trouvé. Voulez-vous utiliser ces données ? Choisissez Non pour garder vos données actuelles.</string>
     <string name="backup_found_use">Utiliser les données</string>
     <string name="backup_found_later">Plus tard</string>
     <string name="backup_keep_title">Conserver le fichier de sauvegarde ?</string>

@@ -22,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.data.LauncherIconManager
 import com.paper.thaleia.data.ReminderRescheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.WorkManagerReminderScheduler
@@ -62,6 +63,7 @@ class MainActivity : AppCompatActivity() {
             var locked by remember { mutableStateOf(settingsStore.privacy.value.isLockActive) }
             var backgroundAt by remember { mutableStateOf(0L) }
             val darkTheme = isSystemInDarkTheme()
+            LaunchedEffect(skin) { LauncherIconManager.apply(context, skin) }
             CompositionLocalProvider(
                 LocalCategoryOrder provides visibleCategories,
                 LocalCustomLogCatalog provides customLogCatalog,

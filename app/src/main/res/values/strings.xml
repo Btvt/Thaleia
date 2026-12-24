@@ -671,10 +671,11 @@
     <string name="statistics_pdf_page">Page %1$d</string>
 
     <string name="backup_restore_title">Restore exported data?</string>
-    <string name="backup_restore_message">If you exported your data before, choose the backup file to use it.</string>
+    <string name="backup_restore_message">If you exported your data before, choose the backup file to use it. Choose No to keep your current data.</string>
     <string name="backup_restore_choose">Choose file</string>
+    <string name="backup_restore_no">No</string>
     <string name="backup_found_title">Exported data found</string>
-    <string name="backup_found_message">We found an exported backup file (%1$s). Do you want to use this data?</string>
+    <string name="backup_found_message">We found an exported backup file (%1$s). Do you want to use this data? Choose No to keep your current data.</string>
     <string name="backup_found_use">Use data</string>
     <string name="backup_found_later">Not now</string>
     <string name="backup_keep_title">Keep the backup file?</string>

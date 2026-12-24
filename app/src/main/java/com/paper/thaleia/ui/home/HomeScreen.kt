@@ -193,7 +193,7 @@ fun HomeScreen(
             },
             dismissButton = {
                 TextButton(onClick = onDismissFoundBackup) {
-                    Text(stringResource(R.string.backup_found_later))
+                    Text(stringResource(R.string.backup_restore_no))
                 }
             },
         )
@@ -257,7 +257,7 @@ fun HomeScreen(
             },
             dismissButton = {
                 TextButton(onClick = onDismissRestorePrompt) {
-                    Text(stringResource(R.string.backup_found_later))
+                    Text(stringResource(R.string.backup_restore_no))
                 }
             },
         )
