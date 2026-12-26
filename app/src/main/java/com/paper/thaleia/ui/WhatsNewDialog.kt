@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
 import com.paper.thaleia.data.SettingsStore
+import com.paper.thaleia.ui.core.MarkedBodyText
 
 /**
  * One-time dialog shown after an update, or a welcome dialog on a fresh install.
@@ -94,9 +95,10 @@ fun WhatsNewDialog(settingsStore: SettingsStore) {
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.semantics { heading() },
                             )
-                            Text(
+                            MarkedBodyText(
                                 text = stringResource(release.bodyRes),
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
