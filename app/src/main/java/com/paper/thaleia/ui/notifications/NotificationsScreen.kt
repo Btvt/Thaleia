@@ -54,11 +54,11 @@ import com.paper.thaleia.data.openNotificationSettings
 import com.paper.thaleia.domain.MAX_REMINDER_OFFSET_DAYS
 import com.paper.thaleia.domain.MIN_REMINDER_OFFSET_DAYS
 import com.paper.thaleia.domain.UpcomingReminder
-import com.paper.thaleia.ui.SectionHeader
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinOutlinedButton
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinPrimaryButton
+import com.paper.thaleia.ui.core.SkinSectionTitle
 import java.util.Locale
 import kotlin.math.abs
 
@@ -195,148 +195,149 @@ fun NotificationsScreen(
                 onOpenSystemNotificationSettings = onOpenSystemNotificationSettings,
             )
 
-            SectionHeader(title = stringResource(R.string.settings_reminders_title))
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_reminders_title))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.settings_reminders_daily_title),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_reminders_daily_description),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_reminders_daily_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_reminders_daily_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = daily.enabled,
+                        onCheckedChange = onDailyEnabledChanged,
                     )
                 }
-                Switch(
-                    checked = daily.enabled,
-                    onCheckedChange = onDailyEnabledChanged,
-                )
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_reminders_time),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                SkinOutlinedButton(
-                    onClick = {
-                        showTimePicker(context, daily.hour, daily.minute, onDailyTimeChanged)
-                    },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(formatReminderTime(daily.hour, daily.minute))
-                }
-            }
-
-            Text(
-                text = stringResource(R.string.settings_reminders_upcoming_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-
-            if (uiState.hasEstimate == false) {
-                Text(
-                    text = stringResource(R.string.settings_reminders_no_estimate),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            val upcoming = uiState.reminders.upcoming.sortedWith(
-                compareBy({ it.offsetDays }, { it.hour }, { it.minute }, { it.id }),
-            )
-            if (upcoming.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.settings_reminders_upcoming_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                upcoming.forEach { reminder ->
-                    ReminderRow(
-                        reminder = reminder,
-                        onEnabledChanged = { enabled ->
-                            onUpcomingEnabledChanged(reminder.id, enabled)
+                    Text(
+                        text = stringResource(R.string.settings_reminders_time),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SkinOutlinedButton(
+                        onClick = {
+                            showTimePicker(context, daily.hour, daily.minute, onDailyTimeChanged)
                         },
-                        onEdit = { onEditReminder(reminder.id) },
-                        onDelete = { onRequestDeleteReminder(reminder.id) },
+                    ) {
+                        Text(formatReminderTime(daily.hour, daily.minute))
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_reminders_show_details_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_reminders_show_details_help),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = uiState.reminders.showDetailsOnLockScreen,
+                        onCheckedChange = onShowDetailsChanged,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_reminders_pause_tracking_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_reminders_pause_tracking_help),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = uiState.reminders.pauseTracking,
+                        onCheckedChange = onSetPauseTrackingChanged,
                     )
                 }
             }
 
-            SkinOutlinedButton(
-                onClick = onAddReminder,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.settings_reminders_add))
-            }
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_reminders_upcoming_title))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+                if (uiState.hasEstimate == false) {
                     Text(
-                        text = stringResource(R.string.settings_reminders_show_details_title),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_reminders_show_details_help),
+                        text = stringResource(R.string.settings_reminders_no_estimate),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(
-                    checked = uiState.reminders.showDetailsOnLockScreen,
-                    onCheckedChange = onShowDetailsChanged,
-                )
-            }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+                val upcoming = uiState.reminders.upcoming.sortedWith(
+                    compareBy({ it.offsetDays }, { it.hour }, { it.minute }, { it.id }),
+                )
+                if (upcoming.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.settings_reminders_pause_tracking_title),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_reminders_pause_tracking_help),
-                        style = MaterialTheme.typography.bodySmall,
+                        text = stringResource(R.string.settings_reminders_upcoming_empty),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                } else {
+                    upcoming.forEach { reminder ->
+                        ReminderRow(
+                            reminder = reminder,
+                            onEnabledChanged = { enabled ->
+                                onUpcomingEnabledChanged(reminder.id, enabled)
+                            },
+                            onEdit = { onEditReminder(reminder.id) },
+                            onDelete = { onRequestDeleteReminder(reminder.id) },
+                        )
+                    }
                 }
-                Switch(
-                    checked = uiState.reminders.pauseTracking,
-                    onCheckedChange = onSetPauseTrackingChanged,
-                )
+
+                SkinOutlinedButton(
+                    onClick = onAddReminder,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_reminders_add))
+                }
             }
         }
     }
@@ -454,52 +455,52 @@ private fun ReminderRow(
         reminderOffsetSummary(reminder.offsetDays),
         formatReminderTime(reminder.hour, reminder.minute),
     )
-    SkinCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (reminder.label.isNotBlank()) {
-                        Text(
-                            text = reminder.label,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
+                if (reminder.label.isNotBlank()) {
                     Text(
-                        text = summary,
-                        style = if (reminder.label.isBlank()) {
-                            MaterialTheme.typography.bodyLarge
-                        } else {
-                            MaterialTheme.typography.bodyMedium
-                        },
+                        text = reminder.label,
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                 }
-                Switch(
-                    checked = reminder.enabled,
-                    onCheckedChange = onEnabledChanged,
+                Text(
+                    text = summary,
+                    style = if (reminder.label.isBlank()) {
+                        MaterialTheme.typography.bodyLarge
+                    } else {
+                        MaterialTheme.typography.bodyMedium
+                    },
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(onClick = onEdit) {
-                    Text(stringResource(R.string.settings_reminders_edit_action))
-                }
-                TextButton(onClick = onDelete) {
-                    Text(
-                        text = stringResource(R.string.settings_reminders_delete),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
+            Switch(
+                checked = reminder.enabled,
+                onCheckedChange = onEnabledChanged,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onEdit) {
+                Text(stringResource(R.string.settings_reminders_edit_action))
+            }
+            TextButton(onClick = onDelete) {
+                Text(
+                    text = stringResource(R.string.settings_reminders_delete),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         }
     }
