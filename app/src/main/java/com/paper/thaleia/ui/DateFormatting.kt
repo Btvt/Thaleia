@@ -2,6 +2,7 @@ package com.paper.thaleia.ui
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -15,6 +16,12 @@ fun Long.toPickerDate(): LocalDate =
 
 fun LocalDate.formatForDisplay(locale: Locale = Locale.getDefault()): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(this)
+
+/** Date and time for the last automatic backup. */
+fun Long.formatDateTimeForDisplay(locale: Locale = Locale.getDefault()): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(locale)
+        .format(Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()))
 
 fun LocalDate.formatShortForDisplay(locale: Locale = Locale.getDefault()): String =
     DateTimeFormatter.ofPattern("d MMM", locale).format(this)

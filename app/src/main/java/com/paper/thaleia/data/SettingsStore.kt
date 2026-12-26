@@ -49,6 +49,15 @@ class SettingsStore(context: Context) {
     private val _skin = MutableStateFlow(readSkin())
     val skin: StateFlow<AppSkin> = _skin.asStateFlow()
 
+    private val _themeMode = MutableStateFlow(readThemeMode())
+    val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+
+    private val _textSize = MutableStateFlow(readTextSize())
+    val textSize: StateFlow<AppTextSize> = _textSize.asStateFlow()
+
+    private val _autoBackupFrequency = MutableStateFlow(readAutoBackupFrequency())
+    val autoBackupFrequency: StateFlow<AutoBackupFrequency> = _autoBackupFrequency.asStateFlow()
+
     private val _categoryOrder = MutableStateFlow(readCategoryOrder())
     val categoryOrder: StateFlow<List<LogCategory>> = _categoryOrder.asStateFlow()
 
@@ -65,6 +74,15 @@ class SettingsStore(context: Context) {
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == KEY_SKIN) {
                 _skin.value = readSkin()
+            }
+            if (key == null || key == KEY_THEME_MODE) {
+                _themeMode.value = readThemeMode()
+            }
+            if (key == null || key == KEY_TEXT_SIZE) {
+                _textSize.value = readTextSize()
+            }
+            if (key == null || key == KEY_AUTO_BACKUP_FREQUENCY) {
+                _autoBackupFrequency.value = readAutoBackupFrequency()
             }
             if (key == null || key == KEY_CATEGORY_ORDER) {
                 _categoryOrder.value = readCategoryOrder()
@@ -93,6 +111,36 @@ class SettingsStore(context: Context) {
 
     private fun readSkin(): AppSkin =
         AppSkin.fromKey(preferences.getString(KEY_SKIN, null))
+
+    fun loadThemeMode(): AppThemeMode = readThemeMode()
+
+    fun saveThemeMode(mode: AppThemeMode) {
+        preferences.edit().putString(KEY_THEME_MODE, mode.storageKey).apply()
+        _themeMode.value = mode
+    }
+
+    private fun readThemeMode(): AppThemeMode =
+        AppThemeMode.fromKey(preferences.getString(KEY_THEME_MODE, null))
+
+    fun loadTextSize(): AppTextSize = readTextSize()
+
+    fun saveTextSize(size: AppTextSize) {
+        preferences.edit().putString(KEY_TEXT_SIZE, size.storageKey).apply()
+        _textSize.value = size
+    }
+
+    private fun readTextSize(): AppTextSize =
+        AppTextSize.fromKey(preferences.getString(KEY_TEXT_SIZE, null))
+
+    fun loadAutoBackupFrequency(): AutoBackupFrequency = readAutoBackupFrequency()
+
+    fun saveAutoBackupFrequency(frequency: AutoBackupFrequency) {
+        preferences.edit().putString(KEY_AUTO_BACKUP_FREQUENCY, frequency.storageKey).apply()
+        _autoBackupFrequency.value = frequency
+    }
+
+    private fun readAutoBackupFrequency(): AutoBackupFrequency =
+        AutoBackupFrequency.fromKey(preferences.getString(KEY_AUTO_BACKUP_FREQUENCY, null))
 
     fun loadCategoryOrder(): List<LogCategory> = readCategoryOrder()
 
@@ -549,6 +597,9 @@ class SettingsStore(context: Context) {
             }
         }
         _skin.value = AppSkin.DEFAULT
+        _themeMode.value = AppThemeMode.DEFAULT
+        _textSize.value = AppTextSize.DEFAULT
+        _autoBackupFrequency.value = AutoBackupFrequency.DEFAULT
         _categoryOrder.value = DEFAULT_LOG_CATEGORY_ORDER
         _hiddenCategories.value = DEFAULT_HIDDEN_CATEGORIES
         _customLogCatalog.value = CustomLogCatalog(hiddenBuiltInLabels = DEFAULT_HIDDEN_BUILT_IN_LABELS)
@@ -635,6 +686,9 @@ class SettingsStore(context: Context) {
 
     private companion object {
         const val KEY_SKIN = "app_skin"
+        const val KEY_THEME_MODE = "app_theme_mode"
+        const val KEY_TEXT_SIZE = "app_text_size"
+        const val KEY_AUTO_BACKUP_FREQUENCY = "auto_backup_frequency"
         const val KEY_CATEGORY_ORDER = "category_order"
         const val KEY_HIDDEN_CATEGORIES = "hidden_categories"
         const val KEY_CUSTOM_LOG_CATALOG = "custom_log_catalog"

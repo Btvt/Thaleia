@@ -73,6 +73,9 @@ import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.data.AppTextSize
+import com.paper.thaleia.data.AppThemeMode
+import com.paper.thaleia.data.AutoBackupFrequency
 import com.paper.thaleia.data.openNotificationSettings
 import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.LogCategory
@@ -95,6 +98,7 @@ import com.paper.thaleia.ui.core.SkinOutlinedButton
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinPrimaryButton
 import com.paper.thaleia.ui.core.SkinSectionTitle
+import com.paper.thaleia.ui.formatDateTimeForDisplay
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.openUrl
 import com.paper.thaleia.ui.theme.LocalSkin
@@ -219,6 +223,10 @@ fun SettingsRoute(
         onOpenAppearance = onOpenAppearance,
         onLanguageSelected = viewModel::setLanguage,
         onSkinSelected = viewModel::setSkin,
+        onThemeModeSelected = viewModel::setThemeMode,
+        onTextSizeSelected = viewModel::setTextSize,
+        onAutoBackupFrequencySelected = viewModel::setAutoBackupFrequency,
+        onRestoreAutoBackup = viewModel::restoreLatestAutoBackup,
         onCategoryKeyOrderChanged = viewModel::setCategoryKeyOrder,
         onCategoryEnabledChanged = viewModel::setCategoryEnabled,
         onCustomCategoryAdded = viewModel::addCustomCategory,
@@ -282,6 +290,10 @@ fun SettingsScreen(
       onOpenAppearance: () -> Unit = {},
       onLanguageSelected: (AppLanguage) -> Unit,
       onSkinSelected: (AppSkin) -> Unit,
+      onThemeModeSelected: (AppThemeMode) -> Unit = {},
+      onTextSizeSelected: (AppTextSize) -> Unit = {},
+      onAutoBackupFrequencySelected: (AutoBackupFrequency) -> Unit = {},
+      onRestoreAutoBackup: () -> Unit = {},
       onCategoryKeyOrderChanged: (List<String>) -> Unit = {},
       onCategoryEnabledChanged: (LogCategory, Boolean) -> Unit = { _, _ -> },
       onCustomCategoryAdded: (String) -> Unit = {},
@@ -466,6 +478,82 @@ fun SettingsScreen(
                         text = stringResource(R.string.appearance_title),
                         modifier = Modifier.padding(start = 8.dp),
                     )
+                }
+                Text(
+                    text = stringResource(R.string.settings_theme_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    text = stringResource(R.string.settings_theme_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(
+                    modifier = Modifier.selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AppThemeMode.entries.forEach { mode ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(
+                                    selected = uiState.themeMode == mode,
+                                    onClick = { onThemeModeSelected(mode) },
+                                    role = Role.RadioButton,
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = uiState.themeMode == mode,
+                                onClick = null,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(mode.labelRes()),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_text_size_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    text = stringResource(R.string.settings_text_size_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(
+                    modifier = Modifier.selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AppTextSize.entries.forEach { size ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(
+                                    selected = uiState.textSize == size,
+                                    onClick = { onTextSizeSelected(size) },
+                                    role = Role.RadioButton,
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = uiState.textSize == size,
+                                onClick = null,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(size.labelRes()),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -841,6 +929,59 @@ fun SettingsScreen(
 
             SkinCard(modifier = Modifier.fillMaxWidth()) {
             SkinSectionTitle(title = stringResource(R.string.settings_data_title))
+
+            Text(
+                text = stringResource(R.string.settings_backup_frequency_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.settings_backup_frequency_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            var backupFrequencyExpanded by remember { mutableStateOf(false) }
+            Box {
+                SkinOutlinedButton(
+                    onClick = { backupFrequencyExpanded = true },
+                    enabled = !uiState.isBusy,
+                ) {
+                    Text(stringResource(uiState.autoBackupFrequency.labelRes()))
+                }
+                DropdownMenu(
+                    expanded = backupFrequencyExpanded,
+                    onDismissRequest = { backupFrequencyExpanded = false },
+                ) {
+                    AutoBackupFrequency.entries.forEach { frequency ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(frequency.labelRes())) },
+                            onClick = {
+                                backupFrequencyExpanded = false
+                                onAutoBackupFrequencySelected(frequency)
+                            },
+                        )
+                    }
+                }
+            }
+            SkinOutlinedButton(
+                onClick = onRestoreAutoBackup,
+                enabled = uiState.hasAutoBackup && !uiState.isBusy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_backup_restore_action))
+            }
+            val autoBackupSavedAt = uiState.autoBackupSavedAt
+            Text(
+                text = when {
+                    uiState.hasAutoBackup && autoBackupSavedAt != null -> stringResource(
+                        R.string.settings_backup_last_saved,
+                        autoBackupSavedAt.formatDateTimeForDisplay(),
+                    )
+                    uiState.hasAutoBackup -> stringResource(R.string.settings_backup_restore_help)
+                    else -> stringResource(R.string.settings_backup_restore_none)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             SkinPrimaryButton(
                 onClick = {
@@ -1499,6 +1640,29 @@ private fun AppLanguage.labelRes(): Int = when (this) {
 }
 
 @StringRes
+private fun AppThemeMode.labelRes(): Int = when (this) {
+    AppThemeMode.SYSTEM -> R.string.settings_theme_system
+    AppThemeMode.LIGHT -> R.string.settings_theme_light
+    AppThemeMode.DARK -> R.string.settings_theme_dark
+}
+
+@StringRes
+private fun AppTextSize.labelRes(): Int = when (this) {
+    AppTextSize.SMALL -> R.string.settings_text_size_small
+    AppTextSize.DEFAULT -> R.string.settings_text_size_default
+    AppTextSize.LARGE -> R.string.settings_text_size_large
+    AppTextSize.EXTRA_LARGE -> R.string.settings_text_size_extra_large
+}
+
+@StringRes
+private fun AutoBackupFrequency.labelRes(): Int = when (this) {
+    AutoBackupFrequency.OFF -> R.string.settings_backup_frequency_off
+    AutoBackupFrequency.DAILY -> R.string.settings_backup_frequency_daily
+    AutoBackupFrequency.WEEKLY -> R.string.settings_backup_frequency_weekly
+    AutoBackupFrequency.MONTHLY -> R.string.settings_backup_frequency_monthly
+}
+
+@StringRes
 private fun SettingsError.titleRes(): Int = when (this) {
     SettingsError.EXPORT_FAILED -> R.string.settings_export_failed_title
     SettingsError.IMPORT_READ_FAILED -> R.string.settings_import_read_failed_title
@@ -1509,6 +1673,7 @@ private fun SettingsError.titleRes(): Int = when (this) {
     SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_title
     SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_title
     SettingsError.SAMPLE_RESTORE_FAILED -> R.string.settings_sample_restore_failed_title
+    SettingsError.AUTO_BACKUP_UNREADABLE -> R.string.settings_backup_unreadable_title
 }
 
 @StringRes
@@ -1522,4 +1687,5 @@ private fun SettingsError.messageRes(): Int = when (this) {
     SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_message
     SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_message
     SettingsError.SAMPLE_RESTORE_FAILED -> R.string.settings_sample_restore_failed_message
+    SettingsError.AUTO_BACKUP_UNREADABLE -> R.string.settings_backup_unreadable_message
 }

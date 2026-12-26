@@ -571,7 +571,7 @@ fun SkinSectionTitle(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     )
                     titleBadge?.invoke()
                 }
@@ -601,7 +601,7 @@ fun SkinSectionTitle(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
                 titleBadge?.invoke()
             }
@@ -621,7 +621,7 @@ fun SkinSectionTitle(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
                 titleBadge?.invoke()
             }
@@ -648,7 +648,7 @@ fun SkinSectionTitle(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
                 titleBadge?.invoke()
             }
@@ -667,7 +667,7 @@ fun SkinSectionTitle(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
                 titleBadge?.invoke()
             }
@@ -684,7 +684,7 @@ fun SkinSectionTitle(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     )
                     titleBadge?.invoke()
                 }

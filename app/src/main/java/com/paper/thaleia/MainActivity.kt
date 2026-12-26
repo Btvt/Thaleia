@@ -15,12 +15,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
+import com.paper.thaleia.data.AppTextSize
+import com.paper.thaleia.data.AppThemeMode
+import com.paper.thaleia.data.AutoBackupScheduler
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.LauncherIconManager
 import com.paper.thaleia.data.ReminderRescheduler
@@ -52,6 +58,8 @@ class MainActivity : AppCompatActivity() {
             val context = LocalContext.current.applicationContext
             val settingsStore = remember { SettingsStore(context) }
             val skin by settingsStore.skin.collectAsState()
+            val themeMode by settingsStore.themeMode.collectAsState()
+            val textSize by settingsStore.textSize.collectAsState()
             val categoryOrder by settingsStore.categoryOrder.collectAsState()
             val hiddenCategories by settingsStore.hiddenCategories.collectAsState()
             val visibleCategories = remember(categoryOrder, hiddenCategories) {
@@ -62,13 +70,29 @@ class MainActivity : AppCompatActivity() {
             val lifecycleOwner = LocalLifecycleOwner.current
             var locked by remember { mutableStateOf(settingsStore.privacy.value.isLockActive) }
             var backgroundAt by remember { mutableStateOf(0L) }
-            val darkTheme = isSystemInDarkTheme()
-            LaunchedEffect(skin) { LauncherIconManager.apply(context, skin) }
+            val systemDarkTheme = isSystemInDarkTheme()
+            val darkTheme = when (themeMode) {
+                AppThemeMode.SYSTEM -> systemDarkTheme
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+            val systemDensity = LocalDensity.current
+            val scaledDensity = remember(systemDensity, textSize) {
+                Density(
+                    density = systemDensity.density,
+                    fontScale = AppTextSize.combinedFontScale(systemDensity.fontScale, textSize),
+                )
+            }
+            val currentSkin by rememberUpdatedState(skin)
+            LaunchedEffect(Unit) {
+                AutoBackupScheduler.ensureScheduled(context, settingsStore.loadAutoBackupFrequency())
+            }
             CompositionLocalProvider(
+                LocalDensity provides scaledDensity,
                 LocalCategoryOrder provides visibleCategories,
                 LocalCustomLogCatalog provides customLogCatalog,
             ) {
-            ThaleiaTheme(skin = skin) {
+            ThaleiaTheme(skin = skin, darkTheme = darkTheme) {
                 val reminderRescheduler = remember {
                     ReminderRescheduler(
                         settingsStore = settingsStore,
@@ -113,7 +137,13 @@ class MainActivity : AppCompatActivity() {
                 DisposableEffect(lifecycleOwner, privacy) {
                     val observer = LifecycleEventObserver { _, event ->
                         when (event) {
-                            Lifecycle.Event.ON_STOP -> backgroundAt = SystemClock.elapsedRealtime()
+                            Lifecycle.Event.ON_STOP -> {
+                                backgroundAt = SystemClock.elapsedRealtime()
+                                // Switch the launcher alias only after the app is in the background.
+                                // Disabling the active alias in the foreground sends some launchers
+                                // back to the home screen.
+                                LauncherIconManager.apply(context, currentSkin)
+                            }
                             Lifecycle.Event.ON_START -> {
                                 if (privacy.isLockActive) {
                                     val elapsed = if (backgroundAt == 0L) {

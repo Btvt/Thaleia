@@ -14,6 +14,13 @@ import com.paper.thaleia.data.BackupCrypto
 import com.paper.thaleia.data.AppCompatLanguagePreference
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.data.AppTextSize
+import com.paper.thaleia.data.AppThemeMode
+import com.paper.thaleia.data.AutoBackupFrequency
+import com.paper.thaleia.data.AutoBackupReadResult
+import com.paper.thaleia.data.AutoBackupScheduler
+import com.paper.thaleia.data.AutoBackupStore
+import com.paper.thaleia.data.SecurePrefs
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.GitHubUpdateChecker
 import com.paper.thaleia.data.LanguagePreference
@@ -94,6 +101,7 @@ enum class SettingsError {
     UPDATE_CHECK_FAILED,
     SAMPLE_LOAD_FAILED,
     SAMPLE_RESTORE_FAILED,
+    AUTO_BACKUP_UNREADABLE,
 }
 
 enum class SettingsMessage {
@@ -108,6 +116,11 @@ enum class SettingsMessage {
 data class SettingsUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
     val skin: AppSkin = AppSkin.DEFAULT,
+    val themeMode: AppThemeMode = AppThemeMode.DEFAULT,
+    val textSize: AppTextSize = AppTextSize.DEFAULT,
+    val autoBackupFrequency: AutoBackupFrequency = AutoBackupFrequency.DEFAULT,
+    val hasAutoBackup: Boolean = false,
+    val autoBackupSavedAt: Long? = null,
     val categoryOrder: List<LogCategory> = DEFAULT_LOG_CATEGORY_ORDER,
     val hiddenCategories: Set<LogCategory> = emptySet(),
     val customCatalog: CustomLogCatalog = CustomLogCatalog(),
@@ -144,12 +157,19 @@ class SettingsViewModel(
     private val notificationPermission: NotificationPermissionChecker,
     private val debugBackupFile: File,
     private val debugBackupPassphrase: String = "",
+    private val autoBackupStore: AutoBackupStore,
+    private val appContext: Context,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         SettingsUiState(
             language = languagePreference.current(),
             skin = settingsStore.loadSkin(),
+            themeMode = settingsStore.loadThemeMode(),
+            textSize = settingsStore.loadTextSize(),
+            autoBackupFrequency = settingsStore.loadAutoBackupFrequency(),
+            hasAutoBackup = autoBackupStore.hasBackup(),
+            autoBackupSavedAt = autoBackupStore.lastSavedAtMillis(),
             categoryOrder = settingsStore.loadCategoryOrder(),
             hiddenCategories = settingsStore.loadHiddenCategories(),
             customCatalog = settingsStore.loadCustomLogCatalog(),
@@ -167,12 +187,27 @@ class SettingsViewModel(
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            AutoBackupStore.changes.collect {
+                val hasBackup = withContext(Dispatchers.IO) { autoBackupStore.hasBackup() }
+                val savedAt = withContext(Dispatchers.IO) { autoBackupStore.lastSavedAtMillis() }
+                _uiState.update { it.copy(hasAutoBackup = hasBackup, autoBackupSavedAt = savedAt) }
+            }
+        }
+    }
+
     private var pendingExport: ThaleiaExport? = null
     private var pendingEncryptedImport: String? = null
 
     fun refresh() {
         refreshLanguage()
         val skin = settingsStore.loadSkin()
+        val themeMode = settingsStore.loadThemeMode()
+        val textSize = settingsStore.loadTextSize()
+        val autoBackupFrequency = settingsStore.loadAutoBackupFrequency()
+        val hasAutoBackup = autoBackupStore.hasBackup()
+        val autoBackupSavedAt = autoBackupStore.lastSavedAtMillis()
         val categoryOrder = settingsStore.loadCategoryOrder()
         val hiddenCategories = settingsStore.loadHiddenCategories()
         val customCatalog = settingsStore.loadCustomLogCatalog()
@@ -190,6 +225,11 @@ class SettingsViewModel(
         _uiState.update { state ->
             if (
                 state.skin == skin &&
+                state.themeMode == themeMode &&
+                state.textSize == textSize &&
+                state.autoBackupFrequency == autoBackupFrequency &&
+                state.hasAutoBackup == hasAutoBackup &&
+                state.autoBackupSavedAt == autoBackupSavedAt &&
                 state.categoryOrder == categoryOrder &&
                 state.hiddenCategories == hiddenCategories &&
                 state.customCatalog == customCatalog &&
@@ -208,6 +248,11 @@ class SettingsViewModel(
             } else {
                 state.copy(
                     skin = skin,
+                    themeMode = themeMode,
+                    textSize = textSize,
+                    autoBackupFrequency = autoBackupFrequency,
+                    hasAutoBackup = hasAutoBackup,
+                    autoBackupSavedAt = autoBackupSavedAt,
                     categoryOrder = categoryOrder,
                     hiddenCategories = hiddenCategories,
                     customCatalog = customCatalog,
@@ -243,6 +288,69 @@ class SettingsViewModel(
         if (_uiState.value.skin == skin) return
         _uiState.update { it.copy(skin = skin) }
         settingsStore.saveSkin(skin)
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        if (_uiState.value.themeMode == mode) return
+        _uiState.update { it.copy(themeMode = mode) }
+        settingsStore.saveThemeMode(mode)
+    }
+
+    fun setTextSize(size: AppTextSize) {
+        if (_uiState.value.textSize == size) return
+        _uiState.update { it.copy(textSize = size) }
+        settingsStore.saveTextSize(size)
+    }
+
+    fun setAutoBackupFrequency(frequency: AutoBackupFrequency) {
+        if (_uiState.value.autoBackupFrequency == frequency) return
+        _uiState.update { it.copy(autoBackupFrequency = frequency) }
+        settingsStore.saveAutoBackupFrequency(frequency)
+        viewModelScope.launch {
+            AutoBackupScheduler.apply(appContext, frequency)
+        }
+    }
+
+    /** Loads the newest automatic backup and opens the usual import confirmation. */
+    fun restoreLatestAutoBackup() {
+        if (_uiState.value.isBusy) return
+        _uiState.update { it.copy(isBusy = true, error = null, message = null) }
+        viewModelScope.launch {
+            try {
+                val read = withContext(Dispatchers.IO) {
+                    autoBackupStore.readLatest(SecurePrefs.databasePassphrase(appContext))
+                }
+                when (read) {
+                    AutoBackupReadResult.Missing -> _uiState.update {
+                        it.copy(isBusy = false, hasAutoBackup = false, autoBackupSavedAt = null)
+                    }
+                    AutoBackupReadResult.Unreadable -> {
+                        val hasBackup = withContext(Dispatchers.IO) { autoBackupStore.hasBackup() }
+                        val savedAt = withContext(Dispatchers.IO) { autoBackupStore.lastSavedAtMillis() }
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                hasAutoBackup = hasBackup,
+                                autoBackupSavedAt = savedAt,
+                                error = SettingsError.AUTO_BACKUP_UNREADABLE,
+                            )
+                        }
+                    }
+                    is AutoBackupReadResult.Success -> {
+                        val decoded = withContext(Dispatchers.IO) {
+                            decodeImportedData(read.plain)
+                        }
+                        handleDecodedImport(decoded)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(isBusy = false, error = SettingsError.IMPORT_READ_FAILED)
+                }
+            }
+        }
     }
 
     fun setCategoryOrder(order: List<LogCategory>) {
@@ -698,14 +806,21 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 repository.deleteAllData()
+                withContext(Dispatchers.IO) { autoBackupStore.deleteAll() }
                 settingsStore.clear()
                 languagePreference.set(AppLanguage.SYSTEM)
                 reminderScheduler.cancelAll()
+                AutoBackupScheduler.apply(appContext, AutoBackupFrequency.DEFAULT)
                 _uiState.update {
                     it.copy(
                         isBusy = false,
                         language = AppLanguage.SYSTEM,
                         skin = AppSkin.DEFAULT,
+                        themeMode = AppThemeMode.DEFAULT,
+                        textSize = AppTextSize.DEFAULT,
+                        autoBackupFrequency = AutoBackupFrequency.DEFAULT,
+                        hasAutoBackup = false,
+                        autoBackupSavedAt = null,
                         categoryOrder = DEFAULT_LOG_CATEGORY_ORDER,
                         hiddenCategories = emptySet(),
                         customCatalog = CustomLogCatalog(),
@@ -1008,7 +1123,9 @@ class SettingsViewModel(
                         updateChecker = GitHubUpdateChecker(),
                         notificationPermission = AndroidNotificationPermissionChecker(appContext),
                         debugBackupFile = File(appContext.filesDir, "debug_original_data.thaleia"),
-                        debugBackupPassphrase = com.paper.thaleia.data.SecurePrefs.databasePassphrase(appContext),
+                        debugBackupPassphrase = SecurePrefs.databasePassphrase(appContext),
+                        autoBackupStore = AutoBackupStore(appContext),
+                        appContext = appContext,
                     )
                 }
             }
