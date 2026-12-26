@@ -20,17 +20,27 @@ object LauncherIconManager {
     fun apply(context: Context, skin: AppSkin) {
         val packageManager = context.packageManager
         val packageName = context.packageName
+        // Enable the new alias before disabling the old one. Disabling the active alias
+        // first makes the launcher drop the app and can keep the old icon cached.
+        val target = ComponentName(packageName, "$ALIAS_PACKAGE.${aliasName(skin)}")
+        if (packageManager.getComponentEnabledSetting(target) !=
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        ) {
+            packageManager.setComponentEnabledSetting(
+                target,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        }
         AppSkin.entries.forEach { entry ->
+            if (entry == skin) return@forEach
             val component = ComponentName(packageName, "$ALIAS_PACKAGE.${aliasName(entry)}")
-            val state = if (entry == skin) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
+            if (packageManager.getComponentEnabledSetting(component) !=
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
-            if (packageManager.getComponentEnabledSetting(component) != state) {
+            ) {
                 packageManager.setComponentEnabledSetting(
                     component,
-                    state,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                     PackageManager.DONT_KILL_APP,
                 )
             }
