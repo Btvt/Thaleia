@@ -1,6 +1,6 @@
 # Thaleia privacy policy
 
-Last updated: 25 December 2026
+Last updated: 26 December 2026
 
 Thaleia is a local period and pregnancy tracker for Android. Your data stays on your phone. Thaleia has no account, no ads, no analytics, no tracking and no cloud sync.
 
@@ -8,7 +8,8 @@ Thaleia is a local period and pregnancy tracker for Android. Your data stays on 
 
 - Thaleia does not collect or send your health data.
 - Your cycle data stays on this device, in an encrypted database.
-- The app uses the internet only for the optional update check. This check is off until you allow it.
+- The Google Play version makes no network request and has no internet permission.
+- The GitHub APK uses the internet only for the optional update check. This check is off until you allow it.
 - Data leaves the app only when you export or share it yourself.
 - You can delete all data in Settings at any time.
 
@@ -26,9 +27,9 @@ Thaleia stores the data you enter: period days, flow, symptoms, mood, discharge,
 
 ## Network use
 
-Thaleia has one network feature: the optional update check.
+The GitHub APK has one network feature: the optional update check. The Google Play version has no update check and no internet permission, so it makes no network requests.
 
-- It is off until you allow it in the first-launch prompt. You can turn it on or off in Settings > Updates.
+- In the GitHub APK, the update check is off until you allow it in the first-launch prompt. You can turn it on or off in Settings > Updates.
 - When it is on, the app asks GitHub for the latest Thaleia release (the public GitHub API). It sends no cycle data, no personal data and no account details.
 - As with any internet request, GitHub can see the IP address of the request and standard request details. GitHub handles this data under the GitHub privacy statement.
 - When the update check is off, the app makes no network requests.
@@ -43,7 +44,7 @@ Thaleia has one network feature: the optional update check.
 
 ## Permissions
 
-- Internet: only for the optional update check.
+- Internet (GitHub APK only): for the optional update check. The Google Play version does not request internet access.
 - Notifications: for local reminders. Reminders are created on the device. Notifications never contain dates, symptoms or notes.
 - Camera: only to scan a partner QR code. The app does not need the camera to work.
 - Background work permissions (wake lock, start at boot, foreground service): used by Android WorkManager for local reminders and automatic backup.
@@ -76,7 +77,7 @@ Questions or requests: open an issue at [github.com/Btvt/Thaleia/issues](https:/
 
 # Politique de confidentialité de Thaleia
 
-Dernière mise à jour : 25 décembre 2026
+Dernière mise à jour : 26 décembre 2026
 
 Thaleia est une application Android de suivi local des règles et de la grossesse. Vos données restent sur votre téléphone. Thaleia n'a ni compte, ni publicité, ni analyse, ni suivi, ni synchronisation dans le cloud.
 
@@ -84,7 +85,8 @@ Thaleia est une application Android de suivi local des règles et de la grossess
 
 - Thaleia ne collecte ni n'envoie vos données de santé.
 - Vos données de cycle restent sur cet appareil, dans une base de données chiffrée.
-- L'application n'utilise Internet que pour la vérification optionnelle des mises à jour. Cette vérification est désactivée jusqu'à ce que vous l'autorisiez.
+- La version Google Play n'effectue aucune requête réseau et ne demande pas l'autorisation Internet.
+- L'APK GitHub n'utilise Internet que pour la vérification optionnelle des mises à jour. Cette vérification est désactivée jusqu'à ce que vous l'autorisiez.
 - Les données ne quittent l'application que lorsque vous les exportez ou les partagez vous-même.
 - Vous pouvez supprimer toutes les données dans Paramètres à tout moment.
 
@@ -102,9 +104,9 @@ Thaleia enregistre les données que vous saisissez : jours de règle, flux, symp
 
 ## Utilisation du réseau
 
-Thaleia a une seule fonction réseau : la vérification optionnelle des mises à jour.
+L'APK GitHub a une seule fonction réseau : la vérification optionnelle des mises à jour. La version Google Play n'a pas de vérification des mises à jour et pas d'autorisation Internet : elle n'effectue aucune requête réseau.
 
-- Elle est désactivée jusqu'à ce que vous l'autorisiez au premier lancement. Vous pouvez l'activer ou la désactiver dans Paramètres > Mises à jour.
+- Dans l'APK GitHub, la vérification est désactivée jusqu'à ce que vous l'autorisiez au premier lancement. Vous pouvez l'activer ou la désactiver dans Paramètres > Mises à jour.
 - Lorsqu'elle est activée, l'application demande à GitHub la dernière version de Thaleia (API publique GitHub). Elle n'envoie aucune donnée de cycle, aucune donnée personnelle et aucun identifiant de compte.
 - Comme pour toute requête Internet, GitHub peut voir l'adresse IP de la requête et les détails standards de la requête. GitHub traite ces données selon sa propre politique de confidentialité.
 - Lorsque la vérification est désactivée, l'application n'effectue aucune requête réseau.
@@ -119,7 +121,7 @@ Thaleia a une seule fonction réseau : la vérification optionnelle des mises à
 
 ## Autorisations
 
-- Internet : uniquement pour la vérification optionnelle des mises à jour.
+- Internet (APK GitHub uniquement) : pour la vérification optionnelle des mises à jour. La version Google Play ne demande pas l'accès à Internet.
 - Notifications : pour les rappels locaux. Les rappels sont créés sur l'appareil. Les notifications ne contiennent jamais de dates, de symptômes ou de notes.
 - Appareil photo : uniquement pour scanner un code QR de partenaire. L'application n'a pas besoin de l'appareil photo pour fonctionner.
 - Autorisations de travail en arrière-plan (verrou d'éveil, démarrage, service au premier plan) : utilisées par Android WorkManager pour les rappels locaux et la sauvegarde automatique.

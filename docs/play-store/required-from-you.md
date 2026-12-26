@@ -11,7 +11,7 @@ The text answers, policies and store graphics are ready in this folder. This fil
 | 3 | Support email | You do this | Use an email address you check. Type it in Play Console > Store settings. It is not stored in this repo. |
 | 4 | Public privacy policy link | You do this | Push `docs/` to `main`, then turn on GitHub Pages (branch `main`, folder `/docs`). The link becomes `https://btvt.github.io/Thaleia/privacy-policy.html`. |
 | 5 | Upload keystore backup | You do this | Copy your release keystore file and its passwords to a safe place (for example a password manager). Play App Signing needs the same upload key for every update. |
-| 6 | AAB file | Ready | Download `Thaleia-X.Y.Z.aab` from the Assets list of the latest GitHub release. See [README.md](README.md#aab-from-github-releases). |
+| 6 | AAB file | Ready | Download `Thaleia-X.Y.Z.aab` from the Assets list of the latest GitHub release. It is the Play build: no update check, no internet permission. See [README.md](README.md#aab-from-github-releases). |
 | 7 | App icon 512 x 512 | Ready | `docs/play-store/graphics/icon-512.png`. Rebuild with `python docs/play-store/graphics/make_graphics.py` if the skins change. |
 | 8 | Feature graphic 1024 x 500 | Ready | `docs/play-store/graphics/feature-graphic.png`. Replace it if you want a different image. |
 | 9 | Listing text (EN and FR) | Ready | Copy from [listing.md](listing.md). |
@@ -33,6 +33,6 @@ The text answers, policies and store graphics are ready in this folder. This fil
 
 ## Notes
 
-- The release workflow now adds `Thaleia-X.Y.Z.aab` to every GitHub release. You do not need to build it by hand.
+- The release workflow adds `Thaleia-X.Y.Z.aab` (the Play build) to every GitHub release. You do not need to build it by hand. The APK on GitHub is a different build that keeps the optional GitHub update check.
 - The app is free, has no ads and no in-app purchases, so you do not need a Google Play Billing setup or a merchant account.
 - If Play asks for a newer target API level later, update `targetSdk` in `app/build.gradle.kts` and release a new version.

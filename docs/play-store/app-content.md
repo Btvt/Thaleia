@@ -51,14 +51,13 @@ Use these answers in Play Console > App content.
 
 ## Permissions and sensitive access
 
-Current merged manifest uses:
+The Play build manifest uses:
 
-- `INTERNET`: optional GitHub update check only.
 - `POST_NOTIFICATIONS`: local reminders.
 - `CAMERA`: optional QR scan for partner sharing. Camera hardware is not required.
 - `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`: added by AndroidX WorkManager for local reminders and automatic backup.
 
-No location, contacts, microphone, SMS, call log, broad photo/video, or health platform permissions are requested.
+No location, contacts, microphone, SMS, call log, broad photo/video, or health platform permissions are requested. The Play build also does not request `INTERNET`. Only the separate GitHub APK uses `INTERNET` for its optional update check.
 
 ## Play Console store settings
 

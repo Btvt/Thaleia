@@ -1065,6 +1065,7 @@ fun SettingsScreen(
 
             SkinCard(modifier = Modifier.fillMaxWidth()) {
             SkinSectionTitle(title = stringResource(R.string.settings_authorizations_title))
+            if (BuildConfig.UPDATE_CHECK_ENABLED) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1090,6 +1091,7 @@ fun SettingsScreen(
                     checked = uiState.updateChecksEnabled,
                     onCheckedChange = onUpdateChecksEnabledChanged,
                 )
+            }
             }
             Text(
                 text = stringResource(R.string.settings_notifications_authorization_title),
@@ -1125,6 +1127,7 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (BuildConfig.UPDATE_CHECK_ENABLED) {
             SkinOutlinedButton(
                 onClick = onCheckForUpdates,
                 enabled = !uiState.isCheckingForUpdates && uiState.updateChecksEnabled,
@@ -1139,6 +1142,7 @@ fun SettingsScreen(
                         },
                     ),
                 )
+            }
             }
             SkinOutlinedButton(
                 onClick = onOpenPatchNotes,

@@ -8,10 +8,6 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-interface UpdateChecker {
-    suspend fun fetchLatestRelease(): ReleaseInfo?
-}
-
 class GitHubUpdateChecker(
     private val latestReleaseUrl: String = LATEST_RELEASE_URL,
 ) : UpdateChecker {

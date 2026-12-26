@@ -30,6 +30,11 @@ An AAB is the upload format Google Play uses. It is a ZIP-like package with the 
 
 An AAB is required for new apps and updates on Google Play. You cannot publish an APK as a new app. An AAB also cannot be installed directly on a phone; it is only for upload to Play.
 
+The app has two flavors in `app/build.gradle.kts`:
+
+- `play`: the build for Google Play. It has no update check and no internet permission. It makes no network requests.
+- `github`: the build for GitHub releases. It keeps the optional GitHub update check.
+
 The signing settings in `app/build.gradle.kts` already apply to the release build type. Build the signed AAB locally with the same four keystore variables used for the release APK:
 
 ```bash
@@ -37,26 +42,27 @@ export THALEIA_KEYSTORE_PATH=/path/to/release.keystore
 export THALEIA_KEYSTORE_PASSWORD=...
 export THALEIA_KEY_ALIAS=...
 export THALEIA_KEY_PASSWORD=...
-./gradlew :app:bundleRelease -PappVersionName=1.0.0
+./gradlew :app:bundlePlayRelease -PappVersionName=1.0.0
 ```
 
-The file is at `app/build/outputs/bundle/release/app-release.aab`. Upload that file to Play Console.
+The file is at `app/build/outputs/bundle/playRelease/app-play-release.aab`. Upload that file to Play Console.
 
 ### AAB from GitHub releases
 
-The release workflow (`.github/workflows/android.yml`) now builds the signed AAB together with the APKs. Every new GitHub release has three assets:
+The release workflow (`.github/workflows/android.yml`) builds the signed Play AAB together with the GitHub APKs. Every new GitHub release has three assets:
 
-- `Thaleia-X.Y.Z.aab`: upload this file to Play Console.
-- `Thaleia-X.Y.Z.apk`: signed APK for direct install from GitHub.
-- `Thaleia-X.Y.Z-debug.apk`: test build with the `.debug` suffix.
+- `Thaleia-X.Y.Z.aab`: the `play` build. Upload this file to Play Console.
+- `Thaleia-X.Y.Z.apk`: the `github` build. Signed APK for direct install from GitHub, with the optional update check.
+- `Thaleia-X.Y.Z-debug.apk`: GitHub debug test build with the `.debug` suffix.
 
 To get the AAB, open the latest release at `https://github.com/Btvt/Thaleia/releases`, then download `Thaleia-X.Y.Z.aab` from the Assets list. You can also run the workflow by hand from the Actions tab with a version number.
 
-There is also a debug bundle task (`bundleDebug`), which writes `app-debug.aab`. Do not upload it to Play. It uses the debug key and the `.debug` package name. Like any AAB, it cannot be installed on a phone directly. Use the debug APK for local testing.
+There are also debug bundle tasks (`bundleGithubDebug`, `bundlePlayDebug`), which write debug AABs. Do not upload them to Play. They use the debug key and the `.debug` package name. Like any AAB, they cannot be installed on a phone directly. Use the debug APK for local testing.
 
 Notes:
 
 - Play App Signing: the keystore you use signs the upload key. Google keeps the app signing key and signs the APKs for users. Keep a safe backup of your keystore and passwords.
+- The Play build and the GitHub APK have the same package name but different signing keys. A user cannot install the GitHub APK over the Play app, or the Play app over the GitHub APK, without uninstalling first.
 - The version code is computed from the version name (`major * 10000 + minor * 100 + patch`). It must increase for every upload. Use a new `appVersionName` for each Play upload.
 - Target SDK 37 satisfies the current Play target API requirement.
 

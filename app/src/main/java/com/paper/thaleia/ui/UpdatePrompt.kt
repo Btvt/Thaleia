@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
-import com.paper.thaleia.data.GitHubUpdateChecker
+import com.paper.thaleia.data.UpdateCheckerProvider
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.domain.ReleaseInfo
 import com.paper.thaleia.domain.isNewerVersion
@@ -27,7 +27,8 @@ import java.time.LocalDate
 @Composable
 fun UpdatePrompts(settingsStore: SettingsStore) {
     val context = LocalContext.current.applicationContext
-    val updateChecker = remember { GitHubUpdateChecker() }
+    if (!BuildConfig.UPDATE_CHECK_ENABLED) return
+    val updateChecker = remember { UpdateCheckerProvider.create() }
     var consentAsked by remember { mutableStateOf(settingsStore.hasUpdateCheckConsent()) }
     var updateChecksEnabled by remember { mutableStateOf(settingsStore.loadUpdateChecksEnabled()) }
     var availableUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Only the GitHub build has the optional update check. The Play build has no network permission. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+</manifest>

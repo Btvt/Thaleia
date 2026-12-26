@@ -22,12 +22,12 @@ import com.paper.thaleia.data.AutoBackupScheduler
 import com.paper.thaleia.data.AutoBackupStore
 import com.paper.thaleia.data.SecurePrefs
 import com.paper.thaleia.data.CycleRepository
-import com.paper.thaleia.data.GitHubUpdateChecker
 import com.paper.thaleia.data.LanguagePreference
 import com.paper.thaleia.data.NotificationPermissionChecker
 import com.paper.thaleia.data.ReminderScheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.UpdateChecker
+import com.paper.thaleia.data.UpdateCheckerProvider
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.AutoLockTimeout
@@ -856,6 +856,7 @@ class SettingsViewModel(
     }
 
     fun setUpdateChecksEnabled(enabled: Boolean) {
+        if (!BuildConfig.UPDATE_CHECK_ENABLED) return
         if (_uiState.value.updateChecksEnabled == enabled) return
         settingsStore.saveUpdateChecksEnabled(enabled)
         _uiState.update {
@@ -868,6 +869,7 @@ class SettingsViewModel(
     }
 
     fun checkForUpdates() {
+        if (!BuildConfig.UPDATE_CHECK_ENABLED) return
         if (_uiState.value.isCheckingForUpdates) return
         if (!_uiState.value.updateChecksEnabled) return
         _uiState.update {
@@ -1120,7 +1122,7 @@ class SettingsViewModel(
                         settingsStore = SettingsStore(appContext),
                         reminderScheduler = WorkManagerReminderScheduler(appContext),
                         languagePreference = AppCompatLanguagePreference,
-                        updateChecker = GitHubUpdateChecker(),
+                        updateChecker = UpdateCheckerProvider.create(),
                         notificationPermission = AndroidNotificationPermissionChecker(appContext),
                         debugBackupFile = File(appContext.filesDir, "debug_original_data.thaleia"),
                         debugBackupPassphrase = SecurePrefs.databasePassphrase(appContext),

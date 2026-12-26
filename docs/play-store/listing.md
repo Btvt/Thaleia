@@ -27,7 +27,7 @@ Thaleia is a private period and cycle tracker for Android. Your data stays on yo
 • Encrypted local database, app lock with PIN or biometric, screenshot blocking.
 • Automatic encrypted backup on your phone, plus encrypted export and import.
 • Partner sharing with an encrypted QR code that you create yourself.
-• Optional daily update check on GitHub. It is off by default. Turn it off to stop all network use.
+• Works fully offline. The Play version makes no network request.
 
 Important: Thaleia is not a medical device. Estimates are not a method of contraception. For health concerns, talk to a health professional.
 
@@ -56,7 +56,7 @@ Thaleia est une application Android privée de suivi des règles et du cycle. Vo
 • Base de données locale chiffrée, verrouillage par code PIN ou biométrie, blocage des captures d'écran.
 • Sauvegarde automatique chiffrée sur votre téléphone, export et import chiffrés.
 • Partage avec un partenaire par code QR chiffré que vous créez vous-même.
-• Vérification optionnelle des mises à jour sur GitHub, une fois par jour. Elle est désactivée par défaut. Désactivez-la pour arrêter toute utilisation du réseau.
+• Fonctionne entièrement hors ligne. La version Play n'effectue aucune requête réseau.
 
 Important : Thaleia n'est pas un dispositif médical. Les estimations ne sont pas une méthode de contraception. Pour toute question de santé, parlez-en à un professionnel de santé.
 
