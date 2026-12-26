@@ -102,3 +102,7 @@ See [LICENSE](LICENSE) for the full licence text.
 
 Thaleia is built with a simple philosophy: no ads, no tracking, no accounts, no subscriptions and no paywalls. Your cycle data stays on your device.
 Forks and modified versions are welcome, but they are independent projects. Please clearly identify modified versions and do not imply that they are official Thaleia releases.
+
+## Google Play Store
+
+Play Store listing text, Data safety answers, App content answers, the public privacy policy and the AAB build steps are in [docs/play-store/README.md](docs/play-store/README.md).
