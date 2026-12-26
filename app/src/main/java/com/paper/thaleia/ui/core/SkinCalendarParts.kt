@@ -7,9 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.paper.thaleia.R
@@ -42,6 +46,7 @@ import com.paper.thaleia.domain.CalendarDayDisplay
 import com.paper.thaleia.domain.CyclePhase
 import com.paper.thaleia.domain.FlowLevel
 import com.paper.thaleia.domain.LogCategory
+import com.paper.thaleia.domain.LogLabel
 import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.codeRes
 import com.paper.thaleia.ui.iconRes
@@ -313,6 +318,7 @@ fun SkinCalendarHeader(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SkinCalendarCell(
     date: LocalDate,
@@ -328,6 +334,9 @@ fun SkinCalendarCell(
     isSelected: Boolean,
     display: CalendarDayDisplay,
     description: String,
+    aspectRatio: Float = 1.2f,
+    iconSize: Dp = 10.dp,
+    wrapLabels: Boolean = false,
     onClick: () -> Unit,
 ) {
     val skin = LocalAppSkin.current
@@ -452,7 +461,7 @@ fun SkinCalendarCell(
         modifier = Modifier
             .padding(2.dp)
             .fillMaxWidth()
-            .aspectRatio(1.2f)
+            .aspectRatio(aspectRatio)
             .clickable(onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -532,7 +541,13 @@ fun SkinCalendarCell(
             fontWeight = if (isToday || isLogged || isSelected) FontWeight.Bold else FontWeight.Normal,
             textDecoration = if (skin == AppSkin.EDITORIAL && isToday) TextDecoration.Underline else null,
             color = dateColor,
-            modifier = Modifier.align(Alignment.Center),
+            modifier = if (wrapLabels) {
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 16.dp)
+            } else {
+                Modifier.align(Alignment.Center)
+            },
         )
         if (showFlow ||
             display.hasNote ||
@@ -540,54 +555,101 @@ fun SkinCalendarCell(
             displayedLabels.isNotEmpty() ||
             display.hiddenLabelCount > 0
         ) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 2.dp, end = 2.dp, bottom = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(1.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (showFlow) {
-                    Icon(
-                        painter = painterResource(display.flow.iconRes()),
-                        contentDescription = null,
-                        modifier = Modifier.size(10.dp),
-                        tint = filled ?: MaterialTheme.colorScheme.primary,
-                    )
+            if (wrapLabels) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(28.dp)
+                        .padding(start = 2.dp, end = 2.dp, bottom = 2.dp),
+                ) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.Top),
+                    ) {
+                        CellIndicators(
+                            display = display,
+                            displayedLabels = displayedLabels,
+                            showFlow = showFlow,
+                            filled = filled,
+                            markerTint = markerTint,
+                            dateColor = dateColor,
+                            iconSize = iconSize,
+                        )
+                    }
                 }
-                if (display.hasNote) {
-                    Icon(
-                        painter = painterResource(LocalSkin.current.icons.note),
-                        contentDescription = null,
-                        modifier = Modifier.size(8.dp),
-                        tint = markerTint,
-                    )
-                }
-                displayedLabels.forEach { label ->
-                    Icon(
-                        painter = painterResource(label.iconRes()),
-                        contentDescription = null,
-                        modifier = Modifier.size(10.dp),
-                        tint = markerTint,
-                    )
-                }
-                if (display.inFertileWindow) {
-                    Icon(
-                        painter = painterResource(LocalSkin.current.icons.fertile),
-                        contentDescription = null,
-                        modifier = Modifier.size(9.dp),
-                        tint = filled ?: MaterialTheme.colorScheme.secondary,
-                    )
-                }
-                if (display.hiddenLabelCount > 0) {
-                    Text(
-                        text = stringResource(R.string.calendar_day_more_symptoms_short),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = dateColor,
-                        maxLines = 1,
+            } else {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(start = 2.dp, end = 2.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(1.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CellIndicators(
+                        display = display,
+                        displayedLabels = displayedLabels,
+                        showFlow = showFlow,
+                        filled = filled,
+                        markerTint = markerTint,
+                        dateColor = dateColor,
+                        iconSize = iconSize,
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CellIndicators(
+    display: CalendarDayDisplay,
+    displayedLabels: List<LogLabel>,
+    showFlow: Boolean,
+    filled: Color?,
+    markerTint: Color,
+    dateColor: Color,
+    iconSize: Dp,
+) {
+    if (showFlow) {
+        Icon(
+            painter = painterResource(display.flow.iconRes()),
+            contentDescription = null,
+            modifier = Modifier.size(iconSize),
+            tint = filled ?: MaterialTheme.colorScheme.primary,
+        )
+    }
+    if (display.hasNote) {
+        Icon(
+            painter = painterResource(LocalSkin.current.icons.note),
+            contentDescription = null,
+            modifier = Modifier.size(iconSize * 0.8f),
+            tint = markerTint,
+        )
+    }
+    displayedLabels.forEach { label ->
+        Icon(
+            painter = painterResource(label.iconRes()),
+            contentDescription = null,
+            modifier = Modifier.size(iconSize),
+            tint = markerTint,
+        )
+    }
+    if (display.inFertileWindow) {
+        Icon(
+            painter = painterResource(LocalSkin.current.icons.fertile),
+            contentDescription = null,
+            modifier = Modifier.size(iconSize * 0.9f),
+            tint = filled ?: MaterialTheme.colorScheme.secondary,
+        )
+    }
+    if (display.hiddenLabelCount > 0) {
+        Text(
+            text = stringResource(R.string.calendar_day_more_symptoms_short),
+            style = MaterialTheme.typography.labelSmall,
+            color = dateColor,
+            maxLines = 1,
+        )
     }
 }

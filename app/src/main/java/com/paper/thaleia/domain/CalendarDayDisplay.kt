@@ -13,6 +13,7 @@ data class CalendarDayDisplay(
 fun calendarDayDisplay(
     dayLog: DayLog?,
     inFertileWindow: Boolean = false,
+    maxVisibleLabels: Int = MAX_VISIBLE_CALENDAR_LABELS,
 ): CalendarDayDisplay {
     if (dayLog == null) {
         return CalendarDayDisplay(inFertileWindow = inFertileWindow)
@@ -27,7 +28,7 @@ fun calendarDayDisplay(
             if (label != firstSymptom) add(label)
         }
     }
-    val visibleLabels = prioritized.take(MAX_VISIBLE_CALENDAR_LABELS)
+    val visibleLabels = prioritized.take(maxVisibleLabels.coerceAtLeast(0))
     return CalendarDayDisplay(
         flow = dayLog.flow,
         visibleLabels = visibleLabels,
