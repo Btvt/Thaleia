@@ -351,6 +351,39 @@ object DebugSampleData {
             day = day.plusDays(1)
         }
 
+        // Pain, sleep and libido use a 1..10 scale: one level per category per day.
+        val painLabels = LogLabel.inCategory(LogCategory.PAIN).sortedBy { it.scaleValue }
+        val sleepLabels = LogLabel.inCategory(LogCategory.SLEEP).filter { it.scaleValue != null }
+            .sortedBy { it.scaleValue }
+        val libidoLabels = LogLabel.inCategory(LogCategory.LIBIDO).sortedBy { it.scaleValue }
+        entries.values.forEach { entry ->
+            // Pain is higher on period days and lighter during pregnancy.
+            if (random.nextInt(100) < 70) {
+                val level = when {
+                    entry.isPeriodDay -> random.nextInt(4, 9)
+                    entry.isPregnancyDay -> random.nextInt(1, 5)
+                    else -> random.nextInt(1, 7)
+                }
+                entry.labels += painLabels[level - 1]
+            }
+            if (random.nextInt(100) < 60) {
+                val level = if (entry.isPregnancyDay) {
+                    random.nextInt(4, 9)
+                } else {
+                    random.nextInt(2, 10)
+                }
+                entry.labels += sleepLabels[level - 1]
+            }
+            if (random.nextInt(100) < 55) {
+                val level = when {
+                    entry.isPeriodDay -> random.nextInt(1, 5)
+                    entry.isPregnancyDay -> random.nextInt(1, 7)
+                    else -> random.nextInt(1, 10)
+                }
+                entry.labels += libidoLabels[level - 1]
+            }
+        }
+
         // "All good" only on days without other symptom labels.
         entries.values.forEach { entry ->
             if (entry.labels.none { it.category == LogCategory.SYMPTOMS } &&
@@ -360,7 +393,7 @@ object DebugSampleData {
             }
         }
 
-        // Make sure every label appears on several days, including the rare ones.
+        // Make sure every label appears on several days, including the rare ones and each scale level.
         val allLabels = LogLabel.entries.toList()
         val yearDates = entries.keys.toList()
         allLabels.forEach { label ->
@@ -370,7 +403,9 @@ object DebugSampleData {
                 val candidates = yearDates.filter { date ->
                     val entry = entries.getValue(date)
                     label !in entry.labels &&
-                        (label != LogLabel.BLOOD_CLOTS || entry.isPeriodDay)
+                        (label != LogLabel.BLOOD_CLOTS || entry.isPeriodDay) &&
+                        (label.scaleValue == null ||
+                            entry.labels.none { it.category == label.category && it.scaleValue != null })
                 }
                 if (candidates.isEmpty()) break
                 val target = entries.getValue(candidates[random.nextInt(candidates.size)])
@@ -457,6 +492,10 @@ object DebugSampleData {
     /** Adds a label and keeps single-select groups and "All good" rules valid. */
     private fun MutableSampleEntry.applyLabel(label: LogLabel) {
         when {
+            label.scaleValue != null -> {
+                labels.removeAll { it.category == label.category && it.scaleValue != null }
+                labels += label
+            }
             label.category == LogCategory.DISCHARGE ||
                 label.category == LogCategory.CONTRACEPTION -> {
                 labels.removeAll { it.category == label.category }
