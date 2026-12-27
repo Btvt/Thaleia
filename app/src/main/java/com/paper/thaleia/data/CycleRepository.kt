@@ -41,6 +41,7 @@ import com.paper.thaleia.domain.periodContaining
 import com.paper.thaleia.domain.planDayEntryImport
 import com.paper.thaleia.domain.planReproductiveEventImport
 import com.paper.thaleia.domain.pregnancyDueDateFromLmp
+import com.paper.thaleia.domain.pregnancyFillDates
 import com.paper.thaleia.domain.pregnancyStartClearDates
 import com.paper.thaleia.domain.pregnancyStartFillDates
 import com.paper.thaleia.domain.saveDayEntryValues
@@ -49,10 +50,19 @@ import com.paper.thaleia.domain.unmarkPregnancyDayValues
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 
+data class PregnancyCancelResult(
+    val dayChanges: List<Pair<LocalDate, DayEntry?>>,
+    val previousState: PregnancyState,
+    val previousPauseTracking: Boolean,
+    val previousLogs: List<PregnancyLogEntry>,
+    val previousAppointments: List<PregnancyAppointment>,
+)
+
 class CycleRepository(
     private val database: ThaleiaDatabase,
     private val settingsStore: SettingsStore,
     private val onCyclesChanged: suspend () -> Unit = {},
+    private val onPregnancyChanged: suspend () -> Unit = {},
 ) {
     private val dayEntryDao = database.dayEntryDao()
 
@@ -216,6 +226,7 @@ class CycleRepository(
         customLabels: Set<String> = emptySet(),
         note: String? = null,
         weightKg: Float? = null,
+        today: LocalDate = LocalDate.now(),
     ): DayEntry? {
         val profileId = activeProfileId()
         val previousState = database.withTransaction {
@@ -234,6 +245,9 @@ class CycleRepository(
             )
             previous
         }
+        if (isPregnancyDay && previousState?.isPregnancyDay != true) {
+            fillPregnancyDaysFrom(date, today)
+        }
         if (previousState?.isPregnancyDay == true || isPregnancyDay) {
             syncPregnancyStartFromEntries(
                 fallbackAfter = if (!isPregnancyDay && previousState?.isPregnancyDay == true) date else null,
@@ -243,7 +257,10 @@ class CycleRepository(
         return previousState
     }
 
-    suspend fun markPregnancyDay(date: LocalDate): List<Pair<LocalDate, DayEntry?>> {
+    suspend fun markPregnancyDay(
+        date: LocalDate,
+        today: LocalDate = LocalDate.now(),
+    ): List<Pair<LocalDate, DayEntry?>> {
         val profileId = activeProfileId()
         val previousState = database.withTransaction {
             val previous = dayEntryDao.get(profileId, date)
@@ -251,9 +268,52 @@ class CycleRepository(
             dayEntryDao.upsert(updated.toEntity(profileId))
             previous
         }
+        val fillChanges = fillPregnancyDaysFrom(date, today, skipDate = date)
         val syncChanges = syncPregnancyStartFromEntries()
         notifyCyclesChanged()
-        return mergeChanges(listOf(date to previousState), syncChanges)
+        return mergeChanges(
+            listOf(date to previousState),
+            mergeChanges(fillChanges, syncChanges),
+        )
+    }
+
+    /**
+     * Marks every day from [date] up to today as a pregnancy day, limited to the pregnancy
+     * phase: it stops at the due date when the pregnancy is already over. Days that are
+     * already pregnancy days stay unchanged.
+     */
+    private suspend fun fillPregnancyDaysFrom(
+        date: LocalDate,
+        today: LocalDate,
+        skipDate: LocalDate? = null,
+    ): List<Pair<LocalDate, DayEntry?>> {
+        val profileId = activeProfileId()
+        val state = settingsStore.loadPregnancyState()
+        if (!state.active) return emptyList()
+        val currentStart = state.effectiveStartDate()
+        val currentDue = state.dueDate
+            ?: currentStart?.let { pregnancyDueDateFromLmp(it, state.termWeeks) }
+        val due = if (currentStart != null && date.isBefore(currentStart)) {
+            pregnancyDueDateFromLmp(date, state.termWeeks)
+        } else {
+            currentDue
+        }
+        val fillDates = pregnancyFillDates(date, due, today)
+        val entriesByDate = dayEntryDao.getAll(profileId).associateBy { it.date }
+        val changes = mutableListOf<Pair<LocalDate, DayEntry?>>()
+        database.withTransaction {
+            fillDates.forEach { day ->
+                if (day == skipDate) return@forEach
+                val previous = entriesByDate[day]
+                if (previous?.isPregnancyDay != true) {
+                    dayEntryDao.upsert(
+                        markPregnancyDayValues(previous?.toValues(), day).toEntity(profileId),
+                    )
+                    changes.add(day to previous)
+                }
+            }
+        }
+        return changes
     }
 
     suspend fun unmarkPregnancyDay(date: LocalDate): List<Pair<LocalDate, DayEntry?>> {
@@ -420,6 +480,72 @@ class CycleRepository(
 
     suspend fun restorePregnancyState(state: PregnancyState) {
         settingsStore.savePregnancyState(state)
+        onPregnancyChanged()
+        notifyCyclesChanged()
+    }
+
+    /**
+     * Cancels a pregnancy started by mistake: turns pregnancy mode off, clears the pregnancy day
+     * marks and the pregnancy data, and restores the previous reminder pause setting. Returns
+     * everything needed to undo the cancellation, or null when no pregnancy is active.
+     */
+    suspend fun cancelPregnancy(today: LocalDate = LocalDate.now()): PregnancyCancelResult? {
+        val profileId = activeProfileId()
+        val state = settingsStore.loadPregnancyState()
+        if (!state.active) return null
+        val reminders = settingsStore.loadReminderSettings()
+        val previousLogs = settingsStore.loadPregnancyLogs()
+        val previousAppointments = settingsStore.loadPregnancyAppointments()
+        val dayChanges = mutableListOf<Pair<LocalDate, DayEntry?>>()
+        database.withTransaction {
+            dayEntryDao.getAll(profileId)
+                .filter { it.isPregnancyDay }
+                .forEach { entry ->
+                    val updated = unmarkPregnancyDayValues(entry.toValues())
+                    if (updated != null) {
+                        dayEntryDao.upsert(updated.toEntity(profileId))
+                    } else {
+                        dayEntryDao.delete(profileId, entry.date)
+                    }
+                    dayChanges.add(entry.date to entry)
+                }
+        }
+        settingsStore.savePregnancyLogs(emptyList())
+        settingsStore.savePregnancyAppointments(emptyList())
+        settingsStore.saveReminderSettings(
+            reminders.copy(pauseTracking = state.previousPauseTracking),
+        )
+        settingsStore.savePregnancyState(
+            state.copy(
+                active = false,
+                endedOn = today,
+                dueDate = null,
+                startDate = null,
+                babyName = "",
+            ),
+        )
+        onPregnancyChanged()
+        notifyCyclesChanged()
+        return PregnancyCancelResult(
+            dayChanges = dayChanges,
+            previousState = state,
+            previousPauseTracking = reminders.pauseTracking,
+            previousLogs = previousLogs,
+            previousAppointments = previousAppointments,
+        )
+    }
+
+    /** Puts back a pregnancy cancelled with [cancelPregnancy]. */
+    suspend fun restoreCancelledPregnancy(result: PregnancyCancelResult) {
+        restoreDayEntries(result.dayChanges)
+        settingsStore.savePregnancyLogs(result.previousLogs)
+        settingsStore.savePregnancyAppointments(result.previousAppointments)
+        val reminders = settingsStore.loadReminderSettings()
+        settingsStore.saveReminderSettings(
+            reminders.copy(pauseTracking = result.previousPauseTracking),
+        )
+        settingsStore.savePregnancyState(result.previousState)
+        onPregnancyChanged()
         notifyCyclesChanged()
     }
 

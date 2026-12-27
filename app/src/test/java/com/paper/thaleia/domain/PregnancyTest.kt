@@ -122,6 +122,48 @@ class PregnancyTest {
     }
 
     @Test
+    fun `setting an earlier pregnancy day fills up to today`() {
+        val today = LocalDate.of(2026, 3, 10)
+        val due = LocalDate.of(2026, 9, 1)
+        val dates = pregnancyFillDates(LocalDate.of(2026, 3, 7), due, today)
+
+        assertEquals(
+            listOf(
+                LocalDate.of(2026, 3, 7),
+                LocalDate.of(2026, 3, 8),
+                LocalDate.of(2026, 3, 9),
+                today,
+            ),
+            dates,
+        )
+    }
+
+    @Test
+    fun `setting a pregnancy day when the pregnancy is over stops at the due date`() {
+        val today = LocalDate.of(2026, 10, 10)
+        val due = LocalDate.of(2026, 10, 1)
+        val dates = pregnancyFillDates(LocalDate.of(2026, 9, 29), due, today)
+
+        assertEquals(
+            listOf(
+                LocalDate.of(2026, 9, 29),
+                LocalDate.of(2026, 9, 30),
+                due,
+            ),
+            dates,
+        )
+    }
+
+    @Test
+    fun `setting a pregnancy day after today marks only that day`() {
+        val today = LocalDate.of(2026, 3, 10)
+        val due = LocalDate.of(2026, 9, 1)
+        val future = LocalDate.of(2026, 3, 12)
+
+        assertEquals(listOf(future), pregnancyFillDates(future, due, today))
+    }
+
+    @Test
     fun `moving the pregnancy start later clears the days in between`() {
         val oldStart = LocalDate.of(2026, 1, 1)
         val newStart = LocalDate.of(2026, 1, 3)

@@ -333,6 +333,11 @@
     <string name="calendar_range_confirm_range">Log the period from %1$s to %2$s?</string>
     <string name="calendar_range_logged">Period logged.</string>
     <string name="calendar_period_removed">Period removed.</string>
+    <string name="calendar_pregnancy_removed">Pregnancy removed.</string>
+    <string name="calendar_remove_pregnancy_title">Remove pregnancy?</string>
+    <string name="calendar_remove_pregnancy_message">This turns off pregnancy mode and removes the pregnancy days. Use it if you turned on pregnancy by mistake.</string>
+    <string name="calendar_remove_pregnancy_range">Pregnancy: %1$s to %2$s</string>
+    <string name="calendar_remove_pregnancy_confirm">Remove pregnancy</string>
     <string name="calendar_remove_dialog_title">Remove period day?</string>
     <string name="calendar_remove_dialog_message">%1$s is a period day.</string>
     <string name="calendar_remove_dialog_period">Period: %1$s to %2$s</string>

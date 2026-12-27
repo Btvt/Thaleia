@@ -130,6 +130,33 @@ fun pregnancyStartClearDates(oldStart: LocalDate, newStart: LocalDate): List<Loc
     return dates
 }
 
+/**
+ * Last day to mark as pregnancy when a day is set as a pregnancy day.
+ * It is today, capped at the due date when the pregnancy is already over.
+ */
+fun pregnancyFillEndDate(dueDate: LocalDate?, today: LocalDate): LocalDate =
+    if (dueDate != null && dueDate.isBefore(today)) dueDate else today
+
+/**
+ * Days to mark as pregnancy days when [date] is set as a pregnancy day: from [date] up to the
+ * fill end date. A day after the end marks only itself.
+ */
+fun pregnancyFillDates(
+    date: LocalDate,
+    dueDate: LocalDate?,
+    today: LocalDate,
+): List<LocalDate> {
+    val end = pregnancyFillEndDate(dueDate, today)
+    if (date.isAfter(end)) return listOf(date)
+    val dates = mutableListOf<LocalDate>()
+    var day = date
+    while (!day.isAfter(end)) {
+        dates.add(day)
+        day = day.plusDays(1)
+    }
+    return dates
+}
+
 /** Trimester for a gestational week: first before week 14, second before week 28, else third. */
 fun pregnancyTrimesterForWeek(week: Int): Int = when {
     week < 14 -> 1

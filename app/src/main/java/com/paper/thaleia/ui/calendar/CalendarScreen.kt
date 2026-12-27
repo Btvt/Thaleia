@@ -204,6 +204,7 @@ fun CalendarRoute(
         onConfirmLogRange = viewModel::confirmLogRange,
         onConfirmRemoveDay = viewModel::confirmRemoveDay,
         onConfirmRemovePeriod = viewModel::confirmRemovePeriod,
+        onConfirmRemovePregnancy = viewModel::confirmRemovePregnancy,
         onTogglePeriodDay = viewModel::onTogglePeriodDay,
         onTogglePregnancyDay = viewModel::onTogglePregnancyDay,
         onUndo = viewModel::undoLastChange,
@@ -236,6 +237,7 @@ fun CalendarScreen(
     onConfirmLogRange: () -> Unit,
     onConfirmRemoveDay: () -> Unit,
     onConfirmRemovePeriod: () -> Unit,
+    onConfirmRemovePregnancy: () -> Unit = {},
     onTogglePeriodDay: (Boolean) -> Unit,
     onTogglePregnancyDay: (Boolean) -> Unit = {},
     onUndo: () -> Unit,
@@ -250,6 +252,7 @@ fun CalendarScreen(
             CalendarMessage.DAY_DETAILS_DELETED -> stringResource(R.string.calendar_details_deleted)
             CalendarMessage.RANGE_LOGGED -> stringResource(R.string.calendar_range_logged)
             CalendarMessage.PERIOD_REMOVED -> stringResource(R.string.calendar_period_removed)
+            CalendarMessage.PREGNANCY_REMOVED -> stringResource(R.string.calendar_pregnancy_removed)
             CalendarMessage.UNDO_DONE -> stringResource(R.string.calendar_undo_done)
             CalendarMessage.UNDO_FAILED -> stringResource(R.string.calendar_undo_failed)
             CalendarMessage.ACTION_FAILED -> stringResource(R.string.calendar_action_failed)
@@ -260,6 +263,7 @@ fun CalendarScreen(
         CalendarMessage.DAY_MARKED,
         CalendarMessage.DAY_DETAILS_DELETED,
         CalendarMessage.PERIOD_REMOVED,
+        CalendarMessage.PREGNANCY_REMOVED,
         -> stringResource(R.string.action_undo)
         else -> null
     }
@@ -376,6 +380,7 @@ fun CalendarScreen(
         onConfirmLogRange = onConfirmLogRange,
         onConfirmRemoveDay = onConfirmRemoveDay,
         onConfirmRemovePeriod = onConfirmRemovePeriod,
+        onConfirmRemovePregnancy = onConfirmRemovePregnancy,
     )
 
     QuickToastHost(
@@ -391,6 +396,7 @@ private fun CalendarDialogs(
     onConfirmLogRange: () -> Unit,
     onConfirmRemoveDay: () -> Unit,
     onConfirmRemovePeriod: () -> Unit,
+    onConfirmRemovePregnancy: () -> Unit,
 ) {
     when (dialog) {
         null -> Unit
@@ -427,6 +433,39 @@ private fun CalendarDialogs(
                                 Text(stringResource(R.string.calendar_remove_whole_period))
                             }
                         }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+        is CalendarDialog.RemovePregnancy -> {
+            val startLabel = dialog.range.startDate.formatForDisplay()
+            val endLabel = dialog.range.endDate.formatForDisplay()
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text(stringResource(R.string.calendar_remove_pregnancy_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.calendar_remove_pregnancy_message))
+                        Text(
+                            stringResource(
+                                R.string.calendar_remove_pregnancy_range,
+                                startLabel,
+                                endLabel,
+                            ),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = onConfirmRemovePregnancy) {
+                        Text(
+                            text = stringResource(R.string.calendar_remove_pregnancy_confirm),
+                            color = MaterialTheme.colorScheme.error,
+                        )
                     }
                 },
                 dismissButton = {
