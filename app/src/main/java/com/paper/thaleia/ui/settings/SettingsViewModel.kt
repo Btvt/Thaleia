@@ -24,6 +24,7 @@ import com.paper.thaleia.data.SecurePrefs
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.LanguagePreference
 import com.paper.thaleia.data.NotificationPermissionChecker
+import com.paper.thaleia.data.ProfileAvatarStore
 import com.paper.thaleia.data.ReminderScheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.UpdateChecker
@@ -56,7 +57,9 @@ import com.paper.thaleia.domain.normalizeCategoryOrder
 import com.paper.thaleia.domain.createPinHash
 import com.paper.thaleia.domain.isValidPin
 import com.paper.thaleia.domain.resolvedDayEntries
+import com.paper.thaleia.ui.profile.ProfileDraft
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -145,6 +148,8 @@ data class SettingsUiState(
     val isCheckingForUpdates: Boolean = false,
     val availableUpdate: ReleaseInfo? = null,
     val debugSampleActive: Boolean = false,
+    val activeProfileName: String = "",
+    val showNewProfilePrompt: Boolean = false,
 )
 
 class SettingsViewModel(
@@ -183,6 +188,7 @@ class SettingsViewModel(
             updateChecksEnabled = settingsStore.loadUpdateChecksEnabled(),
             notificationsAllowed = notificationPermission.isAllowed(),
             debugSampleActive = readDebugSampleActive(),
+            activeProfileName = settingsStore.activeProfile().name,
         ),
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -222,8 +228,10 @@ class SettingsViewModel(
         val updateChecksEnabled = settingsStore.loadUpdateChecksEnabled()
         val notificationsAllowed = notificationPermission.isAllowed()
         val debugSampleActive = readDebugSampleActive()
+        val activeProfileName = settingsStore.activeProfile().name
         _uiState.update { state ->
             if (
+                state.activeProfileName == activeProfileName &&
                 state.skin == skin &&
                 state.themeMode == themeMode &&
                 state.textSize == textSize &&
@@ -266,6 +274,7 @@ class SettingsViewModel(
                     updateChecksEnabled = updateChecksEnabled,
                     notificationsAllowed = notificationsAllowed,
                     debugSampleActive = debugSampleActive,
+                    activeProfileName = activeProfileName,
                 )
             }
         }
@@ -752,6 +761,67 @@ class SettingsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                pendingExport = null
+                _uiState.update {
+                    it.copy(isBusy = false, error = SettingsError.IMPORT_FAILED)
+                }
+            }
+        }
+    }
+
+    /** Opens the name and picture prompt to import the pending export into a new profile. */
+    fun startImportIntoNewProfile() {
+        if (pendingExport == null || _uiState.value.isBusy) return
+        _uiState.update { it.copy(showNewProfilePrompt = true) }
+    }
+
+    fun dismissNewProfilePrompt() {
+        _uiState.update { it.copy(showNewProfilePrompt = false) }
+    }
+
+    fun confirmImportIntoNewProfile(draft: ProfileDraft) {
+        val export = pendingExport ?: return
+        if (_uiState.value.isBusy) return
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                pendingImport = null,
+                showNewProfilePrompt = false,
+                error = null,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                // Finish the import even if switching the profile recreates the screen.
+                withContext(NonCancellable + Dispatchers.IO) {
+                    val created = settingsStore.createProfile(
+                        name = draft.name,
+                        avatarSeed = draft.avatarSeed,
+                    )
+                    val avatarStore = ProfileAvatarStore(appContext)
+                    val photoFileName = when {
+                        draft.photo != null -> {
+                            val fileName = ProfileAvatarStore.photoFileNameFor(created.id)
+                            avatarStore.save(fileName, draft.photo)
+                            fileName
+                        }
+                        draft.removePhoto -> null
+                        else -> created.photoFileName
+                    }
+                    if (photoFileName != created.photoFileName) {
+                        settingsStore.updateProfile(created.copy(photoFileName = photoFileName))
+                    }
+                    settingsStore.activateProfile(created.id)
+                    repository.importData(export, ImportMode.REPLACE)
+                }
+                pendingExport = null
+                refresh()
+                _uiState.update {
+                    it.copy(isBusy = false, message = SettingsMessage.IMPORTED)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 pendingExport = null
                 _uiState.update {
                     it.copy(isBusy = false, error = SettingsError.IMPORT_FAILED)

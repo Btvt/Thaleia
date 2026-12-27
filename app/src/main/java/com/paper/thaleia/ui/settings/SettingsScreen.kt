@@ -97,6 +97,10 @@ import com.paper.thaleia.ui.core.SkinChip
 import com.paper.thaleia.ui.core.SkinOutlinedButton
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinPrimaryButton
+import com.paper.thaleia.ui.profile.ProfileDraft
+import com.paper.thaleia.ui.profile.ProfileSetupDialog
+import com.paper.thaleia.domain.randomAvatarSeed
+import com.paper.thaleia.domain.sanitizeFileName
 import com.paper.thaleia.ui.core.SkinSectionTitle
 import com.paper.thaleia.ui.formatDateTimeForDisplay
 import com.paper.thaleia.ui.labelRes
@@ -164,6 +168,7 @@ fun SettingsRoute(
     onOpenPrivacy: () -> Unit = {},
     onOpenPartnerSharing: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var pendingExportPassphrase by remember { mutableStateOf("") }
@@ -179,7 +184,9 @@ fun SettingsRoute(
     ) { uri ->
         if (uri != null) viewModel.importFrom(uri)
     }
-    val exportFileNameBase = remember { "thaleia-backup-${LocalDate.now()}" }
+    val exportFileNameBase = remember(uiState.activeProfileName) {
+        "thaleia-backup-${sanitizeFileName(uiState.activeProfileName)}-${LocalDate.now()}"
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -243,6 +250,7 @@ fun SettingsRoute(
         onOpenPrivacy = onOpenPrivacy,
         onOpenPartnerSharing = onOpenPartnerSharing,
         onOpenHistory = onOpenHistory,
+        onOpenProfile = onOpenProfile,
         onExport = { passphrase, format ->
             pendingExportPassphrase = passphrase
             pendingExportFormat = format
@@ -258,6 +266,9 @@ fun SettingsRoute(
         onDismissImportPassphrase = viewModel::dismissImportPassphrase,
         onConfirmImport = viewModel::confirmImport,
         onDismissImport = viewModel::dismissImport,
+        onStartImportIntoNewProfile = viewModel::startImportIntoNewProfile,
+        onDismissNewProfilePrompt = viewModel::dismissNewProfilePrompt,
+        onConfirmImportIntoNewProfile = viewModel::confirmImportIntoNewProfile,
         onRequestDelete = viewModel::requestDelete,
         onDismissDeleteDialogs = viewModel::dismissDeleteDialogs,
         onConfirmDeleteFirstStep = viewModel::confirmDeleteFirstStep,
@@ -310,12 +321,16 @@ fun SettingsScreen(
       onOpenPrivacy: () -> Unit = {},
       onOpenPartnerSharing: () -> Unit = {},
       onOpenHistory: () -> Unit = {},
+      onOpenProfile: () -> Unit = {},
       onExport: (String, ExportFormat) -> Unit,
       onImport: () -> Unit,
       onSubmitImportPassphrase: (String) -> Unit = {},
       onDismissImportPassphrase: () -> Unit = {},
       onConfirmImport: (ImportMode) -> Unit,
       onDismissImport: () -> Unit,
+      onStartImportIntoNewProfile: () -> Unit = {},
+      onDismissNewProfilePrompt: () -> Unit = {},
+      onConfirmImportIntoNewProfile: (ProfileDraft) -> Unit = {},
       onRequestDelete: () -> Unit,
       onDismissDeleteDialogs: () -> Unit,
       onConfirmDeleteFirstStep: () -> Unit,
@@ -913,6 +928,21 @@ fun SettingsScreen(
             }
 
             SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_profile_title))
+                Text(
+                    text = stringResource(R.string.settings_profile_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkinOutlinedButton(
+                    onClick = onOpenProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_profile_open))
+                }
+            }
+
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
                 SkinSectionTitle(title = stringResource(R.string.settings_partner_sharing_title))
                 Text(
                     text = stringResource(R.string.settings_partner_sharing_help),
@@ -1451,14 +1481,23 @@ fun SettingsScreen(
             onDismissRequest = onDismissImport,
             title = { Text(stringResource(R.string.settings_import_dialog_title)) },
             text = {
-                Text(
-                    stringResource(
-                        R.string.settings_import_dialog_message,
-                        pendingImport.periodCount,
-                        pendingImport.dayLogCount,
-                        pendingImport.eventCount,
-                    ),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(
+                            R.string.settings_import_dialog_message,
+                            pendingImport.periodCount,
+                            pendingImport.dayLogCount,
+                            pendingImport.eventCount,
+                        ),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.settings_import_target_message,
+                            uiState.activeProfileName,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             },
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
@@ -1471,6 +1510,9 @@ fun SettingsScreen(
                     TextButton(onClick = { onConfirmImport(ImportMode.MERGE) }) {
                         Text(stringResource(R.string.settings_import_merge))
                     }
+                    TextButton(onClick = onStartImportIntoNewProfile) {
+                        Text(stringResource(R.string.settings_import_into_new_profile))
+                    }
                 }
             },
             dismissButton = {
@@ -1478,6 +1520,19 @@ fun SettingsScreen(
                     Text(stringResource(R.string.action_cancel))
                 }
             },
+        )
+    }
+
+    if (uiState.showNewProfilePrompt) {
+        val newProfileSeed = remember(uiState.showNewProfilePrompt) { randomAvatarSeed() }
+        ProfileSetupDialog(
+            title = stringResource(R.string.profile_create_title),
+            confirmLabel = stringResource(R.string.settings_import_into_new_profile_confirm),
+            initialName = stringResource(R.string.profile_default_name),
+            initialSeed = newProfileSeed,
+            initialPhoto = null,
+            onDismiss = onDismissNewProfilePrompt,
+            onConfirm = onConfirmImportIntoNewProfile,
         )
     }
 

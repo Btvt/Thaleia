@@ -136,6 +136,16 @@ fun HelpScreen(
             ),
         ),
         HelpSectionData(
+            titleRes = R.string.help_section_profiles_title,
+            iconRes = icons.settings,
+            items = listOf(
+                HelpItem(R.string.help_profile_setup_title, R.string.help_profile_setup_body),
+                HelpItem(R.string.help_profile_switch_title, R.string.help_profile_switch_body),
+                HelpItem(R.string.help_profile_manage_title, R.string.help_profile_manage_body),
+                HelpItem(R.string.help_profile_import_title, R.string.help_profile_import_body),
+            ),
+        ),
+        HelpSectionData(
             titleRes = R.string.help_section_partner_title,
             iconRes = R.drawable.ic_share,
             items = listOf(

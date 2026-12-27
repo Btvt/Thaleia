@@ -47,6 +47,9 @@ import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinPrimaryButton
 import com.paper.thaleia.ui.core.SkinSectionTitle
 import com.paper.thaleia.ui.formatForDisplay
+import com.paper.thaleia.ui.profile.ProfileDraft
+import com.paper.thaleia.ui.profile.ProfileSetupDialog
+import com.paper.thaleia.domain.randomAvatarSeed
 
 @Composable
 fun PartnerSharingRoute(
@@ -75,6 +78,9 @@ fun PartnerSharingRoute(
         },
         onImport = viewModel::importIncoming,
         onDismissImport = viewModel::dismissIncoming,
+        onImportIntoNewProfile = viewModel::startImportIntoNewProfile,
+        onDismissNewProfilePrompt = viewModel::dismissNewProfilePrompt,
+        onConfirmImportIntoNewProfile = viewModel::confirmImportIntoNewProfile,
     )
 }
 
@@ -88,6 +94,9 @@ private fun PartnerSharingScreen(
     onScan: () -> Unit,
     onImport: () -> Unit,
     onDismissImport: () -> Unit,
+    onImportIntoNewProfile: () -> Unit = {},
+    onDismissNewProfilePrompt: () -> Unit = {},
+    onConfirmImportIntoNewProfile: (ProfileDraft) -> Unit = {},
 ) {
     SkinPageScaffold(
         title = stringResource(R.string.partner_title),
@@ -255,8 +264,13 @@ private fun PartnerSharingScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = onImport, enabled = !uiState.isBusy) {
-                    Text(stringResource(R.string.partner_import_action))
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = onImport, enabled = !uiState.isBusy) {
+                        Text(stringResource(R.string.partner_import_current_profile))
+                    }
+                    TextButton(onClick = onImportIntoNewProfile, enabled = !uiState.isBusy) {
+                        Text(stringResource(R.string.settings_import_into_new_profile))
+                    }
                 }
             },
             dismissButton = {
@@ -264,6 +278,19 @@ private fun PartnerSharingScreen(
                     Text(stringResource(R.string.action_cancel))
                 }
             },
+        )
+    }
+
+    if (uiState.showNewProfilePrompt) {
+        val newProfileSeed = remember(uiState.showNewProfilePrompt) { randomAvatarSeed() }
+        ProfileSetupDialog(
+            title = stringResource(R.string.profile_create_title),
+            confirmLabel = stringResource(R.string.settings_import_into_new_profile_confirm),
+            initialName = stringResource(R.string.profile_default_name),
+            initialSeed = newProfileSeed,
+            initialPhoto = null,
+            onDismiss = onDismissNewProfilePrompt,
+            onConfirm = onConfirmImportIntoNewProfile,
         )
     }
 }

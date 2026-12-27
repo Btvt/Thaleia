@@ -145,9 +145,41 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
+// Each profile keeps its own day entries. Existing rows belong to the default profile.
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `day_entries_new` (
+                `profileId` TEXT NOT NULL,
+                `date` INTEGER NOT NULL,
+                `isPeriodDay` INTEGER NOT NULL,
+                `isPregnancyDay` INTEGER NOT NULL,
+                `flowLevel` TEXT,
+                `symptoms` TEXT NOT NULL,
+                `note` TEXT,
+                `weightKg` REAL,
+                `customLabels` TEXT NOT NULL,
+                PRIMARY KEY(`profileId`, `date`)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO `day_entries_new`
+                (`profileId`, `date`, `isPeriodDay`, `isPregnancyDay`, `flowLevel`, `symptoms`, `note`, `weightKg`, `customLabels`)
+            SELECT 'p1', `date`, `isPeriodDay`, `isPregnancyDay`, `flowLevel`, `symptoms`, `note`, `weightKg`, `customLabels`
+            FROM `day_entries`
+            """.trimIndent(),
+        )
+        db.execSQL("DROP TABLE `day_entries`")
+        db.execSQL("ALTER TABLE `day_entries_new` RENAME TO `day_entries`")
+    }
+}
+
 @Database(
     entities = [DayEntry::class],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -183,6 +215,7 @@ abstract class ThaleiaDatabase : RoomDatabase() {
                     MIGRATION_4_5,
                     MIGRATION_5_6,
                     MIGRATION_6_7,
+                    MIGRATION_7_8,
                 )
                 .build()
         }
@@ -275,6 +308,7 @@ abstract class ThaleiaDatabase : RoomDatabase() {
             }
 
         private fun inferSchemaVersion(database: SqlCipherDatabase): Int {
+            if (hasColumn(database, "day_entries", "profileId")) return 8
             if (hasColumn(database, "day_entries", "isPregnancyDay")) return 7
             if (hasColumn(database, "day_entries", "customLabels")) return 6
             if (hasColumn(database, "day_entries", "weightKg")) return 5

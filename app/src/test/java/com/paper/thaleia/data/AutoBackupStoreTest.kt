@@ -27,7 +27,7 @@ class AutoBackupStoreTest {
 
     @Test
     fun `save then read returns the saved text`() {
-        store.save("{\"note\":\"hello\"}", passphrase)
+        store.save("Myself", "{\"note\":\"hello\"}", passphrase)
 
         assertTrue(store.hasBackup())
         assertEquals(
@@ -37,9 +37,9 @@ class AutoBackupStoreTest {
     }
 
     @Test
-    fun `a second save keeps only one backup file`() {
-        store.save("first", passphrase)
-        store.save("second", passphrase)
+    fun `a second save keeps only one backup file per profile`() {
+        store.save("Myself", "first", passphrase)
+        store.save("Myself", "second", passphrase)
 
         val files = directory.listFiles().orEmpty().filter { it.isFile }
         assertEquals(1, files.size)
@@ -47,12 +47,27 @@ class AutoBackupStoreTest {
     }
 
     @Test
-    fun `a new save removes older backup files`() {
-        File(directory, "thaleia-auto-backup-20250101-090000.thaleia").writeText("old")
-        store.save("fresh", passphrase)
+    fun `a new save names the backup with the profile name`() {
+        store.save("Myself", "fresh", passphrase)
 
         val names = directory.listFiles().orEmpty().filter { it.isFile }.map { it.name }
-        assertEquals(listOf("thaleia-auto-backup.thaleia"), names)
+        assertEquals(listOf("thaleia-auto-backup-Myself.thaleia"), names)
+    }
+
+    @Test
+    fun `each profile keeps its own backup`() {
+        store.save("Myself", "mine", passphrase)
+        store.save("Partner", "theirs", passphrase)
+
+        val names = directory.listFiles().orEmpty().filter { it.isFile }.map { it.name }.sorted()
+        assertEquals(
+            listOf("thaleia-auto-backup-Myself.thaleia", "thaleia-auto-backup-Partner.thaleia"),
+            names,
+        )
+
+        store.deleteForProfile("Myself")
+        val remaining = directory.listFiles().orEmpty().filter { it.isFile }.map { it.name }
+        assertEquals(listOf("thaleia-auto-backup-Partner.thaleia"), remaining)
     }
 
     @Test
@@ -63,14 +78,14 @@ class AutoBackupStoreTest {
 
     @Test
     fun `wrong passphrase reports unreadable`() {
-        store.save("secret", passphrase)
+        store.save("Myself", "secret", passphrase)
 
         assertEquals(AutoBackupReadResult.Unreadable, store.readLatest("wrong"))
     }
 
     @Test
     fun `corrupt backup reports unreadable`() {
-        store.save("secret", passphrase)
+        store.save("Myself", "secret", passphrase)
         directory.listFiles()!!.single().writeText("not a thaleia backup", Charsets.UTF_8)
 
         assertEquals(AutoBackupReadResult.Unreadable, store.readLatest(passphrase))
@@ -78,7 +93,7 @@ class AutoBackupStoreTest {
 
     @Test
     fun `deleteAll removes the backup`() {
-        store.save("secret", passphrase)
+        store.save("Myself", "secret", passphrase)
         store.deleteAll()
 
         assertFalse(store.hasBackup())

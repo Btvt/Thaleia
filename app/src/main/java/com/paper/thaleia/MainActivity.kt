@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,6 +40,7 @@ import com.paper.thaleia.ui.LocalCategoryOrder
 import com.paper.thaleia.ui.LocalCustomLogCatalog
 import com.paper.thaleia.ui.ThaleiaApp
 import com.paper.thaleia.ui.privacy.AppLockScreen
+import com.paper.thaleia.ui.profile.ProfileOnboardingHost
 import com.paper.thaleia.ui.theme.ThaleiaTheme
 import com.paper.thaleia.widget.TodayWidgetProvider
 import kotlinx.coroutines.CancellationException
@@ -67,6 +69,7 @@ class MainActivity : AppCompatActivity() {
             }
             val customLogCatalog by settingsStore.customLogCatalog.collectAsState()
             val privacy by settingsStore.privacy.collectAsState()
+            val activeProfileId by settingsStore.activeProfileId.collectAsState()
             val lifecycleOwner = LocalLifecycleOwner.current
             var locked by remember { mutableStateOf(settingsStore.privacy.value.isLockActive) }
             var backgroundAt by remember { mutableStateOf(0L) }
@@ -167,17 +170,32 @@ class MainActivity : AppCompatActivity() {
                 LaunchedEffect(privacy.isLockActive) {
                     if (!privacy.isLockActive) locked = false
                 }
+                LaunchedEffect(activeProfileId) {
+                    try {
+                        reminderRescheduler.reschedule(repository.getEstimatedNextStart())
+                        TodayWidgetProvider.updateAll(context)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                    }
+                }
                 if (locked) {
                     AppLockScreen(privacy = privacy, onUnlocked = { locked = false })
                 } else {
-                    ThaleiaApp(
-                        repository = repository,
+                    ProfileOnboardingHost(
                         settingsStore = settingsStore,
-                        openTodayDetails = openTodayDetails.value,
-                        onTodayDetailsOpened = { openTodayDetails.value = false },
-                        openPregnancy = openPregnancy.value,
-                        onPregnancyOpened = { openPregnancy.value = false },
+                        repository = repository,
                     )
+                    key(activeProfileId) {
+                        ThaleiaApp(
+                            repository = repository,
+                            settingsStore = settingsStore,
+                            openTodayDetails = openTodayDetails.value,
+                            onTodayDetailsOpened = { openTodayDetails.value = false },
+                            openPregnancy = openPregnancy.value,
+                            onPregnancyOpened = { openPregnancy.value = false },
+                        )
+                    }
                 }
             }
             }

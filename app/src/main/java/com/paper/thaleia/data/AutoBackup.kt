@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.paper.thaleia.data.local.ThaleiaDatabase
 import com.paper.thaleia.domain.encodeDataExport
+import com.paper.thaleia.domain.sanitizeFileName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -50,22 +51,20 @@ sealed interface AutoBackupReadResult {
 class AutoBackupStore(private val directory: File) {
     constructor(context: Context) : this(File(context.applicationContext.filesDir, DIRECTORY_NAME))
 
-    fun hasBackup(): Boolean = backupFile().isFile
+    fun hasBackup(): Boolean = backupFiles().isNotEmpty()
 
-    /** Last save time of the backup file, or null when there is no backup. */
-    fun lastSavedAtMillis(): Long? {
-        val file = backupFile()
-        if (!file.isFile) return null
-        return file.lastModified().takeIf { it > 0L }
-    }
+    /** Last save time of the newest backup file, or null when there is no backup. */
+    fun lastSavedAtMillis(): Long? =
+        backupFiles().maxOfOrNull { it.lastModified() }?.takeIf { it > 0L }
 
-    fun save(plain: String, passphrase: String) {
+    /** Saves one encrypted backup per profile, named with the profile name. */
+    fun save(profileName: String, plain: String, passphrase: String) {
         if (!directory.exists() && !directory.mkdirs()) {
             throw IOException("Could not create backup folder")
         }
         val encrypted = BackupCrypto.encrypt(plain, passphrase.toCharArray())
-        val target = backupFile()
-        val temp = File(directory, "$BACKUP_FILE_NAME.tmp")
+        val target = backupFile(profileName)
+        val temp = File(directory, "${target.name}.tmp")
         try {
             temp.writeText(encrypted, Charsets.UTF_8)
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
@@ -73,13 +72,13 @@ class AutoBackupStore(private val directory: File) {
             temp.delete()
             throw IOException("Could not save automatic backup", e)
         }
-        removeOtherFiles(target)
+        temp.delete()
         notifyChanged()
     }
 
     fun readLatest(passphrase: String): AutoBackupReadResult {
-        val file = backupFile()
-        if (!file.isFile) return AutoBackupReadResult.Missing
+        val file = backupFiles().maxByOrNull { it.lastModified() }
+            ?: return AutoBackupReadResult.Missing
         val text = try {
             file.readText(Charsets.UTF_8)
         } catch (_: Exception) {
@@ -91,24 +90,28 @@ class AutoBackupStore(private val directory: File) {
         }
     }
 
+    fun deleteForProfile(profileName: String) {
+        backupFile(profileName).delete()
+        notifyChanged()
+    }
+
     fun deleteAll() {
         directory.listFiles()?.forEach { it.delete() }
         directory.delete()
         notifyChanged()
     }
 
-    private fun backupFile(): File = File(directory, BACKUP_FILE_NAME)
+    private fun backupFile(profileName: String): File =
+        File(directory, "$BACKUP_PREFIX${sanitizeFileName(profileName)}.thaleia")
 
-    /** Removes older backup files and leftover temporary files. */
-    private fun removeOtherFiles(current: File) {
-        directory.listFiles()?.forEach { file ->
-            if (file.isFile && file.name != current.name) file.delete()
-        }
-    }
+    private fun backupFiles(): List<File> =
+        directory.listFiles()
+            ?.filter { it.isFile && it.name.startsWith(BACKUP_PREFIX) && it.name.endsWith(".thaleia") }
+            .orEmpty()
 
     companion object {
         private const val DIRECTORY_NAME = "auto_backups"
-        private const val BACKUP_FILE_NAME = "thaleia-auto-backup.thaleia"
+        private const val BACKUP_PREFIX = "thaleia-auto-backup-"
         private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val changes: SharedFlow<Unit> = _changes.asSharedFlow()
 
@@ -132,11 +135,27 @@ class AutoBackupWorker(
                 database = ThaleiaDatabase.getInstance(applicationContext),
                 settingsStore = settingsStore,
             )
-            val export = repository.exportData(Instant.now().toString())
-            AutoBackupStore(applicationContext).save(
-                plain = encodeDataExport(export),
-                passphrase = SecurePrefs.databasePassphrase(applicationContext),
-            )
+            val exportDate = Instant.now().toString()
+            val store = AutoBackupStore(applicationContext)
+            val passphrase = SecurePrefs.databasePassphrase(applicationContext)
+            val profiles = settingsStore.profiles.value
+            if (profiles.isEmpty()) {
+                val export = repository.exportData(exportDate)
+                store.save(
+                    profileName = settingsStore.activeProfile().name,
+                    plain = encodeDataExport(export),
+                    passphrase = passphrase,
+                )
+            } else {
+                profiles.forEach { profile ->
+                    val export = repository.exportData(exportDate, profile.id)
+                    store.save(
+                        profileName = profile.name,
+                        plain = encodeDataExport(export),
+                        passphrase = passphrase,
+                    )
+                }
+            }
             Result.success()
         } catch (e: CancellationException) {
             throw e

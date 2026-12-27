@@ -56,6 +56,8 @@ class CycleRepository(
 ) {
     private val dayEntryDao = database.dayEntryDao()
 
+    private fun activeProfileId(): String = settingsStore.activeProfileId.value
+
     suspend fun getCycleRecords(): List<CycleRecord> =
         getCycles().mapIndexed { index, cycle ->
             CycleRecord(id = -(index + 1L), cycle = cycle)
@@ -63,7 +65,7 @@ class CycleRepository(
 
     suspend fun getCycles(): List<Cycle> =
         database.withTransaction {
-            if (dayEntryDao.count() == 0) return@withTransaction emptyList()
+            if (dayEntryDao.count(activeProfileId()) == 0) return@withTransaction emptyList()
             derivedPeriods().map { period -> Cycle(startDate = period.start, endDate = period.end) }
         }
 
@@ -138,15 +140,16 @@ class CycleRepository(
     fun saveManualCyclePhase(phase: com.paper.thaleia.domain.CyclePhase?) =
         settingsStore.saveManualCyclePhase(phase)
 
-    suspend fun getDayEntry(date: LocalDate): DayEntry? = dayEntryDao.get(date)
+    suspend fun getDayEntry(date: LocalDate): DayEntry? = dayEntryDao.get(activeProfileId(), date)
 
-    suspend fun getDayEntries(): List<DayEntry> = dayEntryDao.getAll()
+    suspend fun getDayEntries(): List<DayEntry> = dayEntryDao.getAll(activeProfileId())
 
     suspend fun markPeriodDay(date: LocalDate, flow: FlowLevel = FlowLevel.MEDIUM): DayEntry? {
+        val profileId = activeProfileId()
         val previousState = database.withTransaction {
-            val previous = dayEntryDao.get(date)
+            val previous = dayEntryDao.get(profileId, date)
             val updated = markPeriodDayValues(previous?.toValues(), date, flow)
-            dayEntryDao.upsert(updated.toEntity())
+            dayEntryDao.upsert(updated.toEntity(profileId))
             previous
         }
         if (previousState?.isPregnancyDay == true) {
@@ -157,13 +160,14 @@ class CycleRepository(
     }
 
     suspend fun unmarkPeriodDay(date: LocalDate): DayEntry? {
+        val profileId = activeProfileId()
         val previousState = database.withTransaction {
-            val previous = dayEntryDao.get(date)
+            val previous = dayEntryDao.get(profileId, date)
             val updated = unmarkPeriodDayValues(previous?.toValues())
             if (updated != null) {
-                dayEntryDao.upsert(updated.toEntity())
+                dayEntryDao.upsert(updated.toEntity(profileId))
             } else if (previous != null) {
-                dayEntryDao.delete(date)
+                dayEntryDao.delete(profileId, date)
             }
             previous
         }
@@ -176,8 +180,9 @@ class CycleRepository(
      * Returns the previous state of every changed day so the UI can undo.
      */
     suspend fun unmarkPeriod(date: LocalDate): List<DayEntry> {
+        val profileId = activeProfileId()
         val previousStates = database.withTransaction {
-            val periodDays = dayEntryDao.getAllPeriodDays()
+            val periodDays = dayEntryDao.getAllPeriodDays(profileId)
             val period = periodContaining(periodDays.map { it.date }.toSet(), date)
                 ?: return@withTransaction emptyList()
             val entriesByDate = periodDays.associateBy { it.date }
@@ -189,9 +194,9 @@ class CycleRepository(
                     previous.add(entry)
                     val updated = unmarkPeriodDayValues(entry.toValues())
                     if (updated != null) {
-                        dayEntryDao.upsert(updated.toEntity())
+                        dayEntryDao.upsert(updated.toEntity(profileId))
                     } else {
-                        dayEntryDao.delete(current)
+                        dayEntryDao.delete(profileId, current)
                     }
                 }
                 current = current.plusDays(1)
@@ -212,8 +217,9 @@ class CycleRepository(
         note: String? = null,
         weightKg: Float? = null,
     ): DayEntry? {
+        val profileId = activeProfileId()
         val previousState = database.withTransaction {
-            val previous = dayEntryDao.get(date)
+            val previous = dayEntryDao.get(profileId, date)
             dayEntryDao.upsert(
                 saveDayEntryValues(
                     date = date,
@@ -224,7 +230,7 @@ class CycleRepository(
                     customLabels = customLabels,
                     note = note,
                     weightKg = weightKg,
-                ).toEntity(),
+                ).toEntity(profileId),
             )
             previous
         }
@@ -238,10 +244,11 @@ class CycleRepository(
     }
 
     suspend fun markPregnancyDay(date: LocalDate): List<Pair<LocalDate, DayEntry?>> {
+        val profileId = activeProfileId()
         val previousState = database.withTransaction {
-            val previous = dayEntryDao.get(date)
+            val previous = dayEntryDao.get(profileId, date)
             val updated = markPregnancyDayValues(previous?.toValues(), date)
-            dayEntryDao.upsert(updated.toEntity())
+            dayEntryDao.upsert(updated.toEntity(profileId))
             previous
         }
         val syncChanges = syncPregnancyStartFromEntries()
@@ -250,13 +257,14 @@ class CycleRepository(
     }
 
     suspend fun unmarkPregnancyDay(date: LocalDate): List<Pair<LocalDate, DayEntry?>> {
+        val profileId = activeProfileId()
         val previousState = database.withTransaction {
-            val previous = dayEntryDao.get(date)
+            val previous = dayEntryDao.get(profileId, date)
             val updated = unmarkPregnancyDayValues(previous?.toValues())
             if (updated != null) {
-                dayEntryDao.upsert(updated.toEntity())
+                dayEntryDao.upsert(updated.toEntity(profileId))
             } else if (previous != null) {
-                dayEntryDao.delete(date)
+                dayEntryDao.delete(profileId, date)
             }
             previous
         }
@@ -277,10 +285,11 @@ class CycleRepository(
     }
 
     suspend fun deleteDayDetails(date: LocalDate): DayEntry? {
+        val profileId = activeProfileId()
         val previousState = database.withTransaction {
-            val previous = dayEntryDao.get(date)
+            val previous = dayEntryDao.get(profileId, date)
             if (previous != null) {
-                dayEntryDao.delete(date)
+                dayEntryDao.delete(profileId, date)
             }
             previous
         }
@@ -298,12 +307,13 @@ class CycleRepository(
     }
 
     suspend fun restoreDayEntries(changes: List<Pair<LocalDate, DayEntry?>>) {
+        val profileId = activeProfileId()
         database.withTransaction {
             changes.forEach { (date, previous) ->
                 if (previous == null) {
-                    dayEntryDao.delete(date)
+                    dayEntryDao.delete(profileId, date)
                 } else {
-                    dayEntryDao.upsert(previous)
+                    dayEntryDao.upsert(previous.copy(profileId = profileId))
                 }
             }
         }
@@ -322,9 +332,10 @@ class CycleRepository(
     private suspend fun syncPregnancyStartFromEntries(
         fallbackAfter: LocalDate? = null,
     ): List<Pair<LocalDate, DayEntry?>> {
+        val profileId = activeProfileId()
         val state = settingsStore.loadPregnancyState()
         if (!state.active) return emptyList()
-        val entries = dayEntryDao.getAll()
+        val entries = dayEntryDao.getAll(profileId)
         val earliestMarked = entries
             .filter { it.isPregnancyDay }
             .minOfOrNull { it.date }
@@ -342,7 +353,7 @@ class CycleRepository(
                     val previous = entriesByDate[day]
                     if (previous?.isPregnancyDay != true) {
                         dayEntryDao.upsert(
-                            markPregnancyDayValues(previous?.toValues(), day).toEntity(),
+                            markPregnancyDayValues(previous?.toValues(), day).toEntity(profileId),
                         )
                         changes.add(day to previous)
                     }
@@ -352,9 +363,9 @@ class CycleRepository(
                     if (previous?.isPregnancyDay == true) {
                         val updated = unmarkPregnancyDayValues(previous.toValues())
                         if (updated != null) {
-                            dayEntryDao.upsert(updated.toEntity())
+                            dayEntryDao.upsert(updated.toEntity(profileId))
                         } else {
-                            dayEntryDao.delete(day)
+                            dayEntryDao.delete(profileId, day)
                         }
                         changes.add(day to previous)
                     }
@@ -381,13 +392,14 @@ class CycleRepository(
         val fillDates = pregnancyStartFillDates(oldStart, newStart)
         val clearDates = pregnancyStartClearDates(oldStart, newStart)
         if (fillDates.isEmpty() && clearDates.isEmpty()) return
-        val entriesByDate = dayEntryDao.getAll().associateBy { it.date }
+        val profileId = activeProfileId()
+        val entriesByDate = dayEntryDao.getAll(profileId).associateBy { it.date }
         database.withTransaction {
             fillDates.forEach { day ->
                 val previousEntry = entriesByDate[day]
                 if (previousEntry?.isPregnancyDay != true) {
                     dayEntryDao.upsert(
-                        markPregnancyDayValues(previousEntry?.toValues(), day).toEntity(),
+                        markPregnancyDayValues(previousEntry?.toValues(), day).toEntity(profileId),
                     )
                 }
             }
@@ -396,9 +408,9 @@ class CycleRepository(
                 if (previousEntry?.isPregnancyDay == true) {
                     val updatedEntry = unmarkPregnancyDayValues(previousEntry.toValues())
                     if (updatedEntry != null) {
-                        dayEntryDao.upsert(updatedEntry.toEntity())
+                        dayEntryDao.upsert(updatedEntry.toEntity(profileId))
                     } else {
-                        dayEntryDao.delete(day)
+                        dayEntryDao.delete(profileId, day)
                     }
                 }
             }
@@ -417,44 +429,46 @@ class CycleRepository(
         }
 
     private suspend fun periodDaysSet(): Set<LocalDate> =
-        dayEntryDao.getAllPeriodDays().map { it.date }.toSet()
+        dayEntryDao.getAllPeriodDays(activeProfileId()).map { it.date }.toSet()
 
     private suspend fun derivedPeriods(): List<Period> =
         groupPeriodDays(periodDaysSet())
 
-    suspend fun exportData(exportDate: String): ThaleiaExport =
+    suspend fun exportData(exportDate: String, profileId: String? = null): ThaleiaExport =
         database.withTransaction {
-            val settings = settingsStore.loadReminderSettings()
+            val targetProfileId = profileId ?: activeProfileId()
+            val settings = settingsStore.loadReminderSettings(profileId)
             ThaleiaExport(
                 exportDate = exportDate,
-                dayEntries = dayEntryDao.getAll(),
+                dayEntries = dayEntryDao.getAll(targetProfileId),
                 pauseTracking = settings.pauseTracking,
-                reproductiveEvents = settingsStore.loadReproductiveEvents(),
-                pregnancyState = settingsStore.loadPregnancyState(),
-                pregnancyLogs = settingsStore.loadPregnancyLogs(),
-                pregnancyAppointments = settingsStore.loadPregnancyAppointments(),
+                reproductiveEvents = settingsStore.loadReproductiveEvents(profileId),
+                pregnancyState = settingsStore.loadPregnancyState(profileId),
+                pregnancyLogs = settingsStore.loadPregnancyLogs(profileId),
+                pregnancyAppointments = settingsStore.loadPregnancyAppointments(profileId),
                 backupSettings = BackupSettings(
-                    categoryOrder = settingsStore.loadCategoryOrder(),
-                    hiddenCategories = settingsStore.loadHiddenCategories(),
-                    customLogCatalog = settingsStore.loadCustomLogCatalog(),
-                    cycleDurationSettings = settingsStore.loadCycleDurationSettings(),
-                    showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(),
-                    showFertileWindow = settingsStore.loadShowFertileWindow(),
-                    showPredictions = settingsStore.loadPredictionsEnabled(),
-                    manualCyclePhase = settingsStore.loadManualCyclePhase(),
+                    categoryOrder = settingsStore.loadCategoryOrder(profileId),
+                    hiddenCategories = settingsStore.loadHiddenCategories(profileId),
+                    customLogCatalog = settingsStore.loadCustomLogCatalog(profileId),
+                    cycleDurationSettings = settingsStore.loadCycleDurationSettings(profileId),
+                    showCycleDayNumbers = settingsStore.loadShowCycleDayNumbers(profileId),
+                    showFertileWindow = settingsStore.loadShowFertileWindow(profileId),
+                    showPredictions = settingsStore.loadPredictionsEnabled(profileId),
+                    manualCyclePhase = settingsStore.loadManualCyclePhase(profileId),
                 ),
             )
         }
 
     suspend fun importData(export: ThaleiaExport, mode: ImportMode) {
+        val profileId = activeProfileId()
         database.withTransaction {
             val plan = planDayEntryImport(
-                existingDayEntries = dayEntryDao.getAll(),
+                existingDayEntries = dayEntryDao.getAll(profileId),
                 export = export,
                 mode = mode,
             )
-            dayEntryDao.deleteAll()
-            plan.dayEntries.forEach { dayEntryDao.upsert(it) }
+            dayEntryDao.deleteAll(profileId)
+            plan.dayEntries.forEach { dayEntryDao.upsert(it.copy(profileId = profileId)) }
         }
         notifyCyclesChanged()
 
@@ -566,7 +580,7 @@ class CycleRepository(
         val paused = isPauseTracking()
         val historyStart = today.minusDays(PARTNER_SHARE_HISTORY_DAYS)
         val periodStart = today.minusMonths(PARTNER_SHARE_PERIOD_MONTHS)
-        val dayEntries = dayEntryDao.getAll()
+        val dayEntries = dayEntryDao.getAll(activeProfileId())
 
         val expectedPeriod = if (
             PartnerShareCategory.EXPECTED_PERIOD in categories && !pregnancy.active && !paused
@@ -684,9 +698,10 @@ class CycleRepository(
     /** Merges selected data from a partner share into this device without deleting local data. */
     suspend fun importPartnerShare(payload: PartnerSharePayload, today: LocalDate) {
         val categories = payload.categories
+        val profileId = activeProfileId()
         database.withTransaction {
-            mergePartnerShareEntries(dayEntryDao.getAll(), payload).forEach { entry ->
-                dayEntryDao.upsert(entry)
+            mergePartnerShareEntries(dayEntryDao.getAll(profileId), payload).forEach { entry ->
+                dayEntryDao.upsert(entry.copy(profileId = profileId))
             }
         }
 
@@ -756,15 +771,23 @@ class CycleRepository(
 
     suspend fun deleteAllData() {
         database.withTransaction {
-            dayEntryDao.deleteAll()
+            dayEntryDao.deleteEverything()
+        }
+        notifyCyclesChanged()
+    }
+
+    suspend fun deleteProfileData(profileId: String) {
+        database.withTransaction {
+            dayEntryDao.deleteAll(profileId)
         }
         notifyCyclesChanged()
     }
 
     suspend fun replaceAllDayEntries(entries: List<DayEntry>) {
+        val profileId = activeProfileId()
         database.withTransaction {
-            dayEntryDao.deleteAll()
-            entries.forEach { dayEntryDao.upsert(it) }
+            dayEntryDao.deleteAll(profileId)
+            entries.forEach { dayEntryDao.upsert(it.copy(profileId = profileId)) }
         }
         notifyCyclesChanged()
     }
@@ -789,7 +812,8 @@ class CycleRepository(
         weightKg = weightKg,
     )
 
-    private fun DayEntryValues.toEntity(): DayEntry = DayEntry(
+    private fun DayEntryValues.toEntity(profileId: String): DayEntry = DayEntry(
+        profileId = profileId,
         date = date,
         isPeriodDay = isPeriodDay,
         isPregnancyDay = isPregnancyDay,
