@@ -16,6 +16,7 @@ enum class CalendarMessage {
     DAY_MARKED,
     DAY_DETAILS_DELETED,
     PERIOD_REMOVED,
+    PREGNANCY_REMOVED,
     RANGE_LOGGED,
     UNDO_DONE,
     UNDO_FAILED,
@@ -27,6 +28,10 @@ sealed interface CalendarDialog {
     data class RemovePeriodDay(
         val date: LocalDate,
         val period: CalendarDateRange,
+    ) : CalendarDialog
+    data class RemovePregnancy(
+        val date: LocalDate,
+        val range: CalendarDateRange,
     ) : CalendarDialog
 }
 

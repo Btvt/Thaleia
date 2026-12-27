@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.paper.thaleia.data.CycleRepository
+import com.paper.thaleia.data.PregnancyCancelResult
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.CalendarRangeSelection
@@ -33,6 +34,7 @@ import java.time.YearMonth
 private data class PendingUndo(
     val changes: List<Pair<LocalDate, DayEntry?>>,
     val previousPregnancyState: PregnancyState? = null,
+    val cancelledPregnancy: PregnancyCancelResult? = null,
 )
 
 class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
@@ -133,10 +135,17 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         val selection = _uiState.value.rangeSelection ?: return
         if (actionInProgress) return
         // A long press released without moving on a logged day asks what to remove.
-        if (!moved && isPeriodDay(selection.anchorDate)) {
-            _uiState.update { it.copy(rangeSelection = null) }
-            requestRemoveDayOrPeriod(selection.anchorDate)
-            return
+        if (!moved) {
+            if (isPeriodDay(selection.anchorDate)) {
+                _uiState.update { it.copy(rangeSelection = null) }
+                requestRemoveDayOrPeriod(selection.anchorDate)
+                return
+            }
+            if (isPregnancyDay(selection.anchorDate)) {
+                _uiState.update { it.copy(rangeSelection = null) }
+                requestRemovePregnancy(selection.anchorDate)
+                return
+            }
         }
         _uiState.update {
             it.copy(
@@ -224,7 +233,7 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
             try {
                 val previousPregnancy = repository.getPregnancyState()
                 val changes = if (isPregnancyDay) {
-                    repository.markPregnancyDay(date)
+                    repository.markPregnancyDay(date, _uiState.value.today)
                 } else {
                     repository.unmarkPregnancyDay(date)
                 }
@@ -277,6 +286,47 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         val dialog = _uiState.value.dialog as? CalendarDialog.RemovePeriodDay ?: return
         removeEntries(CalendarMessage.PERIOD_REMOVED) {
             repository.unmarkPeriod(dialog.date).map { it.date to it }
+        }
+    }
+
+    fun requestRemovePregnancy(date: LocalDate) {
+        val range = _uiState.value.pregnancyRange ?: return
+        _uiState.update {
+            it.copy(
+                dialog = CalendarDialog.RemovePregnancy(
+                    date = date,
+                    range = CalendarDateRange(range.start, range.endInclusive),
+                ),
+            )
+        }
+    }
+
+    /** Long-press removal cancels a pregnancy started by mistake and turns pregnancy mode off. */
+    fun confirmRemovePregnancy() {
+        val dialog = _uiState.value.dialog as? CalendarDialog.RemovePregnancy ?: return
+        if (actionInProgress) return
+        actionInProgress = true
+        _uiState.update { it.copy(dialog = null, rangeSelection = null) }
+        viewModelScope.launch {
+            try {
+                val result = repository.cancelPregnancy(_uiState.value.today)
+                if (result == null) {
+                    _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
+                    return@launch
+                }
+                pendingUndo = PendingUndo(
+                    changes = result.dayChanges,
+                    cancelledPregnancy = result,
+                )
+                reloadData()
+                _uiState.update { it.copy(message = CalendarMessage.PREGNANCY_REMOVED) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(message = CalendarMessage.ACTION_FAILED) }
+            } finally {
+                actionInProgress = false
+            }
         }
     }
 
@@ -354,8 +404,13 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         actionInProgress = true
         viewModelScope.launch {
             try {
-                repository.restoreDayEntries(pending.changes)
-                pending.previousPregnancyState?.let { repository.restorePregnancyState(it) }
+                val cancelled = pending.cancelledPregnancy
+                if (cancelled != null) {
+                    repository.restoreCancelledPregnancy(cancelled)
+                } else {
+                    repository.restoreDayEntries(pending.changes)
+                    pending.previousPregnancyState?.let { repository.restorePregnancyState(it) }
+                }
                 reloadData()
                 _uiState.update { it.copy(message = CalendarMessage.UNDO_DONE) }
             } catch (e: CancellationException) {
@@ -378,7 +433,8 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
         if (message == CalendarMessage.DAY_REMOVED ||
             message == CalendarMessage.DAY_MARKED ||
             message == CalendarMessage.DAY_DETAILS_DELETED ||
-            message == CalendarMessage.PERIOD_REMOVED
+            message == CalendarMessage.PERIOD_REMOVED ||
+            message == CalendarMessage.PREGNANCY_REMOVED
         ) {
             pendingUndo = null
         }
@@ -391,6 +447,13 @@ class CalendarViewModel(private val repository: CycleRepository) : ViewModel() {
 
     private fun isPeriodDay(date: LocalDate): Boolean =
         _uiState.value.dayEntries[date]?.isPeriodDay == true
+
+    private fun isPregnancyDay(date: LocalDate): Boolean {
+        val state = _uiState.value
+        if (!state.pregnancyActive) return false
+        return state.pregnancyRange?.contains(date) == true ||
+            state.dayEntries[date]?.isPregnancyDay == true
+    }
 
     private suspend fun reloadData(today: LocalDate = _uiState.value.today) {
         val records = repository.getCycleRecords()

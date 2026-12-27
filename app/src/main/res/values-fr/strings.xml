@@ -330,6 +330,11 @@
     <string name="calendar_range_confirm_range">Enregistrer la règle du %1$s au %2$s ?</string>
     <string name="calendar_range_logged">Règle enregistrée.</string>
     <string name="calendar_period_removed">Règle retirée.</string>
+    <string name="calendar_pregnancy_removed">Grossesse retirée.</string>
+    <string name="calendar_remove_pregnancy_title">Retirer la grossesse ?</string>
+    <string name="calendar_remove_pregnancy_message">Le mode grossesse s\'arrête et les jours de grossesse sont retirés. À utiliser si vous avez activé la grossesse par erreur.</string>
+    <string name="calendar_remove_pregnancy_range">Grossesse : du %1$s au %2$s</string>
+    <string name="calendar_remove_pregnancy_confirm">Retirer la grossesse</string>
     <string name="calendar_remove_dialog_title">Retirer le jour de règle ?</string>
     <string name="calendar_remove_dialog_message">%1$s est un jour de règle.</string>
     <string name="calendar_remove_dialog_period">Règle : du %1$s au %2$s</string>

@@ -30,6 +30,7 @@ import com.paper.thaleia.data.AppThemeMode
 import com.paper.thaleia.data.AutoBackupScheduler
 import com.paper.thaleia.data.CycleRepository
 import com.paper.thaleia.data.LauncherIconManager
+import com.paper.thaleia.data.PregnancyReminderScheduler
 import com.paper.thaleia.data.ReminderRescheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.WorkManagerReminderScheduler
@@ -110,6 +111,17 @@ class MainActivity : AppCompatActivity() {
                         onCyclesChanged = {
                             reminderRescheduler.reschedule(created.getEstimatedNextStart())
                             TodayWidgetProvider.updateAll(context)
+                        },
+                        onPregnancyChanged = {
+                            val state = created.getPregnancyState()
+                            if (state.active) {
+                                PregnancyReminderScheduler(context).reschedule(
+                                    state,
+                                    created.getPregnancyAppointments(),
+                                )
+                            } else {
+                                PregnancyReminderScheduler(context).cancelAll()
+                            }
                         },
                     )
                     created
