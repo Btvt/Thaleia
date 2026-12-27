@@ -36,6 +36,12 @@ class DebugSampleDataTest {
                 "More than one contraception label on ${entry.date}",
                 entry.labels.count { it.category == LogCategory.CONTRACEPTION } <= 1,
             )
+            listOf(LogCategory.PAIN, LogCategory.SLEEP, LogCategory.LIBIDO).forEach { category ->
+                assertTrue(
+                    "More than one ${category.key} level on ${entry.date}",
+                    entry.labels.count { it.category == category && it.scaleValue != null } <= 1,
+                )
+            }
             if (LogLabel.ALL_GOOD in entry.labels) {
                 assertTrue(
                     "All good mixed with symptoms on ${entry.date}: ${entry.labels}",

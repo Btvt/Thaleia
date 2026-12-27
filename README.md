@@ -31,7 +31,7 @@ I don't need your money. I mean, I do want money, just give me Steam gift cards.
 - **Statistics:** view daily charts for flow, mood, symptoms, vaginal discharge, digestion, contraception, and weight over the last 1, 3, 6, or 12 months. Switch to the zoomed-out calendar view to color days for one selected label.
 - **Reminders:** daily check-in and reminders around the next estimated period, with an option to show labels on the lock screen and to pause tracking.
 - **Data control:** export an encrypted backup (with a passphrase you choose) or an unencrypted backup, import a backup with replace or merge, and delete all data. Old unencrypted backups still import. All data stays on the phone. Uninstalling the app deletes all app data; updates keep it. If you save an export in Downloads, a fresh install finds the newest one and asks if you want to use it, then if you want to keep or delete it.
-- **Update checks:** GitHub release check, off by default, with a consent prompt on first launch.
+- **Update checks (GitHub build only):** GitHub release check, off by default, with a consent prompt on first launch. The Google Play build has no update check; Google Play handles updates.
 - **Skins:** six skins (Editorial, Botanical, Minimalist, Rosewater, Aether, Solstice), each with its own home page, icon, and light and dark colors that follow the system theme. Switch them instantly in Settings.
 - **Category order and visibility:** reorder log categories in Settings, or turn a category off so it no longer appears in day details, statistics, the calendar, and the widget.
 - **Language:** English and French, or follow the system language.
@@ -48,10 +48,12 @@ I don't need your money. I mean, I do want money, just give me Steam gift cards.
   backup with a passphrase you set; without that passphrase, the file cannot be
   read. You can also export an unencrypted backup, which anyone who opens the
   file can read. Old unencrypted backups still import.
-- The app uses the internet only to check GitHub for a new release. You allow
-  this in a prompt on first launch. You can turn it off (or back on) in
-  Settings > Updates. When it is off, the app makes no network requests.
-- Only the GitHub release check sends a request. It sends no cycle data.
+- The GitHub build uses the internet only to check GitHub for a new release.
+  You allow this in a prompt on first launch. You can turn it off (or back on)
+  in Settings > Updates. When it is off, the app makes no network requests.
+  Only the GitHub release check sends a request. It sends no cycle data.
+- The Google Play build has no update check and no internet permission. It
+  makes no network requests. Google Play updates the app.
 - Android backups are disabled (`android:allowBackup="false"`), so uninstalling the app removes all app data. Updates keep the data. To keep data across a reinstall, export it first.
 
 ## Install
@@ -60,6 +62,12 @@ Download the latest `Thaleia-<version>.apk` from the
 [GitHub Releases](https://github.com/Btvt/Thaleia/releases/latest) page and open
 it on your phone. Android may ask you to allow installs from your browser or
 file manager.
+
+The APK on GitHub is the GitHub build: it keeps the optional GitHub update
+check. Google Play gets the Play build from the same release
+(`Thaleia-<version>.aab`). That build has no update check and no internet
+permission. Both builds have the same package name `com.paper.thaleia`, but
+they are signed with different keys, so you cannot install one over the other.
 
 A debug build (`Thaleia-<version>-debug.apk`) is also available for testing on
 the same release page. It installs next to the release build as a separate app
@@ -72,13 +80,19 @@ resolver) and the Android SDK.
 
 ```
 ./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
+./gradlew :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
 ```
 
-Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
+The app has two flavors: `github` (with the optional GitHub update check) and
+`play` (for Google Play, no update check, no internet permission).
 
-Release APK: `app/build/outputs/apk/release/app-release.apk`. To sign it
-locally, set these environment variables before running `assembleRelease`:
+Debug APKs: `app/build/outputs/apk/github/debug/app-github-debug.apk` and
+`app/build/outputs/apk/play/debug/app-play-debug.apk`.
+
+Release APK (GitHub): `app/build/outputs/apk/github/release/app-github-release.apk`.
+Release AAB (Play): `app/build/outputs/bundle/playRelease/app-play-release.aab`.
+To sign them locally, set these environment variables before running
+`assembleGithubRelease` or `bundlePlayRelease`:
 
 - `THALEIA_KEYSTORE_PATH`: path to the keystore file
 - `THALEIA_KEYSTORE_PASSWORD`
@@ -89,9 +103,9 @@ Without them, the release APK is unsigned and cannot be installed.
 
 ## Tests
 
-- Unit tests: `./gradlew :app:testDebugUnitTest`
+- Unit tests: `./gradlew :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest`
 - Instrumented tests (need a device or emulator):
-  `./gradlew :app:connectedDebugAndroidTest`
+  `./gradlew :app:connectedGithubDebugAndroidTest`
 
 ## Licence
 
@@ -102,3 +116,7 @@ See [LICENSE](LICENSE) for the full licence text.
 
 Thaleia is built with a simple philosophy: no ads, no tracking, no accounts, no subscriptions and no paywalls. Your cycle data stays on your device.
 Forks and modified versions are welcome, but they are independent projects. Please clearly identify modified versions and do not imply that they are official Thaleia releases.
+
+## Google Play Store
+
+Play Store listing text, Data safety answers, App content answers, the public privacy policy and the AAB build steps are in [docs/play-store/README.md](docs/play-store/README.md).

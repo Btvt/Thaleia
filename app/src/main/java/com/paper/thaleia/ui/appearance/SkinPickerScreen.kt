@@ -272,6 +272,7 @@ private fun SkinPreviewOverlay(
     onClose: () -> Unit,
 ) {
     val info = SkinManager.info(skin)
+    val darkTheme = com.paper.thaleia.ui.theme.LocalDarkTheme.current
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -311,7 +312,7 @@ private fun SkinPreviewOverlay(
                     .fillMaxWidth()
                     .navigationBarsPadding(),
             ) {
-                ThaleiaTheme(skin = skin) {
+                ThaleiaTheme(skin = skin, darkTheme = darkTheme) {
                     val sampleState = remember(skin) { sampleHomeState() }
                     val noOpActions = HomeActions(
                         onOpenCalendar = {},

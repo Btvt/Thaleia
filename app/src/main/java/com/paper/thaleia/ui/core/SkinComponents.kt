@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.ui.profile.ProfileOrKickerText
 import com.paper.thaleia.ui.theme.LocalAppSkin
 import com.paper.thaleia.ui.theme.LocalSkin
 
@@ -151,14 +152,13 @@ private fun SkinTopBar(
                 if (onBack != null) {
                     SkinBackButton(onBack)
                 }
-                if (kicker != null) {
-                    Text(
-                        text = kicker.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
-                }
+                ProfileOrKickerText(
+                    fallback = kicker,
+                    textStyle = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    uppercase = true,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
                 Spacer(Modifier.weight(1f))
                 actions()
             }
@@ -210,13 +210,11 @@ private fun SkinTopBar(
                     if (onBack != null) {
                         SkinBackButton(onBack)
                     }
-                    if (kicker != null) {
-                        Text(
-                            text = kicker,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
+                    ProfileOrKickerText(
+                        fallback = kicker,
+                        textStyle = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                     Spacer(Modifier.weight(1f))
                     actions()
                 }
@@ -270,13 +268,11 @@ private fun SkinTopBar(
                     SkinBackButton(onBack)
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    if (kicker != null) {
-                        Text(
-                            text = kicker,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                        )
-                    }
+                    ProfileOrKickerText(
+                        fallback = kicker,
+                        textStyle = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = title,
@@ -313,25 +309,12 @@ private fun SkinTopBar(
                 if (onBack != null) {
                     SkinBackButton(onBack)
                 }
-                if (kicker != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(start = 4.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondary),
-                        )
-                        Text(
-                            text = kicker,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
+                ProfileOrKickerText(
+                    fallback = kicker,
+                    textStyle = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
                 Spacer(Modifier.weight(1f))
                 actions()
             }
@@ -366,15 +349,13 @@ private fun SkinTopBar(
                 if (onBack != null) {
                     SkinBackButton(onBack)
                 }
-                if (kicker != null) {
-                    Text(
-                        text = kicker.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        letterSpacing = 1.8.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
-                }
+                ProfileOrKickerText(
+                    fallback = kicker,
+                    textStyle = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uppercase = true,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
                 Spacer(Modifier.weight(1f))
                 actions()
             }
@@ -427,25 +408,13 @@ private fun SkinTopBar(
                 if (onBack != null) {
                     SkinBackButton(onBack)
                 }
-                if (kicker != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(start = 4.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondary),
-                        )
-                        Text(
-                            text = kicker.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                ProfileOrKickerText(
+                    fallback = kicker,
+                    textStyle = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uppercase = true,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
                 Spacer(Modifier.weight(1f))
                 actions()
             }
@@ -571,7 +540,7 @@ fun SkinSectionTitle(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     )
                     titleBadge?.invoke()
                 }
@@ -601,7 +570,7 @@ fun SkinSectionTitle(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
                 titleBadge?.invoke()
             }
@@ -621,7 +590,7 @@ fun SkinSectionTitle(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
                 titleBadge?.invoke()
             }
@@ -648,7 +617,7 @@ fun SkinSectionTitle(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
                 titleBadge?.invoke()
             }
@@ -667,7 +636,7 @@ fun SkinSectionTitle(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
                 titleBadge?.invoke()
             }
@@ -684,7 +653,7 @@ fun SkinSectionTitle(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     )
                     titleBadge?.invoke()
                 }

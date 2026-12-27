@@ -2,8 +2,13 @@ package com.paper.thaleia.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.paper.thaleia.R
 import com.paper.thaleia.domain.AutoLockTimeout
 import com.paper.thaleia.domain.CustomLogCatalog
+import com.paper.thaleia.domain.DEFAULT_PROFILE_ID
+import com.paper.thaleia.domain.Profile
+import com.paper.thaleia.domain.MAX_PROFILE_NAME_LENGTH
+import com.paper.thaleia.domain.randomAvatarSeed
 import com.paper.thaleia.domain.DEFAULT_PREGNANCY_PHASE_END_WEEKS
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.DEFAULT_HIDDEN_CATEGORIES
@@ -33,8 +38,11 @@ import com.paper.thaleia.domain.parseHiddenCategories
 import com.paper.thaleia.domain.visibleCategoryOrder
 import com.paper.thaleia.domain.normalized
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -44,10 +52,39 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 class SettingsStore(context: Context) {
-    private val preferences = SecurePrefs.settings(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val preferences = SecurePrefs.settings(appContext)
+
+    private val initialProfileState = loadOrCreateProfiles()
+
+    private val _profiles = MutableStateFlow(initialProfileState.first)
+    val profiles: StateFlow<List<Profile>> = _profiles.asStateFlow()
+
+    private val _activeProfileId = MutableStateFlow(initialProfileState.second)
+    val activeProfileId: StateFlow<String> = _activeProfileId.asStateFlow()
+
+    private val _profileSetupDone = MutableStateFlow(readProfileSetupDone())
+    val profileSetupDone: StateFlow<Boolean> = _profileSetupDone.asStateFlow()
+
+    private val _profileChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val profileChanges: SharedFlow<Unit> = _profileChanges.asSharedFlow()
+
+    private fun profileKeyPrefix(profileId: String): String = "p_${profileId}_"
+
+    private fun prefKey(key: String, profileId: String? = null): String =
+        profileKeyPrefix(profileId ?: _activeProfileId.value) + key
 
     private val _skin = MutableStateFlow(readSkin())
     val skin: StateFlow<AppSkin> = _skin.asStateFlow()
+
+    private val _themeMode = MutableStateFlow(readThemeMode())
+    val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+
+    private val _textSize = MutableStateFlow(readTextSize())
+    val textSize: StateFlow<AppTextSize> = _textSize.asStateFlow()
+
+    private val _autoBackupFrequency = MutableStateFlow(readAutoBackupFrequency())
+    val autoBackupFrequency: StateFlow<AutoBackupFrequency> = _autoBackupFrequency.asStateFlow()
 
     private val _categoryOrder = MutableStateFlow(readCategoryOrder())
     val categoryOrder: StateFlow<List<LogCategory>> = _categoryOrder.asStateFlow()
@@ -66,6 +103,15 @@ class SettingsStore(context: Context) {
             if (key == null || key == KEY_SKIN) {
                 _skin.value = readSkin()
             }
+            if (key == null || key == KEY_THEME_MODE) {
+                _themeMode.value = readThemeMode()
+            }
+            if (key == null || key == KEY_TEXT_SIZE) {
+                _textSize.value = readTextSize()
+            }
+            if (key == null || key == KEY_AUTO_BACKUP_FREQUENCY) {
+                _autoBackupFrequency.value = readAutoBackupFrequency()
+            }
             if (key == null || key == KEY_CATEGORY_ORDER) {
                 _categoryOrder.value = readCategoryOrder()
             }
@@ -78,10 +124,196 @@ class SettingsStore(context: Context) {
             if (key == null || key == KEY_PRIVACY_SETTINGS) {
                 _privacy.value = readPrivacySettings()
             }
+            if (key == null || key == KEY_PROFILES) {
+                val stored = readProfiles()
+                if (stored.isNotEmpty()) _profiles.value = stored
+            }
+            if (key == null || key == KEY_ACTIVE_PROFILE) {
+                val stored = preferences.getString(KEY_ACTIVE_PROFILE, null)
+                if (stored != null && _profiles.value.any { it.id == stored }) {
+                    _activeProfileId.value = stored
+                }
+            }
+            if (key == null || key == KEY_PROFILE_SETUP_DONE) {
+                _profileSetupDone.value = readProfileSetupDone()
+            }
         }
 
     init {
         preferences.registerOnSharedPreferenceChangeListener(preferenceListener)
+    }
+
+    fun activeProfile(): Profile =
+        _profiles.value.firstOrNull { it.id == _activeProfileId.value } ?: _profiles.value.first()
+
+    private fun readProfileSetupDone(): Boolean =
+        preferences.getBoolean(KEY_PROFILE_SETUP_DONE, false)
+
+    /** Marks that the user registered a profile on first start or after an update. */
+    fun completeProfileSetup() {
+        preferences.edit().putBoolean(KEY_PROFILE_SETUP_DONE, true).apply()
+        _profileSetupDone.value = true
+    }
+
+    private fun defaultProfileName(): String = appContext.getString(R.string.profile_default_name)
+
+    private fun loadOrCreateProfiles(): Pair<List<Profile>, String> {
+        val stored = readProfiles()
+        if (stored.isNotEmpty()) {
+            val storedActive = preferences.getString(KEY_ACTIVE_PROFILE, null)
+            val active = storedActive?.takeIf { id -> stored.any { it.id == id } } ?: stored.first().id
+            return stored to active
+        }
+        val defaultProfile = Profile(
+            id = DEFAULT_PROFILE_ID,
+            name = defaultProfileName(),
+            avatarSeed = randomAvatarSeed(),
+        )
+        migrateUnscopedKeysTo(DEFAULT_PROFILE_ID)
+        preferences.edit()
+            .putString(KEY_PROFILES, encodeProfiles(listOf(defaultProfile)))
+            .putString(KEY_ACTIVE_PROFILE, defaultProfile.id)
+            .commit()
+        return listOf(defaultProfile) to defaultProfile.id
+    }
+
+    /** Moves settings saved before profiles existed into the default profile. */
+    private fun migrateUnscopedKeysTo(profileId: String) {
+        val editor = preferences.edit()
+        val prefix = profileKeyPrefix(profileId)
+        preferences.all.forEach { (key, value) ->
+            if (key in GLOBAL_KEYS || key.startsWith(prefix)) return@forEach
+            if (key.startsWith("p_") && key.substringAfter("p_").substringBefore('_').toIntOrNull() != null) {
+                return@forEach
+            }
+            val target = prefix + key
+            when (value) {
+                is String -> editor.putString(target, value)
+                is Int -> editor.putInt(target, value)
+                is Long -> editor.putLong(target, value)
+                is Float -> editor.putFloat(target, value)
+                is Boolean -> editor.putBoolean(target, value)
+                is Set<*> -> editor.putStringSet(target, value.filterIsInstance<String>().toSet())
+                else -> return@forEach
+            }
+            editor.remove(key)
+        }
+        editor.commit()
+    }
+
+    private fun readProfiles(): List<Profile> {
+        val raw = preferences.getString(KEY_PROFILES, null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val json = array.optJSONObject(index) ?: return@mapNotNull null
+                val id = json.optString("id")
+                if (id.isBlank()) return@mapNotNull null
+                Profile(
+                    id = id,
+                    name = json.optString("name").ifBlank { defaultProfileName() },
+                    avatarSeed = json.optInt("avatarSeed", 0),
+                    photoFileName = json.optString("photoFileName").takeIf {
+                        it.isNotBlank() && it != "null"
+                    },
+                )
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun encodeProfiles(profiles: List<Profile>): String {
+        val array = JSONArray()
+        profiles.forEach { profile ->
+            array.put(
+                JSONObject()
+                    .put("id", profile.id)
+                    .put("name", profile.name)
+                    .put("avatarSeed", profile.avatarSeed)
+                    .put("photoFileName", profile.photoFileName ?: JSONObject.NULL),
+            )
+        }
+        return array.toString()
+    }
+
+    private fun saveProfiles(profiles: List<Profile>) {
+        _profiles.value = profiles
+        preferences.edit().putString(KEY_PROFILES, encodeProfiles(profiles)).apply()
+    }
+
+    fun createProfile(
+        name: String,
+        avatarSeed: Int = randomAvatarSeed(),
+        photoFileName: String? = null,
+    ): Profile {
+        val profiles = _profiles.value
+        val nextNumber = (profiles.mapNotNull { it.id.removePrefix("p").toIntOrNull() }.maxOrNull() ?: 0) + 1
+        val profile = Profile(
+            id = "p$nextNumber",
+            name = name.trim().take(MAX_PROFILE_NAME_LENGTH).ifBlank { defaultProfileName() },
+            avatarSeed = avatarSeed,
+            photoFileName = photoFileName,
+        )
+        saveProfiles(profiles + profile)
+        return profile
+    }
+
+    fun updateProfile(profile: Profile) {
+        saveProfiles(_profiles.value.map { if (it.id == profile.id) profile else it })
+    }
+
+    fun activateProfile(id: String) {
+        if (id == _activeProfileId.value) return
+        if (_profiles.value.none { it.id == id }) return
+        _activeProfileId.value = id
+        preferences.edit().putString(KEY_ACTIVE_PROFILE, id).apply()
+        reloadProfileFlows()
+        notifyProfileChanged()
+    }
+
+    /** Deletes the profile settings and its photo. Day entries are removed by the repository. */
+    fun deleteProfile(id: String) {
+        val deleted = _profiles.value.firstOrNull { it.id == id } ?: return
+        deleted.photoFileName?.let { ProfileAvatarStore(appContext).delete(it) }
+        val editor = preferences.edit()
+        preferences.all.keys
+            .filter { it.startsWith(profileKeyPrefix(id)) }
+            .forEach(editor::remove)
+        val remaining = _profiles.value.filterNot { it.id == id }
+        if (remaining.isEmpty()) {
+            val fresh = Profile(
+                id = DEFAULT_PROFILE_ID,
+                name = defaultProfileName(),
+                avatarSeed = randomAvatarSeed(),
+            )
+            _profiles.value = listOf(fresh)
+            _activeProfileId.value = fresh.id
+            editor.putString(KEY_PROFILES, encodeProfiles(listOf(fresh)))
+            editor.putString(KEY_ACTIVE_PROFILE, fresh.id)
+            editor.remove(KEY_PROFILE_SETUP_DONE)
+            _profileSetupDone.value = false
+        } else {
+            _profiles.value = remaining
+            if (_activeProfileId.value == id) {
+                _activeProfileId.value = remaining.first().id
+            }
+            editor.putString(KEY_PROFILES, encodeProfiles(remaining))
+            editor.putString(KEY_ACTIVE_PROFILE, _activeProfileId.value)
+        }
+        editor.apply()
+        reloadProfileFlows()
+        notifyProfileChanged()
+    }
+
+    private fun reloadProfileFlows() {
+        _categoryOrder.value = readCategoryOrder()
+        _hiddenCategories.value = readHiddenCategories()
+        _customLogCatalog.value = readCustomLogCatalog()
+    }
+
+    private fun notifyProfileChanged() {
+        _profileChanges.tryEmit(Unit)
     }
 
     fun loadSkin(): AppSkin = readSkin()
@@ -94,23 +326,53 @@ class SettingsStore(context: Context) {
     private fun readSkin(): AppSkin =
         AppSkin.fromKey(preferences.getString(KEY_SKIN, null))
 
-    fun loadCategoryOrder(): List<LogCategory> = readCategoryOrder()
+    fun loadThemeMode(): AppThemeMode = readThemeMode()
+
+    fun saveThemeMode(mode: AppThemeMode) {
+        preferences.edit().putString(KEY_THEME_MODE, mode.storageKey).apply()
+        _themeMode.value = mode
+    }
+
+    private fun readThemeMode(): AppThemeMode =
+        AppThemeMode.fromKey(preferences.getString(KEY_THEME_MODE, null))
+
+    fun loadTextSize(): AppTextSize = readTextSize()
+
+    fun saveTextSize(size: AppTextSize) {
+        preferences.edit().putString(KEY_TEXT_SIZE, size.storageKey).apply()
+        _textSize.value = size
+    }
+
+    private fun readTextSize(): AppTextSize =
+        AppTextSize.fromKey(preferences.getString(KEY_TEXT_SIZE, null))
+
+    fun loadAutoBackupFrequency(): AutoBackupFrequency = readAutoBackupFrequency()
+
+    fun saveAutoBackupFrequency(frequency: AutoBackupFrequency) {
+        preferences.edit().putString(KEY_AUTO_BACKUP_FREQUENCY, frequency.storageKey).apply()
+        _autoBackupFrequency.value = frequency
+    }
+
+    private fun readAutoBackupFrequency(): AutoBackupFrequency =
+        AutoBackupFrequency.fromKey(preferences.getString(KEY_AUTO_BACKUP_FREQUENCY, null))
+
+    fun loadCategoryOrder(profileId: String? = null): List<LogCategory> = readCategoryOrder(profileId)
 
     fun saveCategoryOrder(order: List<LogCategory>) {
         val normalized = normalizeCategoryOrder(order)
-        preferences.edit().putString(KEY_CATEGORY_ORDER, encodeCategoryOrder(normalized)).apply()
+        preferences.edit().putString(prefKey(KEY_CATEGORY_ORDER), encodeCategoryOrder(normalized)).apply()
         _categoryOrder.value = normalized
     }
 
-    private fun readCategoryOrder(): List<LogCategory> =
-        parseCategoryOrder(preferences.getString(KEY_CATEGORY_ORDER, null))
+    private fun readCategoryOrder(profileId: String? = null): List<LogCategory> =
+        parseCategoryOrder(preferences.getString(prefKey(KEY_CATEGORY_ORDER, profileId), null))
 
-    fun loadHiddenCategories(): Set<LogCategory> = readHiddenCategories()
+    fun loadHiddenCategories(profileId: String? = null): Set<LogCategory> = readHiddenCategories(profileId)
 
     fun saveHiddenCategories(categories: Set<LogCategory>) {
         val normalized = categories.filterTo(mutableSetOf()) { it in LogCategory.entries }
         preferences.edit()
-            .putString(KEY_HIDDEN_CATEGORIES, encodeHiddenCategories(normalized))
+            .putString(prefKey(KEY_HIDDEN_CATEGORIES), encodeHiddenCategories(normalized))
             .apply()
         _hiddenCategories.value = normalized
     }
@@ -118,28 +380,32 @@ class SettingsStore(context: Context) {
     fun loadVisibleCategoryOrder(): List<LogCategory> =
         visibleCategoryOrder(readCategoryOrder(), readHiddenCategories())
 
-    private fun readHiddenCategories(): Set<LogCategory> =
-        if (preferences.contains(KEY_HIDDEN_CATEGORIES)) {
-            parseHiddenCategories(preferences.getString(KEY_HIDDEN_CATEGORIES, null))
+    private fun readHiddenCategories(profileId: String? = null): Set<LogCategory> {
+        val key = prefKey(KEY_HIDDEN_CATEGORIES, profileId)
+        return if (preferences.contains(key)) {
+            parseHiddenCategories(preferences.getString(key, null))
         } else {
             DEFAULT_HIDDEN_CATEGORIES
         }
+    }
 
-    fun loadCustomLogCatalog(): CustomLogCatalog = readCustomLogCatalog()
+    fun loadCustomLogCatalog(profileId: String? = null): CustomLogCatalog = readCustomLogCatalog(profileId)
 
     fun saveCustomLogCatalog(catalog: CustomLogCatalog) {
         preferences.edit()
-            .putString(KEY_CUSTOM_LOG_CATALOG, encodeCustomLogCatalog(catalog))
+            .putString(prefKey(KEY_CUSTOM_LOG_CATALOG), encodeCustomLogCatalog(catalog))
             .apply()
         _customLogCatalog.value = catalog
     }
 
-    private fun readCustomLogCatalog(): CustomLogCatalog =
-        if (preferences.contains(KEY_CUSTOM_LOG_CATALOG)) {
-            parseCustomLogCatalog(preferences.getString(KEY_CUSTOM_LOG_CATALOG, null))
+    private fun readCustomLogCatalog(profileId: String? = null): CustomLogCatalog {
+        val key = prefKey(KEY_CUSTOM_LOG_CATALOG, profileId)
+        return if (preferences.contains(key)) {
+            parseCustomLogCatalog(preferences.getString(key, null))
         } else {
             CustomLogCatalog(hiddenBuiltInLabels = DEFAULT_HIDDEN_BUILT_IN_LABELS)
         }
+    }
 
     fun loadPrivacySettings(): PrivacySettings = readPrivacySettings()
 
@@ -197,74 +463,74 @@ class SettingsStore(context: Context) {
         preferences.edit().putLong(KEY_LAST_UPDATE_CHECK_DAY, day).apply()
     }
 
-    fun loadCycleDurationSettings(): CycleDurationSettings = CycleDurationSettings(
-        cycleLengthDays = readOptionalInt(KEY_CYCLE_LENGTH_DAYS),
-        periodDurationDays = readOptionalInt(KEY_PERIOD_DURATION_DAYS),
-        follicularPhaseDays = readOptionalInt(KEY_FOLLICULAR_PHASE_DAYS),
-        ovulatoryPhaseDays = readOptionalInt(KEY_OVULATORY_PHASE_DAYS),
-        lutealPhaseDays = readOptionalInt(KEY_LUTEAL_PHASE_DAYS),
+    fun loadCycleDurationSettings(profileId: String? = null): CycleDurationSettings = CycleDurationSettings(
+        cycleLengthDays = readOptionalInt(KEY_CYCLE_LENGTH_DAYS, profileId),
+        periodDurationDays = readOptionalInt(KEY_PERIOD_DURATION_DAYS, profileId),
+        follicularPhaseDays = readOptionalInt(KEY_FOLLICULAR_PHASE_DAYS, profileId),
+        ovulatoryPhaseDays = readOptionalInt(KEY_OVULATORY_PHASE_DAYS, profileId),
+        lutealPhaseDays = readOptionalInt(KEY_LUTEAL_PHASE_DAYS, profileId),
     ).sanitized()
 
     fun saveCycleDurationSettings(settings: CycleDurationSettings) {
         val sanitized = settings.sanitized()
         preferences.edit().apply {
-            putOptionalInt(KEY_CYCLE_LENGTH_DAYS, sanitized.cycleLengthDays)
-            putOptionalInt(KEY_PERIOD_DURATION_DAYS, sanitized.periodDurationDays)
-            putOptionalInt(KEY_FOLLICULAR_PHASE_DAYS, sanitized.follicularPhaseDays)
-            putOptionalInt(KEY_OVULATORY_PHASE_DAYS, sanitized.ovulatoryPhaseDays)
-            putOptionalInt(KEY_LUTEAL_PHASE_DAYS, sanitized.lutealPhaseDays)
+            putOptionalInt(prefKey(KEY_CYCLE_LENGTH_DAYS), sanitized.cycleLengthDays)
+            putOptionalInt(prefKey(KEY_PERIOD_DURATION_DAYS), sanitized.periodDurationDays)
+            putOptionalInt(prefKey(KEY_FOLLICULAR_PHASE_DAYS), sanitized.follicularPhaseDays)
+            putOptionalInt(prefKey(KEY_OVULATORY_PHASE_DAYS), sanitized.ovulatoryPhaseDays)
+            putOptionalInt(prefKey(KEY_LUTEAL_PHASE_DAYS), sanitized.lutealPhaseDays)
         }.apply()
     }
 
-    fun loadManualCyclePhase(): com.paper.thaleia.domain.CyclePhase? {
-        val raw = preferences.getString(KEY_MANUAL_CYCLE_PHASE, null) ?: return null
+    fun loadManualCyclePhase(profileId: String? = null): com.paper.thaleia.domain.CyclePhase? {
+        val raw = preferences.getString(prefKey(KEY_MANUAL_CYCLE_PHASE, profileId), null) ?: return null
         return runCatching { com.paper.thaleia.domain.CyclePhase.valueOf(raw) }.getOrNull()
     }
 
     fun saveManualCyclePhase(phase: com.paper.thaleia.domain.CyclePhase?) {
         if (phase == null) {
-            preferences.edit().remove(KEY_MANUAL_CYCLE_PHASE).apply()
+            preferences.edit().remove(prefKey(KEY_MANUAL_CYCLE_PHASE)).apply()
         } else {
-            preferences.edit().putString(KEY_MANUAL_CYCLE_PHASE, phase.name).apply()
+            preferences.edit().putString(prefKey(KEY_MANUAL_CYCLE_PHASE), phase.name).apply()
         }
     }
 
-    fun loadPartnerExpectedPeriod(): LocalDate? =
-        preferences.getString(KEY_PARTNER_EXPECTED_PERIOD, null)?.let {
+    fun loadPartnerExpectedPeriod(profileId: String? = null): LocalDate? =
+        preferences.getString(prefKey(KEY_PARTNER_EXPECTED_PERIOD, profileId), null)?.let {
             runCatching { LocalDate.parse(it) }.getOrNull()
         }
 
     fun savePartnerExpectedPeriod(date: LocalDate?) {
         if (date == null) {
-            preferences.edit().remove(KEY_PARTNER_EXPECTED_PERIOD).apply()
+            preferences.edit().remove(prefKey(KEY_PARTNER_EXPECTED_PERIOD)).apply()
         } else {
-            preferences.edit().putString(KEY_PARTNER_EXPECTED_PERIOD, date.toString()).apply()
+            preferences.edit().putString(prefKey(KEY_PARTNER_EXPECTED_PERIOD), date.toString()).apply()
         }
     }
 
-    fun loadShowCycleDayNumbers(): Boolean =
-        preferences.getBoolean(KEY_SHOW_CYCLE_DAY_NUMBERS, false)
+    fun loadShowCycleDayNumbers(profileId: String? = null): Boolean =
+        preferences.getBoolean(prefKey(KEY_SHOW_CYCLE_DAY_NUMBERS, profileId), false)
 
     fun saveShowCycleDayNumbers(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_SHOW_CYCLE_DAY_NUMBERS, enabled).apply()
+        preferences.edit().putBoolean(prefKey(KEY_SHOW_CYCLE_DAY_NUMBERS), enabled).apply()
     }
 
-    fun loadShowFertileWindow(): Boolean =
-        preferences.getBoolean(KEY_SHOW_FERTILE_WINDOW, true)
+    fun loadShowFertileWindow(profileId: String? = null): Boolean =
+        preferences.getBoolean(prefKey(KEY_SHOW_FERTILE_WINDOW, profileId), true)
 
     fun saveShowFertileWindow(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_SHOW_FERTILE_WINDOW, enabled).apply()
+        preferences.edit().putBoolean(prefKey(KEY_SHOW_FERTILE_WINDOW), enabled).apply()
     }
 
-    fun loadPredictionsEnabled(): Boolean =
-        preferences.getBoolean(KEY_PREDICTIONS_ENABLED, true)
+    fun loadPredictionsEnabled(profileId: String? = null): Boolean =
+        preferences.getBoolean(prefKey(KEY_PREDICTIONS_ENABLED, profileId), true)
 
     fun savePredictionsEnabled(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_PREDICTIONS_ENABLED, enabled).apply()
+        preferences.edit().putBoolean(prefKey(KEY_PREDICTIONS_ENABLED), enabled).apply()
     }
 
-    fun loadReproductiveEvents(): List<ReproductiveEvent> {
-        val raw = preferences.getString(KEY_REPRODUCTIVE_EVENTS, null) ?: return emptyList()
+    fun loadReproductiveEvents(profileId: String? = null): List<ReproductiveEvent> {
+        val raw = preferences.getString(prefKey(KEY_REPRODUCTIVE_EVENTS, profileId), null) ?: return emptyList()
         return try {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
@@ -300,7 +566,7 @@ class SettingsStore(context: Context) {
                 .put("note", event.note)
             array.put(json)
         }
-        preferences.edit().putString(KEY_REPRODUCTIVE_EVENTS, array.toString()).apply()
+        preferences.edit().putString(prefKey(KEY_REPRODUCTIVE_EVENTS), array.toString()).apply()
     }
 
     fun allocateReproductiveEventId(): Long {
@@ -309,8 +575,8 @@ class SettingsStore(context: Context) {
         return nextId
     }
 
-    fun loadDocuments(): List<StoredDocument> {
-        val raw = preferences.getString(KEY_DOCUMENTS, null) ?: return emptyList()
+    fun loadDocuments(profileId: String? = null): List<StoredDocument> {
+        val raw = preferences.getString(prefKey(KEY_DOCUMENTS, profileId), null) ?: return emptyList()
         return try {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
@@ -346,7 +612,7 @@ class SettingsStore(context: Context) {
                 .put("description", document.description)
             array.put(json)
         }
-        preferences.edit().putString(KEY_DOCUMENTS, array.toString()).apply()
+        preferences.edit().putString(prefKey(KEY_DOCUMENTS), array.toString()).apply()
     }
 
     fun allocateDocumentId(): Long {
@@ -397,11 +663,11 @@ class SettingsStore(context: Context) {
         }
     }
 
-    fun loadPregnancyState(): PregnancyState =
-        decodePregnancyState(preferences.getString(KEY_PREGNANCY_STATE, null))
+    fun loadPregnancyState(profileId: String? = null): PregnancyState =
+        decodePregnancyState(preferences.getString(prefKey(KEY_PREGNANCY_STATE, profileId), null))
 
     fun savePregnancyState(state: PregnancyState) {
-        preferences.edit().putString(KEY_PREGNANCY_STATE, encodePregnancyState(state)).commit()
+        preferences.edit().putString(prefKey(KEY_PREGNANCY_STATE), encodePregnancyState(state)).commit()
     }
 
     fun encodePregnancyLogs(logs: List<PregnancyLogEntry>): String {
@@ -442,11 +708,11 @@ class SettingsStore(context: Context) {
         }
     }
 
-    fun loadPregnancyLogs(): List<PregnancyLogEntry> =
-        decodePregnancyLogs(preferences.getString(KEY_PREGNANCY_LOGS, null))
+    fun loadPregnancyLogs(profileId: String? = null): List<PregnancyLogEntry> =
+        decodePregnancyLogs(preferences.getString(prefKey(KEY_PREGNANCY_LOGS, profileId), null))
 
     fun savePregnancyLogs(logs: List<PregnancyLogEntry>) {
-        preferences.edit().putString(KEY_PREGNANCY_LOGS, encodePregnancyLogs(logs)).apply()
+        preferences.edit().putString(prefKey(KEY_PREGNANCY_LOGS), encodePregnancyLogs(logs)).apply()
     }
 
     fun encodePregnancyAppointments(appointments: List<PregnancyAppointment>): String {
@@ -487,12 +753,12 @@ class SettingsStore(context: Context) {
         }
     }
 
-    fun loadPregnancyAppointments(): List<PregnancyAppointment> =
-        decodePregnancyAppointments(preferences.getString(KEY_PREGNANCY_APPOINTMENTS, null))
+    fun loadPregnancyAppointments(profileId: String? = null): List<PregnancyAppointment> =
+        decodePregnancyAppointments(preferences.getString(prefKey(KEY_PREGNANCY_APPOINTMENTS, profileId), null))
 
     fun savePregnancyAppointments(appointments: List<PregnancyAppointment>) {
         preferences.edit()
-            .putString(KEY_PREGNANCY_APPOINTMENTS, encodePregnancyAppointments(appointments))
+            .putString(prefKey(KEY_PREGNANCY_APPOINTMENTS), encodePregnancyAppointments(appointments))
             .apply()
     }
 
@@ -502,15 +768,16 @@ class SettingsStore(context: Context) {
         return nextId
     }
 
-    private fun readOptionalInt(key: String): Int? =
-        preferences.getInt(key, NOT_SET).takeIf { it != NOT_SET }
+    private fun readOptionalInt(key: String, profileId: String? = null): Int? =
+        preferences.getInt(prefKey(key, profileId), NOT_SET).takeIf { it != NOT_SET }
 
     private fun SharedPreferences.Editor.putOptionalInt(key: String, value: Int?): SharedPreferences.Editor {
         if (value == null) remove(key) else putInt(key, value)
         return this
     }
 
-    fun loadReminderSettings(): ReminderSettings {
+    fun loadReminderSettings(profileId: String? = null): ReminderSettings {
+        if (profileId != null) return readReminderSettings(profileId)
         val version = preferences.getInt(KEY_REMINDER_VERSION, 0)
         if (version < REMINDER_VERSION) {
             val migrated = migrateLegacyReminderSettings(preferences.all)
@@ -543,78 +810,95 @@ class SettingsStore(context: Context) {
     }
 
     suspend fun clear() {
+        val freshProfile = Profile(
+            id = DEFAULT_PROFILE_ID,
+            name = defaultProfileName(),
+            avatarSeed = randomAvatarSeed(),
+        )
         withContext(Dispatchers.IO) {
-            if (!preferences.edit().clear().commit()) {
+            val editor = preferences.edit().clear()
+            editor
+                .putString(KEY_PROFILES, encodeProfiles(listOf(freshProfile)))
+                .putString(KEY_ACTIVE_PROFILE, freshProfile.id)
+            if (!editor.commit()) {
                 throw IOException("Could not clear settings")
             }
         }
+        _profiles.value = listOf(freshProfile)
+        _activeProfileId.value = freshProfile.id
         _skin.value = AppSkin.DEFAULT
+        _themeMode.value = AppThemeMode.DEFAULT
+        _textSize.value = AppTextSize.DEFAULT
+        _autoBackupFrequency.value = AutoBackupFrequency.DEFAULT
         _categoryOrder.value = DEFAULT_LOG_CATEGORY_ORDER
         _hiddenCategories.value = DEFAULT_HIDDEN_CATEGORIES
         _customLogCatalog.value = CustomLogCatalog(hiddenBuiltInLabels = DEFAULT_HIDDEN_BUILT_IN_LABELS)
         _privacy.value = PrivacySettings()
+        _profileSetupDone.value = false
     }
 
-    private fun readReminderSettings(): ReminderSettings {
+    private fun readReminderSettings(profileId: String? = null): ReminderSettings {
         val daily = DailyReminder(
-            enabled = preferences.getBoolean(KEY_DAILY_ENABLED, false),
-            hour = preferences.getInt(KEY_DAILY_HOUR, DEFAULT_HOUR),
-            minute = preferences.getInt(KEY_DAILY_MINUTE, DEFAULT_MINUTE),
+            enabled = preferences.getBoolean(prefKey(KEY_DAILY_ENABLED, profileId), false),
+            hour = preferences.getInt(prefKey(KEY_DAILY_HOUR, profileId), DEFAULT_HOUR),
+            minute = preferences.getInt(prefKey(KEY_DAILY_MINUTE, profileId), DEFAULT_MINUTE),
         )
-        val ids = parseIds(preferences.getString(KEY_UPCOMING_IDS, null))
+        val ids = parseIds(preferences.getString(prefKey(KEY_UPCOMING_IDS, profileId), null))
         val upcoming = ids.mapNotNull { id ->
-            if (!preferences.contains(reminderKey(id, FIELD_OFFSET))) return@mapNotNull null
+            if (!preferences.contains(prefKey(reminderKey(id, FIELD_OFFSET), profileId))) {
+                return@mapNotNull null
+            }
             UpcomingReminder(
                 id = id,
                 offsetDays = preferences.getInt(
-                    reminderKey(id, FIELD_OFFSET),
+                    prefKey(reminderKey(id, FIELD_OFFSET), profileId),
                     DEFAULT_UPCOMING_OFFSET,
                 ),
-                hour = preferences.getInt(reminderKey(id, FIELD_HOUR), DEFAULT_HOUR),
-                minute = preferences.getInt(reminderKey(id, FIELD_MINUTE), DEFAULT_MINUTE),
-                enabled = preferences.getBoolean(reminderKey(id, FIELD_ENABLED), true),
-                label = preferences.getString(reminderKey(id, FIELD_LABEL), "").orEmpty(),
+                hour = preferences.getInt(prefKey(reminderKey(id, FIELD_HOUR), profileId), DEFAULT_HOUR),
+                minute = preferences.getInt(prefKey(reminderKey(id, FIELD_MINUTE), profileId), DEFAULT_MINUTE),
+                enabled = preferences.getBoolean(prefKey(reminderKey(id, FIELD_ENABLED), profileId), true),
+                label = preferences.getString(prefKey(reminderKey(id, FIELD_LABEL), profileId), "").orEmpty(),
             )
         }
         return ReminderSettings(
             daily = daily,
             upcoming = upcoming,
-            showDetailsOnLockScreen = preferences.getBoolean(KEY_SHOW_DETAILS, false),
-            pauseTracking = preferences.getBoolean(KEY_PAUSE_TRACKING, false),
+            showDetailsOnLockScreen = preferences.getBoolean(prefKey(KEY_SHOW_DETAILS, profileId), false),
+            pauseTracking = preferences.getBoolean(prefKey(KEY_PAUSE_TRACKING, profileId), false),
         ).normalized()
     }
 
     private fun writeReminderSettings(settings: ReminderSettings): Boolean {
         val normalized = settings.normalized()
         val editor = preferences.edit()
-        val oldIds = parseIds(preferences.getString(KEY_UPCOMING_IDS, null))
+        val oldIds = parseIds(preferences.getString(prefKey(KEY_UPCOMING_IDS), null))
         oldIds.forEach { id ->
             REMINDER_FIELDS.forEach { field ->
-                editor.remove(reminderKey(id, field))
+                editor.remove(prefKey(reminderKey(id, field)))
             }
         }
 
         editor
             .putInt(KEY_REMINDER_VERSION, REMINDER_VERSION)
-            .putBoolean(KEY_DAILY_ENABLED, normalized.daily.enabled)
-            .putInt(KEY_DAILY_HOUR, normalized.daily.hour)
-            .putInt(KEY_DAILY_MINUTE, normalized.daily.minute)
-            .putBoolean(KEY_SHOW_DETAILS, normalized.showDetailsOnLockScreen)
-            .putBoolean(KEY_PAUSE_TRACKING, normalized.pauseTracking)
+            .putBoolean(prefKey(KEY_DAILY_ENABLED), normalized.daily.enabled)
+            .putInt(prefKey(KEY_DAILY_HOUR), normalized.daily.hour)
+            .putInt(prefKey(KEY_DAILY_MINUTE), normalized.daily.minute)
+            .putBoolean(prefKey(KEY_SHOW_DETAILS), normalized.showDetailsOnLockScreen)
+            .putBoolean(prefKey(KEY_PAUSE_TRACKING), normalized.pauseTracking)
 
         val ids = normalized.upcoming.map { it.id }
         if (ids.isEmpty()) {
-            editor.remove(KEY_UPCOMING_IDS)
+            editor.remove(prefKey(KEY_UPCOMING_IDS))
         } else {
-            editor.putString(KEY_UPCOMING_IDS, ids.joinToString(","))
+            editor.putString(prefKey(KEY_UPCOMING_IDS), ids.joinToString(","))
         }
         normalized.upcoming.forEach { reminder ->
             editor
-                .putInt(reminderKey(reminder.id, FIELD_OFFSET), reminder.offsetDays)
-                .putInt(reminderKey(reminder.id, FIELD_HOUR), reminder.hour)
-                .putInt(reminderKey(reminder.id, FIELD_MINUTE), reminder.minute)
-                .putBoolean(reminderKey(reminder.id, FIELD_ENABLED), reminder.enabled)
-                .putString(reminderKey(reminder.id, FIELD_LABEL), reminder.label)
+                .putInt(prefKey(reminderKey(reminder.id, FIELD_OFFSET)), reminder.offsetDays)
+                .putInt(prefKey(reminderKey(reminder.id, FIELD_HOUR)), reminder.hour)
+                .putInt(prefKey(reminderKey(reminder.id, FIELD_MINUTE)), reminder.minute)
+                .putBoolean(prefKey(reminderKey(reminder.id, FIELD_ENABLED)), reminder.enabled)
+                .putString(prefKey(reminderKey(reminder.id, FIELD_LABEL)), reminder.label)
         }
 
         val maxId = normalized.upcoming.maxOfOrNull { it.id } ?: 0L
@@ -634,7 +918,28 @@ class SettingsStore(context: Context) {
         "reminder_upcoming_${id}_$field"
 
     private companion object {
+        const val KEY_PROFILES = "profiles"
+        const val KEY_ACTIVE_PROFILE = "active_profile_id"
+        const val KEY_PROFILE_SETUP_DONE = "profile_setup_done"
+        val GLOBAL_KEYS = setOf(
+            KEY_PROFILES,
+            KEY_ACTIVE_PROFILE,
+            "app_skin",
+            "app_theme_mode",
+            "app_text_size",
+            "auto_backup_frequency",
+            "privacy_settings",
+            "update_checks_enabled",
+            "whats_new_seen_version",
+            "last_update_check_day",
+            "reminder_settings_version",
+            "db_passphrase",
+            KEY_PROFILE_SETUP_DONE,
+        )
         const val KEY_SKIN = "app_skin"
+        const val KEY_THEME_MODE = "app_theme_mode"
+        const val KEY_TEXT_SIZE = "app_text_size"
+        const val KEY_AUTO_BACKUP_FREQUENCY = "auto_backup_frequency"
         const val KEY_CATEGORY_ORDER = "category_order"
         const val KEY_HIDDEN_CATEGORIES = "hidden_categories"
         const val KEY_CUSTOM_LOG_CATALOG = "custom_log_catalog"

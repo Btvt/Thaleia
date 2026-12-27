@@ -75,6 +75,19 @@ android {
             versionNameSuffix = "-debug"
         }
     }
+    flavorDimensions += "store"
+    productFlavors {
+        // GitHub releases: keeps the optional GitHub update check.
+        create("github") {
+            dimension = "store"
+            buildConfigField("boolean", "UPDATE_CHECK_ENABLED", "true")
+        }
+        // Google Play: Play handles updates. No update check and no network permission.
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "UPDATE_CHECK_ENABLED", "false")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

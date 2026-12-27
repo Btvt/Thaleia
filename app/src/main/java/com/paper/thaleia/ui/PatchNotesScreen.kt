@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.paper.thaleia.R
+import com.paper.thaleia.ui.core.MarkedBodyText
 import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinPageScaffold
 
@@ -27,6 +28,7 @@ private data class PatchNotesVersion(
 )
 
 private val patchNotesVersions = listOf(
+    PatchNotesVersion("0.5.1", R.string.patch_notes_body_051),
     PatchNotesVersion("0.5.0", R.string.patch_notes_body_050),
     PatchNotesVersion("0.4.0", R.string.patch_notes_body_040),
     PatchNotesVersion("0.3.0", R.string.whats_new_body_030),
@@ -64,9 +66,10 @@ fun PatchNotesScreen(onBack: () -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(
+                    MarkedBodyText(
                         text = stringResource(notes.bodyRes),
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

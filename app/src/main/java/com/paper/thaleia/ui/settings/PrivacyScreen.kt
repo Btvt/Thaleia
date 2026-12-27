@@ -38,10 +38,11 @@ import com.paper.thaleia.domain.AutoLockTimeout
 import com.paper.thaleia.domain.MAX_PIN_LENGTH
 import com.paper.thaleia.domain.MIN_PIN_LENGTH
 import com.paper.thaleia.domain.isValidPin
-import com.paper.thaleia.ui.SectionHeader
+import com.paper.thaleia.ui.core.SkinCard
 import com.paper.thaleia.ui.core.SkinOutlinedButton
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinPrimaryButton
+import com.paper.thaleia.ui.core.SkinSectionTitle
 import com.paper.thaleia.ui.privacy.isBiometricAvailable
 
 @Composable
@@ -116,103 +117,109 @@ private fun PrivacyScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            SectionHeader(title = stringResource(R.string.privacy_lock_section_title))
-            SwitchRow(
-                title = stringResource(R.string.privacy_app_lock_title),
-                help = stringResource(R.string.privacy_app_lock_help),
-                checked = privacy.appLockEnabled,
-                onCheckedChange = { enabled ->
-                    if (enabled && !privacy.canLock) {
-                        pin = ""
-                        pinConfirm = ""
-                        pinError = null
-                        enableLockAfterPin = true
-                        showPinDialog = true
-                    } else {
-                        onAppLockEnabledChanged(enabled)
-                    }
-                },
-            )
-            SwitchRow(
-                title = stringResource(R.string.privacy_biometric_title),
-                help = if (biometricAvailable) {
-                    stringResource(R.string.privacy_biometric_help)
-                } else {
-                    stringResource(R.string.privacy_biometric_unavailable)
-                },
-                checked = privacy.biometricEnabled && biometricAvailable,
-                enabled = biometricAvailable,
-                onCheckedChange = { enabled -> onBiometricEnabledChanged(enabled) },
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.privacy_pin_title),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = stringResource(
-                            if (privacy.hasPin) R.string.privacy_pin_active else R.string.privacy_pin_none,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (privacy.hasPin) {
-                    TextButton(onClick = onClearPin) {
-                        Text(stringResource(R.string.privacy_pin_clear))
-                    }
-                }
-                SkinOutlinedButton(
-                    onClick = {
-                        pin = ""
-                        pinConfirm = ""
-                        pinError = null
-                        enableLockAfterPin = false
-                        showPinDialog = true
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.privacy_lock_section_title))
+                SwitchRow(
+                    title = stringResource(R.string.privacy_app_lock_title),
+                    help = stringResource(R.string.privacy_app_lock_help),
+                    checked = privacy.appLockEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled && !privacy.canLock) {
+                            pin = ""
+                            pinConfirm = ""
+                            pinError = null
+                            enableLockAfterPin = true
+                            showPinDialog = true
+                        } else {
+                            onAppLockEnabledChanged(enabled)
+                        }
                     },
+                )
+                SwitchRow(
+                    title = stringResource(R.string.privacy_biometric_title),
+                    help = if (biometricAvailable) {
+                        stringResource(R.string.privacy_biometric_help)
+                    } else {
+                        stringResource(R.string.privacy_biometric_unavailable)
+                    },
+                    checked = privacy.biometricEnabled && biometricAvailable,
+                    enabled = biometricAvailable,
+                    onCheckedChange = { enabled -> onBiometricEnabledChanged(enabled) },
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        stringResource(
-                            if (privacy.hasPin) R.string.privacy_pin_change else R.string.privacy_pin_set,
-                        ),
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.privacy_pin_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = stringResource(
+                                if (privacy.hasPin) R.string.privacy_pin_active else R.string.privacy_pin_none,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (privacy.hasPin) {
+                        TextButton(onClick = onClearPin) {
+                            Text(stringResource(R.string.privacy_pin_clear))
+                        }
+                    }
+                    SkinOutlinedButton(
+                        onClick = {
+                            pin = ""
+                            pinConfirm = ""
+                            pinError = null
+                            enableLockAfterPin = false
+                            showPinDialog = true
+                        },
+                    ) {
+                        Text(
+                            stringResource(
+                                if (privacy.hasPin) R.string.privacy_pin_change else R.string.privacy_pin_set,
+                            ),
+                        )
+                    }
                 }
+                AutoLockDropdown(
+                    selected = privacy.autoLockTimeout,
+                    onSelected = onAutoLockChanged,
+                )
             }
-            AutoLockDropdown(
-                selected = privacy.autoLockTimeout,
-                onSelected = onAutoLockChanged,
-            )
 
-            SectionHeader(title = stringResource(R.string.privacy_screen_section_title))
-            SwitchRow(
-                title = stringResource(R.string.privacy_hide_notifications_title),
-                help = stringResource(R.string.privacy_hide_notifications_help),
-                checked = !uiState.showReminderDetailsOnLockScreen,
-                onCheckedChange = onHideNotificationContentChanged,
-            )
-            SwitchRow(
-                title = stringResource(R.string.privacy_disable_screenshots_title),
-                help = stringResource(R.string.privacy_disable_screenshots_help),
-                checked = privacy.disableScreenshots,
-                onCheckedChange = onDisableScreenshotsChanged,
-            )
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.privacy_screen_section_title))
+                SwitchRow(
+                    title = stringResource(R.string.privacy_hide_notifications_title),
+                    help = stringResource(R.string.privacy_hide_notifications_help),
+                    checked = !uiState.showReminderDetailsOnLockScreen,
+                    onCheckedChange = onHideNotificationContentChanged,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.privacy_disable_screenshots_title),
+                    help = stringResource(R.string.privacy_disable_screenshots_help),
+                    checked = privacy.disableScreenshots,
+                    onCheckedChange = onDisableScreenshotsChanged,
+                )
+            }
 
-            SectionHeader(title = stringResource(R.string.privacy_other_settings_title))
-            SkinOutlinedButton(
-                onClick = onOpenNotifications,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.privacy_notifications_open))
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.privacy_other_settings_title))
+                SkinOutlinedButton(
+                    onClick = onOpenNotifications,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.privacy_notifications_open))
+                }
             }
         }
     }

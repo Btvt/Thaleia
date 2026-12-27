@@ -1,6 +1,7 @@
 package com.paper.thaleia.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,6 +49,10 @@ import com.paper.thaleia.ui.notifications.NotificationsRoute
 import com.paper.thaleia.ui.notifications.NotificationsViewModel
 import com.paper.thaleia.ui.pregnancy.PregnancyRoute
 import com.paper.thaleia.ui.pregnancy.PregnancyViewModel
+import com.paper.thaleia.ui.profile.LocalProfileHeader
+import com.paper.thaleia.ui.profile.ProfileHeaderState
+import com.paper.thaleia.ui.profile.ProfileRoute
+import com.paper.thaleia.ui.profile.ProfileViewModel
 import com.paper.thaleia.ui.settings.PrivacyRoute
 import com.paper.thaleia.ui.settings.SettingsRoute
 import com.paper.thaleia.ui.settings.SettingsViewModel
@@ -69,6 +74,7 @@ private object Routes {
     const val SETTINGS = "settings"
     const val PRIVACY = "privacy"
     const val PARTNER_SHARING = "partner_sharing"
+    const val PROFILE = "profile"
     const val APPEARANCE = "appearance"
     const val HELP = "help"
     const val DID_YOU_KNOW = "did_you_know"
@@ -109,8 +115,19 @@ fun ThaleiaApp(
 ) {
     val navController = rememberNavController()
     val skin by settingsStore.skin.collectAsState()
+    val profiles by settingsStore.profiles.collectAsState()
+    val activeProfileId by settingsStore.activeProfileId.collectAsState()
+    val activeProfile = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.firstOrNull()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = SkinDestinationMapper.fromRoute(backStackEntry?.destination?.route)
+
+    fun switchProfile(step: Int) {
+        if (profiles.size < 2) return
+        val index = profiles.indexOfFirst { it.id == activeProfile?.id }
+        if (index < 0) return
+        val next = profiles[(index + step + profiles.size) % profiles.size]
+        settingsStore.activateProfile(next.id)
+    }
 
     fun navigatePrimary(destination: SkinDestination) {
         if (destination == SkinDestination.HOME) {
@@ -136,6 +153,17 @@ fun ThaleiaApp(
     UpdatePrompts(settingsStore)
     WhatsNewDialog(settingsStore)
 
+    val profileHeader = activeProfile?.let { profile ->
+        ProfileHeaderState(
+            profile = profile,
+            profileCount = profiles.size,
+            onOpen = { navController.navigate(Routes.PROFILE) { launchSingleTop = true } },
+            onNext = { switchProfile(1) },
+            onPrevious = { switchProfile(-1) },
+        )
+    }
+
+    CompositionLocalProvider(LocalProfileHeader provides profileHeader) {
     SkinNavigationShell(
         skin = skin,
         current = currentDestination,
@@ -191,8 +219,8 @@ fun ThaleiaApp(
                     onOpenJournal = { navController.navigate(Routes.JOURNAL) },
                     onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
                     onOpenPartnerSharing = { navController.navigate(Routes.PARTNER_SHARING) },
+                    onOpenProfile = { navController.navigate(Routes.PROFILE) { launchSingleTop = true } },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                    onOpenDidYouKnow = { navController.navigate(Routes.DID_YOU_KNOW) },
                 )
             }
 
@@ -214,6 +242,17 @@ fun ThaleiaApp(
                     factory = PartnerSharingViewModel.factory(repository, context),
                 )
                 PartnerSharingRoute(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.PROFILE) {
+                val context = LocalContext.current.applicationContext
+                val viewModel: ProfileViewModel = viewModel(
+                    factory = ProfileViewModel.factory(repository, context),
+                )
+                ProfileRoute(
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
                 )
@@ -447,6 +486,7 @@ fun ThaleiaApp(
                 )
             }
         }
+    }
     }
 
     LaunchedEffect(openTodayDetails, navController) {

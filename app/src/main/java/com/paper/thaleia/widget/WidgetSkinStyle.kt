@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.res.Configuration
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.data.AppThemeMode
+import com.paper.thaleia.data.SettingsStore
 
 internal data class WidgetStyle(
     val backgroundRes: Int,
@@ -19,8 +21,13 @@ internal data class WidgetStyle(
 private fun color(hex: Long): Int = (0xFF000000L or hex).toInt()
 
 internal fun isNightTheme(context: Context): Boolean =
-    (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-        Configuration.UI_MODE_NIGHT_YES
+    when (SettingsStore(context).loadThemeMode()) {
+        AppThemeMode.DARK -> true
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.SYSTEM ->
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+    }
 
 private fun resourcesFor(skin: AppSkin, darkTheme: Boolean): Pair<Int, Int> = when (skin) {
     AppSkin.EDITORIAL -> if (darkTheme) {

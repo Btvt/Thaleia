@@ -14,13 +14,21 @@ import com.paper.thaleia.data.BackupCrypto
 import com.paper.thaleia.data.AppCompatLanguagePreference
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.data.AppTextSize
+import com.paper.thaleia.data.AppThemeMode
+import com.paper.thaleia.data.AutoBackupFrequency
+import com.paper.thaleia.data.AutoBackupReadResult
+import com.paper.thaleia.data.AutoBackupScheduler
+import com.paper.thaleia.data.AutoBackupStore
+import com.paper.thaleia.data.SecurePrefs
 import com.paper.thaleia.data.CycleRepository
-import com.paper.thaleia.data.GitHubUpdateChecker
 import com.paper.thaleia.data.LanguagePreference
 import com.paper.thaleia.data.NotificationPermissionChecker
+import com.paper.thaleia.data.ProfileAvatarStore
 import com.paper.thaleia.data.ReminderScheduler
 import com.paper.thaleia.data.SettingsStore
 import com.paper.thaleia.data.UpdateChecker
+import com.paper.thaleia.data.UpdateCheckerProvider
 import com.paper.thaleia.data.WorkManagerReminderScheduler
 import com.paper.thaleia.data.local.DayEntry
 import com.paper.thaleia.domain.AutoLockTimeout
@@ -49,7 +57,9 @@ import com.paper.thaleia.domain.normalizeCategoryOrder
 import com.paper.thaleia.domain.createPinHash
 import com.paper.thaleia.domain.isValidPin
 import com.paper.thaleia.domain.resolvedDayEntries
+import com.paper.thaleia.ui.profile.ProfileDraft
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -94,6 +104,7 @@ enum class SettingsError {
     UPDATE_CHECK_FAILED,
     SAMPLE_LOAD_FAILED,
     SAMPLE_RESTORE_FAILED,
+    AUTO_BACKUP_UNREADABLE,
 }
 
 enum class SettingsMessage {
@@ -108,6 +119,11 @@ enum class SettingsMessage {
 data class SettingsUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
     val skin: AppSkin = AppSkin.DEFAULT,
+    val themeMode: AppThemeMode = AppThemeMode.DEFAULT,
+    val textSize: AppTextSize = AppTextSize.DEFAULT,
+    val autoBackupFrequency: AutoBackupFrequency = AutoBackupFrequency.DEFAULT,
+    val hasAutoBackup: Boolean = false,
+    val autoBackupSavedAt: Long? = null,
     val categoryOrder: List<LogCategory> = DEFAULT_LOG_CATEGORY_ORDER,
     val hiddenCategories: Set<LogCategory> = emptySet(),
     val customCatalog: CustomLogCatalog = CustomLogCatalog(),
@@ -132,6 +148,8 @@ data class SettingsUiState(
     val isCheckingForUpdates: Boolean = false,
     val availableUpdate: ReleaseInfo? = null,
     val debugSampleActive: Boolean = false,
+    val activeProfileName: String = "",
+    val showNewProfilePrompt: Boolean = false,
 )
 
 class SettingsViewModel(
@@ -144,12 +162,19 @@ class SettingsViewModel(
     private val notificationPermission: NotificationPermissionChecker,
     private val debugBackupFile: File,
     private val debugBackupPassphrase: String = "",
+    private val autoBackupStore: AutoBackupStore,
+    private val appContext: Context,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         SettingsUiState(
             language = languagePreference.current(),
             skin = settingsStore.loadSkin(),
+            themeMode = settingsStore.loadThemeMode(),
+            textSize = settingsStore.loadTextSize(),
+            autoBackupFrequency = settingsStore.loadAutoBackupFrequency(),
+            hasAutoBackup = autoBackupStore.hasBackup(),
+            autoBackupSavedAt = autoBackupStore.lastSavedAtMillis(),
             categoryOrder = settingsStore.loadCategoryOrder(),
             hiddenCategories = settingsStore.loadHiddenCategories(),
             customCatalog = settingsStore.loadCustomLogCatalog(),
@@ -163,9 +188,20 @@ class SettingsViewModel(
             updateChecksEnabled = settingsStore.loadUpdateChecksEnabled(),
             notificationsAllowed = notificationPermission.isAllowed(),
             debugSampleActive = readDebugSampleActive(),
+            activeProfileName = settingsStore.activeProfile().name,
         ),
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            AutoBackupStore.changes.collect {
+                val hasBackup = withContext(Dispatchers.IO) { autoBackupStore.hasBackup() }
+                val savedAt = withContext(Dispatchers.IO) { autoBackupStore.lastSavedAtMillis() }
+                _uiState.update { it.copy(hasAutoBackup = hasBackup, autoBackupSavedAt = savedAt) }
+            }
+        }
+    }
 
     private var pendingExport: ThaleiaExport? = null
     private var pendingEncryptedImport: String? = null
@@ -173,6 +209,11 @@ class SettingsViewModel(
     fun refresh() {
         refreshLanguage()
         val skin = settingsStore.loadSkin()
+        val themeMode = settingsStore.loadThemeMode()
+        val textSize = settingsStore.loadTextSize()
+        val autoBackupFrequency = settingsStore.loadAutoBackupFrequency()
+        val hasAutoBackup = autoBackupStore.hasBackup()
+        val autoBackupSavedAt = autoBackupStore.lastSavedAtMillis()
         val categoryOrder = settingsStore.loadCategoryOrder()
         val hiddenCategories = settingsStore.loadHiddenCategories()
         val customCatalog = settingsStore.loadCustomLogCatalog()
@@ -187,9 +228,16 @@ class SettingsViewModel(
         val updateChecksEnabled = settingsStore.loadUpdateChecksEnabled()
         val notificationsAllowed = notificationPermission.isAllowed()
         val debugSampleActive = readDebugSampleActive()
+        val activeProfileName = settingsStore.activeProfile().name
         _uiState.update { state ->
             if (
+                state.activeProfileName == activeProfileName &&
                 state.skin == skin &&
+                state.themeMode == themeMode &&
+                state.textSize == textSize &&
+                state.autoBackupFrequency == autoBackupFrequency &&
+                state.hasAutoBackup == hasAutoBackup &&
+                state.autoBackupSavedAt == autoBackupSavedAt &&
                 state.categoryOrder == categoryOrder &&
                 state.hiddenCategories == hiddenCategories &&
                 state.customCatalog == customCatalog &&
@@ -208,6 +256,11 @@ class SettingsViewModel(
             } else {
                 state.copy(
                     skin = skin,
+                    themeMode = themeMode,
+                    textSize = textSize,
+                    autoBackupFrequency = autoBackupFrequency,
+                    hasAutoBackup = hasAutoBackup,
+                    autoBackupSavedAt = autoBackupSavedAt,
                     categoryOrder = categoryOrder,
                     hiddenCategories = hiddenCategories,
                     customCatalog = customCatalog,
@@ -221,6 +274,7 @@ class SettingsViewModel(
                     updateChecksEnabled = updateChecksEnabled,
                     notificationsAllowed = notificationsAllowed,
                     debugSampleActive = debugSampleActive,
+                    activeProfileName = activeProfileName,
                 )
             }
         }
@@ -243,6 +297,69 @@ class SettingsViewModel(
         if (_uiState.value.skin == skin) return
         _uiState.update { it.copy(skin = skin) }
         settingsStore.saveSkin(skin)
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        if (_uiState.value.themeMode == mode) return
+        _uiState.update { it.copy(themeMode = mode) }
+        settingsStore.saveThemeMode(mode)
+    }
+
+    fun setTextSize(size: AppTextSize) {
+        if (_uiState.value.textSize == size) return
+        _uiState.update { it.copy(textSize = size) }
+        settingsStore.saveTextSize(size)
+    }
+
+    fun setAutoBackupFrequency(frequency: AutoBackupFrequency) {
+        if (_uiState.value.autoBackupFrequency == frequency) return
+        _uiState.update { it.copy(autoBackupFrequency = frequency) }
+        settingsStore.saveAutoBackupFrequency(frequency)
+        viewModelScope.launch {
+            AutoBackupScheduler.apply(appContext, frequency)
+        }
+    }
+
+    /** Loads the newest automatic backup and opens the usual import confirmation. */
+    fun restoreLatestAutoBackup() {
+        if (_uiState.value.isBusy) return
+        _uiState.update { it.copy(isBusy = true, error = null, message = null) }
+        viewModelScope.launch {
+            try {
+                val read = withContext(Dispatchers.IO) {
+                    autoBackupStore.readLatest(SecurePrefs.databasePassphrase(appContext))
+                }
+                when (read) {
+                    AutoBackupReadResult.Missing -> _uiState.update {
+                        it.copy(isBusy = false, hasAutoBackup = false, autoBackupSavedAt = null)
+                    }
+                    AutoBackupReadResult.Unreadable -> {
+                        val hasBackup = withContext(Dispatchers.IO) { autoBackupStore.hasBackup() }
+                        val savedAt = withContext(Dispatchers.IO) { autoBackupStore.lastSavedAtMillis() }
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                hasAutoBackup = hasBackup,
+                                autoBackupSavedAt = savedAt,
+                                error = SettingsError.AUTO_BACKUP_UNREADABLE,
+                            )
+                        }
+                    }
+                    is AutoBackupReadResult.Success -> {
+                        val decoded = withContext(Dispatchers.IO) {
+                            decodeImportedData(read.plain)
+                        }
+                        handleDecodedImport(decoded)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(isBusy = false, error = SettingsError.IMPORT_READ_FAILED)
+                }
+            }
+        }
     }
 
     fun setCategoryOrder(order: List<LogCategory>) {
@@ -652,6 +769,67 @@ class SettingsViewModel(
         }
     }
 
+    /** Opens the name and picture prompt to import the pending export into a new profile. */
+    fun startImportIntoNewProfile() {
+        if (pendingExport == null || _uiState.value.isBusy) return
+        _uiState.update { it.copy(showNewProfilePrompt = true) }
+    }
+
+    fun dismissNewProfilePrompt() {
+        _uiState.update { it.copy(showNewProfilePrompt = false) }
+    }
+
+    fun confirmImportIntoNewProfile(draft: ProfileDraft) {
+        val export = pendingExport ?: return
+        if (_uiState.value.isBusy) return
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                pendingImport = null,
+                showNewProfilePrompt = false,
+                error = null,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                // Finish the import even if switching the profile recreates the screen.
+                withContext(NonCancellable + Dispatchers.IO) {
+                    val created = settingsStore.createProfile(
+                        name = draft.name,
+                        avatarSeed = draft.avatarSeed,
+                    )
+                    val avatarStore = ProfileAvatarStore(appContext)
+                    val photoFileName = when {
+                        draft.photo != null -> {
+                            val fileName = ProfileAvatarStore.photoFileNameFor(created.id)
+                            avatarStore.save(fileName, draft.photo)
+                            fileName
+                        }
+                        draft.removePhoto -> null
+                        else -> created.photoFileName
+                    }
+                    if (photoFileName != created.photoFileName) {
+                        settingsStore.updateProfile(created.copy(photoFileName = photoFileName))
+                    }
+                    settingsStore.activateProfile(created.id)
+                    repository.importData(export, ImportMode.REPLACE)
+                }
+                pendingExport = null
+                refresh()
+                _uiState.update {
+                    it.copy(isBusy = false, message = SettingsMessage.IMPORTED)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                pendingExport = null
+                _uiState.update {
+                    it.copy(isBusy = false, error = SettingsError.IMPORT_FAILED)
+                }
+            }
+        }
+    }
+
     fun requestDelete() {
         if (_uiState.value.isBusy) return
         _uiState.update {
@@ -698,14 +876,21 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 repository.deleteAllData()
+                withContext(Dispatchers.IO) { autoBackupStore.deleteAll() }
                 settingsStore.clear()
                 languagePreference.set(AppLanguage.SYSTEM)
                 reminderScheduler.cancelAll()
+                AutoBackupScheduler.apply(appContext, AutoBackupFrequency.DEFAULT)
                 _uiState.update {
                     it.copy(
                         isBusy = false,
                         language = AppLanguage.SYSTEM,
                         skin = AppSkin.DEFAULT,
+                        themeMode = AppThemeMode.DEFAULT,
+                        textSize = AppTextSize.DEFAULT,
+                        autoBackupFrequency = AutoBackupFrequency.DEFAULT,
+                        hasAutoBackup = false,
+                        autoBackupSavedAt = null,
                         categoryOrder = DEFAULT_LOG_CATEGORY_ORDER,
                         hiddenCategories = emptySet(),
                         customCatalog = CustomLogCatalog(),
@@ -741,6 +926,7 @@ class SettingsViewModel(
     }
 
     fun setUpdateChecksEnabled(enabled: Boolean) {
+        if (!BuildConfig.UPDATE_CHECK_ENABLED) return
         if (_uiState.value.updateChecksEnabled == enabled) return
         settingsStore.saveUpdateChecksEnabled(enabled)
         _uiState.update {
@@ -753,6 +939,7 @@ class SettingsViewModel(
     }
 
     fun checkForUpdates() {
+        if (!BuildConfig.UPDATE_CHECK_ENABLED) return
         if (_uiState.value.isCheckingForUpdates) return
         if (!_uiState.value.updateChecksEnabled) return
         _uiState.update {
@@ -1005,10 +1192,12 @@ class SettingsViewModel(
                         settingsStore = SettingsStore(appContext),
                         reminderScheduler = WorkManagerReminderScheduler(appContext),
                         languagePreference = AppCompatLanguagePreference,
-                        updateChecker = GitHubUpdateChecker(),
+                        updateChecker = UpdateCheckerProvider.create(),
                         notificationPermission = AndroidNotificationPermissionChecker(appContext),
                         debugBackupFile = File(appContext.filesDir, "debug_original_data.thaleia"),
-                        debugBackupPassphrase = com.paper.thaleia.data.SecurePrefs.databasePassphrase(appContext),
+                        debugBackupPassphrase = SecurePrefs.databasePassphrase(appContext),
+                        autoBackupStore = AutoBackupStore(appContext),
+                        appContext = appContext,
                     )
                 }
             }

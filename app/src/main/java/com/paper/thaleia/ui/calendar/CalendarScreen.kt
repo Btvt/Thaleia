@@ -1,6 +1,15 @@
 package com.paper.thaleia.ui.calendar
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +59,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -59,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,6 +85,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.paper.thaleia.R
@@ -80,6 +95,15 @@ import com.paper.thaleia.domain.CalendarDateRange
 import com.paper.thaleia.domain.CalendarDayDisplay
 import com.paper.thaleia.domain.CalendarDragEdge
 import com.paper.thaleia.domain.CalendarRangeSelection
+import com.paper.thaleia.domain.CalendarZoom
+import com.paper.thaleia.domain.MonthDayMarks
+import com.paper.thaleia.domain.calendarYearMonths
+import com.paper.thaleia.domain.calendarWeekDates
+import com.paper.thaleia.domain.calendarWeekNumber
+import com.paper.thaleia.domain.calendarWeekStart
+import com.paper.thaleia.domain.calendarWeekYear
+import com.paper.thaleia.domain.calendarWeeksInYear
+import com.paper.thaleia.domain.monthGridDates
 import com.paper.thaleia.domain.Cycle
 import com.paper.thaleia.domain.CycleDurationSettings
 import com.paper.thaleia.domain.CyclePhase
@@ -115,6 +139,7 @@ import com.paper.thaleia.ui.phaseColor
 import com.paper.thaleia.ui.theme.LocalSkin
 import com.paper.thaleia.ui.toDayLog
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.DayOfWeek
@@ -461,7 +486,28 @@ private fun CalendarContent(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val monthLabel = uiState.month.formatMonthYear(locale)
+    var zoom by rememberSaveable { mutableStateOf(CalendarZoom.MONTH) }
+    var anchorEpochDay by rememberSaveable { mutableStateOf(uiState.month.atDay(1).toEpochDay()) }
+    val anchorDate = LocalDate.ofEpochDay(anchorEpochDay)
+    val monthLabel = when (zoom) {
+        CalendarZoom.MONTH -> uiState.month.formatMonthYear(locale)
+        CalendarZoom.WEEK -> {
+            val weekStart = calendarWeekStart(anchorDate)
+            stringResource(
+                R.string.calendar_week_title,
+                calendarWeekNumber(weekStart),
+                calendarWeekYear(weekStart),
+            )
+        }
+        CalendarZoom.YEAR -> stringResource(
+            R.string.calendar_year_title,
+            anchorDate.year,
+        )
+    }
+    val weekMonthBanner = calendarWeekDates(calendarWeekStart(anchorDate))
+        .map { YearMonth.from(it) }
+        .distinct()
+        .joinToString(" – ") { it.formatMonthYear(locale) }
     val selectMonthLabel = stringResource(R.string.calendar_select_month)
     val weekdays = DayOfWeek.MONDAY.value.let { first ->
         (0..6).map { offset ->
@@ -472,6 +518,7 @@ private fun CalendarContent(
     val selectedDate = uiState.selectedDate
     val selectedDayEntry = selectedDate?.let { uiState.dayEntries[it] }
     val selectedMonthMarks = remember(
+        selectedDate,
         uiState.month,
         uiState.periods,
         uiState.estimatedNextStart,
@@ -486,7 +533,7 @@ private fun CalendarContent(
             cycles = uiState.periods.map { it.cycle },
             estimatedNextStart = uiState.estimatedNextStart,
             averagePeriodDurationDays = uiState.averagePeriodDurationDays,
-            month = uiState.month,
+            month = selectedDate?.let { YearMonth.from(it) } ?: uiState.month,
             averageCycleLengthDays = uiState.averageCycleLengthDays,
             paused = uiState.isPaused,
             settings = uiState.cycleDurationSettings,
@@ -517,12 +564,33 @@ private fun CalendarContent(
     } else {
         null
     }
-    val pagerState = rememberPagerState(
-        initialPage = pageForMonth(uiState.month),
-        pageCount = { Int.MAX_VALUE },
-    )
+    val pagerState = key(zoom) {
+        rememberPagerState(
+            initialPage = pageForZoom(zoom, anchorDate),
+            pageCount = { Int.MAX_VALUE },
+        )
+    }
     var showLegend by rememberSaveable { mutableStateOf(false) }
     var showMonthPicker by rememberSaveable { mutableStateOf(false) }
+    var pickerYear by rememberSaveable { mutableStateOf(uiState.month.year) }
+    var pendingMonth by remember { mutableStateOf<YearMonth?>(null) }
+    val scope = rememberCoroutineScope()
+    val zoomAnimation = remember { Animatable(1f) }
+    var zoomAnimatedOnce by remember { mutableStateOf(false) }
+    LaunchedEffect(zoom) {
+        if (!zoomAnimatedOnce) {
+            zoomAnimatedOnce = true
+            return@LaunchedEffect
+        }
+        zoomAnimation.snapTo(0f)
+        zoomAnimation.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = ZOOM_TRANSITION_MILLIS,
+                easing = FastOutSlowInEasing,
+            ),
+        )
+    }
     var pickerInteraction by remember { mutableStateOf(0) }
     var dragEdge by remember { mutableStateOf(CalendarDragEdge.NONE) }
     var dragPaged by remember { mutableStateOf(false) }
@@ -544,34 +612,104 @@ private fun CalendarContent(
         dragPaged = true
         dragEdge = CalendarDragEdge.NONE
         when (edge) {
-            CalendarDragEdge.PREVIOUS -> onPreviousMonth()
-            CalendarDragEdge.NEXT -> onNextMonth()
+            CalendarDragEdge.PREVIOUS -> if (zoom == CalendarZoom.WEEK) {
+                val target = pagerState.currentPage - 1
+                scope.launch { pagerState.scrollToPage(target) }
+                onRangeDragUpdate(weekForPage(target).plusDays(6))
+            } else {
+                onPreviousMonth()
+            }
+            CalendarDragEdge.NEXT -> if (zoom == CalendarZoom.WEEK) {
+                val target = pagerState.currentPage + 1
+                scope.launch { pagerState.scrollToPage(target) }
+                onRangeDragUpdate(weekForPage(target))
+            } else {
+                onNextMonth()
+            }
             CalendarDragEdge.NONE -> Unit
         }
     }
 
     LaunchedEffect(pagerState) {
+        var firstSettle = true
         snapshotFlow { pagerState.settledPage }
             .distinctUntilChanged()
-            .collect { page -> onMonthSelected(monthForPage(page)) }
+            .collect { page ->
+                if (firstSettle) {
+                    firstSettle = false
+                    return@collect
+                }
+                anchorEpochDay = anchorDateForPage(zoom, page).toEpochDay()
+                if (zoom == CalendarZoom.MONTH) onMonthSelected(monthForPage(page))
+            }
     }
-    LaunchedEffect(uiState.month) {
-        val targetPage = pageForMonth(uiState.month)
-        if (pagerState.currentPage != targetPage) {
-            pagerState.animateScrollToPage(targetPage)
+    LaunchedEffect(uiState.month, zoom) {
+        if (zoom == CalendarZoom.MONTH) {
+            val targetPage = pageForMonth(uiState.month)
+            if (pagerState.currentPage != targetPage) {
+                pagerState.animateScrollToPage(targetPage)
+            }
         }
     }
+    LaunchedEffect(uiState.month) {
+        if (zoom != CalendarZoom.MONTH && YearMonth.from(anchorDate) != uiState.month) {
+            anchorEpochDay = uiState.month.atDay(1).toEpochDay()
+            scope.launch { pagerState.scrollToPage(pageForZoom(zoom, uiState.month.atDay(1))) }
+        }
+    }
+    LaunchedEffect(pendingMonth) {
+        val month = pendingMonth ?: return@LaunchedEffect
+        delay(YEAR_SELECT_DELAY_MILLIS)
+        anchorEpochDay = month.atDay(1).toEpochDay()
+        onMonthSelected(month)
+        pendingMonth = null
+        zoom = CalendarZoom.MONTH
+    }
+
+    fun changeZoom(target: CalendarZoom) {
+        if (target == zoom) return
+        when (target) {
+            CalendarZoom.WEEK -> {
+                val selected = selectedDate?.takeIf { YearMonth.from(it) == YearMonth.from(anchorDate) }
+                if (selected != null) anchorEpochDay = selected.toEpochDay()
+            }
+            CalendarZoom.MONTH -> onMonthSelected(YearMonth.from(anchorDate))
+            CalendarZoom.YEAR -> {
+                anchorEpochDay = YearMonth.of(anchorDate.year, 1).atDay(1).toEpochDay()
+                onClearSelection()
+            }
+        }
+        showMonthPicker = false
+        pendingMonth = null
+        zoom = target
+    }
+    val zoomInAction by rememberUpdatedState({ changeZoom(zoomedIn(zoom)) })
+    val zoomOutAction by rememberUpdatedState({ changeZoom(zoomedOut(zoom)) })
 
     Column(
-        modifier = modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier = modifier
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .pointerInput(Unit) {
+                detectCalendarPinch(
+                    onPinchIn = { zoomInAction() },
+                    onPinchOut = { zoomOutAction() },
+                )
+            },
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        val previousAction: () -> Unit = if (zoom == CalendarZoom.MONTH) onPreviousMonth else {
+            { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } }
+        }
+        val nextAction: () -> Unit = if (zoom == CalendarZoom.MONTH) onNextMonth else {
+            { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }
+        }
         SkinCalendarHeader(
             monthLabel = monthLabel,
-            onPreviousMonth = onPreviousMonth,
-            onNextMonth = onNextMonth,
+            onPreviousMonth = previousAction,
+            onNextMonth = nextAction,
             onMonthClick = {
                 showMonthPicker = !showMonthPicker
+                pickerYear = anchorDate.year
                 pickerInteraction++
             },
             onLegendClick = { showLegend = true },
@@ -579,168 +717,233 @@ private fun CalendarContent(
         )
 
         if (showMonthPicker) {
-            val years = remember { (PICKER_YEAR_RANGE.first..PICKER_YEAR_RANGE.last).toList() }
-            val currentMonthIndex = uiState.month.monthValue - 1
-            val currentYearIndex = (uiState.month.year - PICKER_YEAR_RANGE.first)
-                .coerceIn(0, years.lastIndex)
-            val monthListState = rememberLazyListState(
-                initialFirstVisibleItemIndex = (currentMonthIndex - 1).coerceAtLeast(0),
+            CalendarTitlePicker(
+                zoom = zoom,
+                currentMonth = uiState.month,
+                anchorDate = anchorDate,
+                pickerYear = pickerYear,
+                onPickerYearChange = { year ->
+                    pickerInteraction++
+                    pickerYear = year
+                },
+                onMonthSelected = { month ->
+                    pickerInteraction++
+                    showMonthPicker = false
+                    onMonthSelected(month)
+                },
+                onWeekSelected = { monday ->
+                    pickerInteraction++
+                    showMonthPicker = false
+                    anchorEpochDay = monday.toEpochDay()
+                    onMonthSelected(YearMonth.from(monday))
+                    scope.launch { pagerState.scrollToPage(pageForWeek(monday)) }
+                },
+                onYearSelected = { year ->
+                    pickerInteraction++
+                    showMonthPicker = false
+                    val target = YearMonth.of(year, anchorDate.monthValue)
+                    anchorEpochDay = target.atDay(1).toEpochDay()
+                    onMonthSelected(target)
+                    scope.launch { pagerState.scrollToPage(pageForYear(target)) }
+                },
+                onInteraction = { pickerInteraction++ },
             )
-            val yearListState = rememberLazyListState(
-                initialFirstVisibleItemIndex = (currentYearIndex - 1).coerceAtLeast(0),
-            )
-            LaunchedEffect(monthListState) {
-                snapshotFlow { monthListState.isScrollInProgress }.collect { scrolling ->
-                    if (scrolling) pickerInteraction++
-                }
-            }
-            LaunchedEffect(yearListState) {
-                snapshotFlow { yearListState.isScrollInProgress }.collect { scrolling ->
-                    if (scrolling) pickerInteraction++
-                }
-            }
-            Row(
+        }
+
+        CalendarViewToggle(
+            zoom = zoom,
+            onZoomSelected = { target -> changeZoom(target) },
+        )
+
+        AnimatedVisibility(
+            visible = zoom == CalendarZoom.WEEK,
+            enter = fadeIn(tween(ZOOM_TRANSITION_MILLIS)) +
+                expandVertically(tween(ZOOM_TRANSITION_MILLIS)),
+            exit = fadeOut(tween(ZOOM_TRANSITION_EXIT_MILLIS)) +
+                shrinkVertically(tween(ZOOM_TRANSITION_EXIT_MILLIS)),
+        ) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
-                    .height(168.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                LazyColumn(
-                    state = monthListState,
+                Text(
+                    text = weekMonthBanner,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                ) {
-                    itemsIndexed(Month.entries) { _, month ->
-                        PickerItem(
-                            label = month.getDisplayName(TextStyle.FULL, locale),
-                            selected = month.value == uiState.month.monthValue,
-                            onClick = {
-                                pickerInteraction++
-                                showMonthPicker = false
-                                onMonthSelected(YearMonth.of(uiState.month.year, month.value))
-                            },
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                            RoundedCornerShape(50),
                         )
-                    }
-                }
-                LazyColumn(
-                    state = yearListState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                ) {
-                    items(years) { year ->
-                        PickerItem(
-                            label = year.toString(),
-                            selected = year == uiState.month.year,
-                            onClick = {
-                                pickerInteraction++
-                                onMonthSelected(YearMonth.of(year, uiState.month.monthValue))
-                            },
-                        )
-                    }
-                }
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                )
             }
         }
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-            weekdays.forEach { weekday ->
-                Text(
-                    text = weekday,
-                    style = MaterialTheme.typography.labelMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
+        AnimatedVisibility(
+            visible = zoom == CalendarZoom.MONTH || zoom == CalendarZoom.WEEK,
+            enter = fadeIn(tween(ZOOM_TRANSITION_MILLIS)) +
+                expandVertically(tween(ZOOM_TRANSITION_MILLIS)),
+            exit = fadeOut(tween(ZOOM_TRANSITION_EXIT_MILLIS)) +
+                shrinkVertically(tween(ZOOM_TRANSITION_EXIT_MILLIS)),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                weekdays.forEach { weekday ->
+                    Text(
+                        text = weekday,
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .pointerInput(Unit) {
-                    var dragActive = false
-                    detectCalendarDrag(
-                        onStart = { offset ->
-                            val date = dateAtCalendarOffset(
-                                offsetX = offset.x,
-                                offsetY = offset.y,
-                                weeks = latestWeeks,
-                                width = size.width.toFloat(),
-                                height = size.height.toFloat(),
+                .graphicsLayer {
+                    val progress = zoomAnimation.value
+                    alpha = 0.25f + 0.75f * progress
+                    val scale = 0.94f + 0.06f * progress
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .then(
+                    if (zoom == CalendarZoom.MONTH || zoom == CalendarZoom.WEEK) {
+                        Modifier.pointerInput(zoom) {
+                            var dragActive = false
+                            fun dateAt(offset: Offset): LocalDate? {
+                                val width = size.width.toFloat()
+                                val height = size.height.toFloat()
+                                return if (zoom == CalendarZoom.MONTH) {
+                                    dateAtCalendarOffset(
+                                        offsetX = offset.x,
+                                        offsetY = offset.y,
+                                        weeks = latestWeeks,
+                                        width = width,
+                                        height = height,
+                                    )
+                                } else {
+                                    val col = (offset.x / width * 7).toInt().coerceIn(0, 6)
+                                    val start = weekForPage(pagerState.currentPage)
+                                    start.plusDays(col.toLong())
+                                }
+                            }
+                            detectCalendarDrag(
+                                onStart = { offset ->
+                                    val date = dateAt(offset)
+                                    if (date != null) {
+                                        dragActive = true
+                                        dragPaged = false
+                                        onRangeDragStart(date)
+                                        dragEdge = calendarDragEdge(offset.x, size.width.toFloat())
+                                    }
+                                    date != null
+                                },
+                                onDrag = { offset ->
+                                    if (!dragActive) return@detectCalendarDrag
+                                    dragEdge = if (dragPaged) {
+                                        CalendarDragEdge.NONE
+                                    } else {
+                                        calendarDragEdge(offset.x, size.width.toFloat())
+                                    }
+                                    val date = dateAt(offset)
+                                    if (date != null) onRangeDragUpdate(date)
+                                },
+                                onEnd = { moved ->
+                                    if (dragActive) {
+                                        dragActive = false
+                                        dragPaged = false
+                                        dragEdge = CalendarDragEdge.NONE
+                                        onRangeDragEnd(moved)
+                                    }
+                                },
+                                onCancel = {
+                                    if (dragActive) {
+                                        dragActive = false
+                                        dragPaged = false
+                                        dragEdge = CalendarDragEdge.NONE
+                                        onRangeDragCancel()
+                                    }
+                                },
                             )
-                            if (date != null) {
-                                dragActive = true
-                                dragPaged = false
-                                onRangeDragStart(date)
-                                dragEdge = calendarDragEdge(offset.x, size.width.toFloat())
-                            }
-                            date != null
-                        },
-                        onDrag = { offset ->
-                            if (!dragActive) return@detectCalendarDrag
-                            dragEdge = if (dragPaged) {
-                                CalendarDragEdge.NONE
-                            } else {
-                                calendarDragEdge(offset.x, size.width.toFloat())
-                            }
-                            val date = dateAtCalendarOffset(
-                                offsetX = offset.x,
-                                offsetY = offset.y,
-                                weeks = latestWeeks,
-                                width = size.width.toFloat(),
-                                height = size.height.toFloat(),
-                            )
-                            if (date != null) onRangeDragUpdate(date)
-                        },
-                        onEnd = { moved ->
-                            if (dragActive) {
-                                dragActive = false
-                                dragPaged = false
-                                dragEdge = CalendarDragEdge.NONE
-                                onRangeDragEnd(moved)
-                            }
-                        },
-                        onCancel = {
-                            if (dragActive) {
-                                dragActive = false
-                                dragPaged = false
-                                dragEdge = CalendarDragEdge.NONE
-                                onRangeDragCancel()
-                            }
-                        },
-                    )
-                },
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxWidth(),
                 pageSpacing = 8.dp,
             ) { page ->
-                CalendarMonthGrid(
-                    month = monthForPage(page),
-                    cycles = cycles,
-                    today = uiState.today,
-                    estimatedNextStart = uiState.estimatedNextStart,
-                    averagePeriodDurationDays = uiState.averagePeriodDurationDays,
-                    averageCycleLengthDays = uiState.averageCycleLengthDays,
-                    cycleDurationSettings = uiState.cycleDurationSettings,
-                    showCycleDayNumbers = uiState.showCycleDayNumbers,
-                    manualCyclePhase = uiState.manualCyclePhase,
-                    dayEntries = uiState.dayEntries,
-                    onDaySelected = onDaySelected,
-                    selectedDate = uiState.selectedDate,
-                    rangeSelection = uiState.rangeSelection,
-                    highlightRange = uiState.highlightRange,
-                    isPaused = uiState.isPaused,
-                    showFertileWindow = uiState.showFertileWindow,
-                    pregnancyRange = pregnancyRange,
-                    pregnancyActive = uiState.pregnancyActive,
-                )
+                when (zoom) {
+                    CalendarZoom.MONTH -> CalendarMonthGrid(
+                        month = monthForPage(page),
+                        cycles = cycles,
+                        today = uiState.today,
+                        estimatedNextStart = uiState.estimatedNextStart,
+                        averagePeriodDurationDays = uiState.averagePeriodDurationDays,
+                        averageCycleLengthDays = uiState.averageCycleLengthDays,
+                        cycleDurationSettings = uiState.cycleDurationSettings,
+                        showCycleDayNumbers = uiState.showCycleDayNumbers,
+                        manualCyclePhase = uiState.manualCyclePhase,
+                        dayEntries = uiState.dayEntries,
+                        onDaySelected = onDaySelected,
+                        selectedDate = uiState.selectedDate,
+                        rangeSelection = uiState.rangeSelection,
+                        highlightRange = uiState.highlightRange,
+                        isPaused = uiState.isPaused,
+                        showFertileWindow = uiState.showFertileWindow,
+                        pregnancyRange = pregnancyRange,
+                        pregnancyActive = uiState.pregnancyActive,
+                    )
+                    CalendarZoom.WEEK -> CalendarWeekGrid(
+                        weekStart = weekForPage(page),
+                        cycles = cycles,
+                        today = uiState.today,
+                        estimatedNextStart = uiState.estimatedNextStart,
+                        averagePeriodDurationDays = uiState.averagePeriodDurationDays,
+                        averageCycleLengthDays = uiState.averageCycleLengthDays,
+                        cycleDurationSettings = uiState.cycleDurationSettings,
+                        showCycleDayNumbers = uiState.showCycleDayNumbers,
+                        manualCyclePhase = uiState.manualCyclePhase,
+                        dayEntries = uiState.dayEntries,
+                        onDaySelected = onDaySelected,
+                        selectedDate = uiState.selectedDate,
+                        rangeSelection = uiState.rangeSelection,
+                        highlightRange = uiState.highlightRange,
+                        isPaused = uiState.isPaused,
+                        showFertileWindow = uiState.showFertileWindow,
+                        pregnancyRange = pregnancyRange,
+                        pregnancyActive = uiState.pregnancyActive,
+                    )
+                    CalendarZoom.YEAR -> CalendarYearGrid(
+                        year = yearForPage(page),
+                        cycles = cycles,
+                        today = uiState.today,
+                        estimatedNextStart = uiState.estimatedNextStart,
+                        averagePeriodDurationDays = uiState.averagePeriodDurationDays,
+                        averageCycleLengthDays = uiState.averageCycleLengthDays,
+                        cycleDurationSettings = uiState.cycleDurationSettings,
+                        manualCyclePhase = uiState.manualCyclePhase,
+                        dayEntries = uiState.dayEntries,
+                        isPaused = uiState.isPaused,
+                        showFertileWindow = uiState.showFertileWindow,
+                        pregnancyRange = pregnancyRange,
+                        pregnancyActive = uiState.pregnancyActive,
+                        selectedMonth = pendingMonth,
+                        onMonthSelected = { month -> pendingMonth = month },
+                    )
+                }
             }
         }
 
@@ -759,6 +962,11 @@ private fun CalendarContent(
             pregnancyActive = uiState.pregnancyActive,
             pregnancyPhaseIndex = selectedPregnancyPhaseIndex,
             pregnancyEndWeeks = DEFAULT_PREGNANCY_PHASE_END_WEEKS,
+            emptyHint = if (zoom == CalendarZoom.YEAR) {
+                stringResource(R.string.calendar_select_month_hint)
+            } else {
+                stringResource(R.string.calendar_select_day_hint)
+            },
             onAddDetails = { selectedDate?.let(onEditDay) },
             onTogglePeriodDay = onTogglePeriodDay,
             onTogglePregnancyDay = onTogglePregnancyDay,
@@ -785,6 +993,7 @@ private fun CalendarDetailsZone(
     pregnancyActive: Boolean = false,
     pregnancyPhaseIndex: Int? = null,
     pregnancyEndWeeks: List<Int> = emptyList(),
+    emptyHint: String,
     onAddDetails: () -> Unit,
     onTogglePeriodDay: (Boolean) -> Unit,
     onTogglePregnancyDay: (Boolean) -> Unit = {},
@@ -799,7 +1008,7 @@ private fun CalendarDetailsZone(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(R.string.calendar_select_day_hint),
+                    text = emptyHint,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -1424,7 +1633,17 @@ private fun CalendarLegendSheet(
                 val labels = LogLabel.inCategory(category)
                 if (labels.isNotEmpty()) {
                     LegendSectionTitle(category.labelRes())
-                    labels.forEach { label -> SymptomLegendRow(label) }
+                    val scaleLabels = labels.filter { it.scaleValue != null }
+                    if (scaleLabels.isNotEmpty()) {
+                        SymptomLegendRow(
+                            label = scaleLabels.first(),
+                            text = stringResource(R.string.log_label_scale_range),
+                        )
+                        labels.filter { it.scaleValue == null }
+                            .forEach { label -> SymptomLegendRow(label) }
+                    } else {
+                        labels.forEach { label -> SymptomLegendRow(label) }
+                    }
                 }
             }
             LegendSectionTitle(R.string.calendar_legend_note_title)
@@ -1551,7 +1770,7 @@ private fun FlowLegendRow(flow: FlowLevel) {
 }
 
 @Composable
-private fun SymptomLegendRow(label: LogLabel) {
+private fun SymptomLegendRow(label: LogLabel, text: String? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1563,7 +1782,7 @@ private fun SymptomLegendRow(label: LogLabel) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = stringResource(label.labelRes()),
+            text = text ?: stringResource(label.labelRes()),
             style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -1616,6 +1835,480 @@ private fun PhaseLegendRow(phase: CyclePhase) {
 }
 
 @Composable
+private fun CalendarTitlePicker(
+    zoom: CalendarZoom,
+    currentMonth: YearMonth,
+    anchorDate: LocalDate,
+    pickerYear: Int,
+    onPickerYearChange: (Int) -> Unit,
+    onMonthSelected: (YearMonth) -> Unit,
+    onWeekSelected: (LocalDate) -> Unit,
+    onYearSelected: (Int) -> Unit,
+    onInteraction: () -> Unit,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val years = remember { (PICKER_YEAR_RANGE.first..PICKER_YEAR_RANGE.last).toList() }
+    val selectedYear = if (zoom == CalendarZoom.MONTH) currentMonth.year else pickerYear
+    val yearListState = rememberLazyListState(
+        initialFirstVisibleItemIndex = (selectedYear - PICKER_YEAR_RANGE.first - 1)
+            .coerceIn(0, years.lastIndex),
+    )
+    LaunchedEffect(yearListState) {
+        snapshotFlow { yearListState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) onInteraction()
+        }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .height(168.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        when (zoom) {
+            CalendarZoom.MONTH -> {
+                val currentMonthIndex = currentMonth.monthValue - 1
+                val monthListState = rememberLazyListState(
+                    initialFirstVisibleItemIndex = (currentMonthIndex - 1).coerceAtLeast(0),
+                )
+                LaunchedEffect(monthListState) {
+                    snapshotFlow { monthListState.isScrollInProgress }.collect { scrolling ->
+                        if (scrolling) onInteraction()
+                    }
+                }
+                PickerListColumn(
+                    state = monthListState,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    itemsIndexed(Month.entries) { _, month ->
+                        PickerItem(
+                            label = month.getDisplayName(TextStyle.FULL, locale),
+                            selected = month.value == currentMonth.monthValue,
+                            onClick = {
+                                onInteraction()
+                                onMonthSelected(YearMonth.of(currentMonth.year, month.value))
+                            },
+                        )
+                    }
+                }
+            }
+            CalendarZoom.WEEK -> {
+                val weeks = remember(pickerYear) { calendarWeeksInYear(pickerYear) }
+                val currentMonday = calendarWeekStart(anchorDate)
+                val currentWeekIndex = weeks.indexOf(currentMonday).coerceAtLeast(0)
+                key(pickerYear) {
+                    val weekListState = rememberLazyListState(
+                        initialFirstVisibleItemIndex = (currentWeekIndex - 1).coerceAtLeast(0),
+                    )
+                    LaunchedEffect(weekListState) {
+                        snapshotFlow { weekListState.isScrollInProgress }.collect { scrolling ->
+                            if (scrolling) onInteraction()
+                        }
+                    }
+                    PickerListColumn(
+                        state = weekListState,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        itemsIndexed(weeks) { index, monday ->
+                            PickerItem(
+                                label = stringResource(
+                                    R.string.calendar_week_picker_item,
+                                    index + 1,
+                                ),
+                                selected = monday == currentMonday &&
+                                    calendarWeekYear(anchorDate) == pickerYear,
+                                onClick = {
+                                    onInteraction()
+                                    onWeekSelected(monday)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            CalendarZoom.YEAR -> Unit
+        }
+        PickerListColumn(
+            state = yearListState,
+            modifier = Modifier.weight(1f),
+        ) {
+            items(years) { year ->
+                PickerItem(
+                    label = year.toString(),
+                    selected = year == selectedYear,
+                    onClick = {
+                        onInteraction()
+                        when (zoom) {
+                            CalendarZoom.MONTH ->
+                                onMonthSelected(YearMonth.of(year, currentMonth.monthValue))
+                            CalendarZoom.WEEK -> onPickerYearChange(year)
+                            CalendarZoom.YEAR -> onYearSelected(year)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerListColumn(
+    state: LazyListState,
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    LazyColumn(
+        state = state,
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        content = content,
+    )
+}
+
+@Composable
+private fun CalendarWeekGrid(
+    weekStart: LocalDate,
+    cycles: List<Cycle>,
+    today: LocalDate,
+    estimatedNextStart: LocalDate?,
+    averagePeriodDurationDays: Int?,
+    averageCycleLengthDays: Int?,
+    cycleDurationSettings: CycleDurationSettings,
+    showCycleDayNumbers: Boolean,
+    manualCyclePhase: CyclePhase? = null,
+    dayEntries: Map<LocalDate, DayEntry>,
+    onDaySelected: (LocalDate) -> Unit,
+    selectedDate: LocalDate?,
+    rangeSelection: CalendarRangeSelection?,
+    highlightRange: CalendarDateRange?,
+    isPaused: Boolean,
+    showFertileWindow: Boolean = true,
+    pregnancyRange: ClosedRange<LocalDate>? = null,
+    pregnancyActive: Boolean = false,
+) {
+    val dates = remember(weekStart) { calendarWeekDates(weekStart) }
+    val months = remember(weekStart) { dates.map { YearMonth.from(it) }.distinct() }
+    val marksByMonth = remember(
+        months,
+        cycles,
+        estimatedNextStart,
+        averagePeriodDurationDays,
+        averageCycleLengthDays,
+        cycleDurationSettings,
+        isPaused,
+        showFertileWindow,
+    ) {
+        months.associateWith { month ->
+            monthDayMarks(
+                cycles = cycles,
+                estimatedNextStart = estimatedNextStart,
+                averagePeriodDurationDays = averagePeriodDurationDays,
+                month = month,
+                averageCycleLengthDays = averageCycleLengthDays,
+                paused = isPaused,
+                settings = cycleDurationSettings,
+            ).let { marks -> if (showFertileWindow) marks else marks.copy(fertileDays = emptySet()) }
+        }
+    }
+    Row(modifier = Modifier.fillMaxWidth()) {
+        dates.forEach { date ->
+            val marks = marksByMonth[YearMonth.from(date)] ?: return@forEach
+            Box(modifier = Modifier.weight(1f)) {
+                val isPregnancyDay = pregnancyRange?.contains(date) == true ||
+                    (pregnancyActive && dayEntries[date]?.isPregnancyDay == true)
+                val isFertile = !isPregnancyDay && date in marks.fertileDays
+                SkinDayCell(
+                    date = date,
+                    phase = if (isPregnancyDay) {
+                        null
+                    } else if (date == today) {
+                        manualCyclePhase ?: marks.phaseDays[date]
+                    } else {
+                        marks.phaseDays[date]
+                    },
+                    isToday = date == today,
+                    isLogged = date in marks.loggedDays,
+                    isPredicted = !isPregnancyDay && date in marks.predictedDays,
+                    cycleDayNumber = if (isPregnancyDay) null else marks.cycleDayNumbers[date],
+                    showCycleDayNumber = showCycleDayNumbers && !isPregnancyDay,
+                    isHighlighted = highlightRange != null && date in highlightRange,
+                    isPregnancyDay = isPregnancyDay,
+                    display = calendarDayDisplay(
+                        dayLog = dayEntries[date]?.toDayLog(),
+                        inFertileWindow = isFertile,
+                        maxVisibleLabels = WEEK_MAX_VISIBLE_CALENDAR_LABELS,
+                    ),
+                    selectedDate = selectedDate,
+                    rangeSelection = rangeSelection,
+                    aspectRatio = WEEK_CELL_ASPECT_RATIO,
+                    iconSize = WEEK_ICON_SIZE,
+                    wrapLabels = true,
+                    onClick = { onDaySelected(date) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarYearGrid(
+    year: Int,
+    cycles: List<Cycle>,
+    today: LocalDate,
+    estimatedNextStart: LocalDate?,
+    averagePeriodDurationDays: Int?,
+    averageCycleLengthDays: Int?,
+    cycleDurationSettings: CycleDurationSettings,
+    manualCyclePhase: CyclePhase?,
+    dayEntries: Map<LocalDate, DayEntry>,
+    isPaused: Boolean,
+    showFertileWindow: Boolean,
+    pregnancyRange: ClosedRange<LocalDate>?,
+    pregnancyActive: Boolean,
+    selectedMonth: YearMonth?,
+    onMonthSelected: (YearMonth) -> Unit,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val months = remember(year) { calendarYearMonths(year) }
+    val marksByMonth = remember(
+        months,
+        cycles,
+        estimatedNextStart,
+        averagePeriodDurationDays,
+        averageCycleLengthDays,
+        cycleDurationSettings,
+        isPaused,
+        showFertileWindow,
+    ) {
+        months.associateWith { month ->
+            monthDayMarks(
+                cycles = cycles,
+                estimatedNextStart = estimatedNextStart,
+                averagePeriodDurationDays = averagePeriodDurationDays,
+                month = month,
+                averageCycleLengthDays = averageCycleLengthDays,
+                paused = isPaused,
+                settings = cycleDurationSettings,
+            ).let { marks -> if (showFertileWindow) marks else marks.copy(fertileDays = emptySet()) }
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        months.chunked(4).forEach { rowMonths ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowMonths.forEach { month ->
+                    val marks = marksByMonth.getValue(month)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .clickable { onMonthSelected(month) }
+                                .semantics {
+                                    contentDescription = month.formatMonthYear(locale)
+                                },
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(3.dp),
+                                verticalArrangement = Arrangement.spacedBy(1.dp),
+                            ) {
+                                monthGridDates(month).chunked(7).forEach { week ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        horizontalArrangement = Arrangement.spacedBy(1.dp),
+                                    ) {
+                                        week.forEach { date ->
+                                            val color = if (date == null) {
+                                                Color.Transparent
+                                            } else {
+                                                val isPregnancyDay = pregnancyRange?.contains(date) == true ||
+                                                    (pregnancyActive && dayEntries[date]?.isPregnancyDay == true)
+                                                miniMonthDayColor(
+                                                    date = date,
+                                                    marks = marks,
+                                                    today = today,
+                                                    manualCyclePhase = manualCyclePhase,
+                                                    isPregnancyDay = isPregnancyDay,
+                                                )
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                                    .clip(RoundedCornerShape(1.dp))
+                                                    .background(color),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (selectedMonth == month) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.White.copy(alpha = 0.45f)),
+                                )
+                            }
+                        }
+                        Text(
+                            text = month.month.getDisplayName(TextStyle.SHORT, locale),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun miniMonthDayColor(
+    date: LocalDate,
+    marks: MonthDayMarks,
+    today: LocalDate,
+    manualCyclePhase: CyclePhase?,
+    isPregnancyDay: Boolean = false,
+): Color {
+    val phase = if (date == today) {
+        manualCyclePhase ?: marks.phaseDays[date]
+    } else {
+        marks.phaseDays[date]
+    }
+    return when {
+        isPregnancyDay -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
+        date in marks.loggedDays -> MaterialTheme.colorScheme.primary
+        date in marks.predictedDays -> MaterialTheme.colorScheme.primaryContainer
+        date in marks.fertileDays -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)
+        phase != null -> phaseColor(phase)
+        else -> Color.Transparent
+    }
+}
+
+/** Detects a two-finger pinch before the pager consumes the gesture. */
+private suspend fun PointerInputScope.detectCalendarPinch(
+    onPinchIn: () -> Unit,
+    onPinchOut: () -> Unit,
+) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var previousDistance = 0f
+        var active = false
+        var pressed = true
+        while (pressed) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val downPointers = event.changes.filter { it.pressed }
+            pressed = downPointers.isNotEmpty()
+            if (downPointers.size < 2) {
+                active = false
+                previousDistance = 0f
+                continue
+            }
+            val distance = (downPointers[0].position - downPointers[1].position).getDistance()
+            if (!active || previousDistance <= 0f) {
+                active = true
+                previousDistance = distance
+                continue
+            }
+            val ratio = distance / previousDistance
+            if (ratio > PINCH_ZOOM_THRESHOLD) {
+                downPointers.forEach { it.consume() }
+                onPinchIn()
+                break
+            }
+            if (ratio < 1f / PINCH_ZOOM_THRESHOLD) {
+                downPointers.forEach { it.consume() }
+                onPinchOut()
+                break
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarViewToggle(
+    zoom: CalendarZoom,
+    onZoomSelected: (CalendarZoom) -> Unit,
+) {
+    val options = listOf(
+        CalendarZoom.YEAR to R.string.calendar_zoom_year,
+        CalendarZoom.MONTH to R.string.calendar_zoom_month,
+        CalendarZoom.WEEK to R.string.calendar_zoom_week,
+    )
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .height(34.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), shape)
+            .padding(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEach { (target, labelRes) ->
+            val selected = zoom == target
+            val itemBackground by animateColorAsState(
+                targetValue = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    Color.Transparent
+                },
+                animationSpec = tween(ZOOM_TRANSITION_MILLIS),
+                label = "zoomToggleBackground",
+            )
+            val itemColor by animateColorAsState(
+                targetValue = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                animationSpec = tween(ZOOM_TRANSITION_MILLIS),
+                label = "zoomToggleColor",
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(shape)
+                    .background(itemBackground)
+                    .clickable { onZoomSelected(target) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = itemColor,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun PickerItem(
     label: String,
     selected: Boolean,
@@ -1647,8 +2340,17 @@ private fun PickerItem(
 
 private const val PAGER_CENTER_PAGE = Int.MAX_VALUE / 2
 private const val MONTH_PICKER_HIDE_MILLIS = 4_000L
+private const val YEAR_SELECT_DELAY_MILLIS = 180L
+private const val ZOOM_TRANSITION_MILLIS = 240
+private const val ZOOM_TRANSITION_EXIT_MILLIS = 140
+private const val WEEK_MAX_VISIBLE_CALENDAR_LABELS = 5
+private const val WEEK_CELL_ASPECT_RATIO = 0.85f
+private val WEEK_ICON_SIZE = 11.dp
+private const val PINCH_ZOOM_THRESHOLD = 1.2f
 private val PICKER_YEAR_RANGE = 1900..2100
 private val PAGER_ANCHOR_MONTH: YearMonth = YearMonth.of(2000, 1)
+private val PAGER_ANCHOR_WEEK: LocalDate = LocalDate.of(2000, 1, 3)
+private val PAGER_ANCHOR_YEAR: YearMonth = YearMonth.of(2000, 1)
 
 /**
  * Long-press drag detector that runs before children see pointer events, so the
@@ -1712,6 +2414,9 @@ private fun SkinDayCell(
     display: CalendarDayDisplay,
     selectedDate: LocalDate?,
     rangeSelection: CalendarRangeSelection?,
+    aspectRatio: Float = 1.2f,
+    iconSize: Dp = 10.dp,
+    wrapLabels: Boolean = false,
     onClick: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -1803,6 +2508,9 @@ private fun SkinDayCell(
         isSelected = isSelected,
         display = display,
         description = description,
+        aspectRatio = aspectRatio,
+        iconSize = iconSize,
+        wrapLabels = wrapLabels,
         onClick = onClick,
     )
 }
@@ -1812,6 +2520,42 @@ private fun pageForMonth(month: YearMonth): Int =
 
 private fun monthForPage(page: Int): YearMonth =
     PAGER_ANCHOR_MONTH.plusMonths((page - PAGER_CENTER_PAGE).toLong())
+
+private fun pageForWeek(date: LocalDate): Int =
+    PAGER_CENTER_PAGE + ChronoUnit.WEEKS.between(PAGER_ANCHOR_WEEK, calendarWeekStart(date)).toInt()
+
+private fun weekForPage(page: Int): LocalDate =
+    PAGER_ANCHOR_WEEK.plusWeeks((page - PAGER_CENTER_PAGE).toLong())
+
+private fun pageForYear(month: YearMonth): Int =
+    PAGER_CENTER_PAGE + (month.year - PAGER_ANCHOR_YEAR.year)
+
+private fun yearForPage(page: Int): Int =
+    PAGER_ANCHOR_YEAR.year + (page - PAGER_CENTER_PAGE)
+
+private fun pageForZoom(zoom: CalendarZoom, date: LocalDate): Int = when (zoom) {
+    CalendarZoom.WEEK -> pageForWeek(date)
+    CalendarZoom.MONTH -> pageForMonth(YearMonth.from(date))
+    CalendarZoom.YEAR -> pageForYear(YearMonth.from(date))
+}
+
+private fun anchorDateForPage(zoom: CalendarZoom, page: Int): LocalDate = when (zoom) {
+    CalendarZoom.WEEK -> weekForPage(page)
+    CalendarZoom.MONTH -> monthForPage(page).atDay(1)
+    CalendarZoom.YEAR -> YearMonth.of(yearForPage(page), 1).atDay(1)
+}
+
+private fun zoomedIn(zoom: CalendarZoom): CalendarZoom = when (zoom) {
+    CalendarZoom.YEAR -> CalendarZoom.MONTH
+    CalendarZoom.MONTH -> CalendarZoom.WEEK
+    CalendarZoom.WEEK -> CalendarZoom.WEEK
+}
+
+private fun zoomedOut(zoom: CalendarZoom): CalendarZoom = when (zoom) {
+    CalendarZoom.WEEK -> CalendarZoom.MONTH
+    CalendarZoom.MONTH -> CalendarZoom.YEAR
+    CalendarZoom.YEAR -> CalendarZoom.YEAR
+}
 
 private fun YearMonth.formatMonthYear(locale: Locale): String {
     val formatted = DateTimeFormatter.ofPattern("MMMM yyyy", locale).format(this)

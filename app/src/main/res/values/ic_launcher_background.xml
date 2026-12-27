@@ -1,4 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#F8F3EA</color>
+    <color name="ic_launcher_background_editorial">#F8F3EA</color>
+    <color name="ic_launcher_background_botanical">#F6F2E9</color>
+    <color name="ic_launcher_background_minimalist">#FBFAF7</color>
+    <color name="ic_launcher_background_rosewater">#FBE6EF</color>
+    <color name="ic_launcher_background_aether">#D9EAF8</color>
+    <color name="ic_launcher_background_solstice">#FBE3D6</color>
 </resources>

@@ -178,12 +178,12 @@ class BabyDevelopmentContentTest {
             ),
         )
         assertRejected(jsonText.replaceFirst("\"nhs_movements\"", "\"missing_source\""))
-        assertRejected(
-            jsonText.replace(
-                "\"fromMm\": 2,\n        \"toMm\": 16,",
-                "\"fromMm\": 16,\n        \"toMm\": 2,",
-            ),
+        val invertedLength = jsonText.replace(
+            Regex("\"fromMm\":\\s*2,\\s*\"toMm\":\\s*16,"),
+            "\"fromMm\": 16,\n        \"toMm\": 2,",
         )
+        assertTrue(invertedLength != jsonText)
+        assertRejected(invertedLength)
     }
 
     private fun assertRejected(json: String) {

@@ -73,6 +73,9 @@ import com.paper.thaleia.BuildConfig
 import com.paper.thaleia.R
 import com.paper.thaleia.data.AppLanguage
 import com.paper.thaleia.data.AppSkin
+import com.paper.thaleia.data.AppTextSize
+import com.paper.thaleia.data.AppThemeMode
+import com.paper.thaleia.data.AutoBackupFrequency
 import com.paper.thaleia.data.openNotificationSettings
 import com.paper.thaleia.domain.ImportMode
 import com.paper.thaleia.domain.LogCategory
@@ -94,7 +97,12 @@ import com.paper.thaleia.ui.core.SkinChip
 import com.paper.thaleia.ui.core.SkinOutlinedButton
 import com.paper.thaleia.ui.core.SkinPageScaffold
 import com.paper.thaleia.ui.core.SkinPrimaryButton
+import com.paper.thaleia.ui.profile.ProfileDraft
+import com.paper.thaleia.ui.profile.ProfileSetupDialog
+import com.paper.thaleia.domain.randomAvatarSeed
+import com.paper.thaleia.domain.sanitizeFileName
 import com.paper.thaleia.ui.core.SkinSectionTitle
+import com.paper.thaleia.ui.formatDateTimeForDisplay
 import com.paper.thaleia.ui.labelRes
 import com.paper.thaleia.ui.openUrl
 import com.paper.thaleia.ui.theme.LocalSkin
@@ -160,7 +168,7 @@ fun SettingsRoute(
     onOpenPrivacy: () -> Unit = {},
     onOpenPartnerSharing: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
-    onOpenDidYouKnow: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var pendingExportPassphrase by remember { mutableStateOf("") }
@@ -176,7 +184,9 @@ fun SettingsRoute(
     ) { uri ->
         if (uri != null) viewModel.importFrom(uri)
     }
-    val exportFileNameBase = remember { "thaleia-backup-${LocalDate.now()}" }
+    val exportFileNameBase = remember(uiState.activeProfileName) {
+        "thaleia-backup-${sanitizeFileName(uiState.activeProfileName)}-${LocalDate.now()}"
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -220,6 +230,10 @@ fun SettingsRoute(
         onOpenAppearance = onOpenAppearance,
         onLanguageSelected = viewModel::setLanguage,
         onSkinSelected = viewModel::setSkin,
+        onThemeModeSelected = viewModel::setThemeMode,
+        onTextSizeSelected = viewModel::setTextSize,
+        onAutoBackupFrequencySelected = viewModel::setAutoBackupFrequency,
+        onRestoreAutoBackup = viewModel::restoreLatestAutoBackup,
         onCategoryKeyOrderChanged = viewModel::setCategoryKeyOrder,
         onCategoryEnabledChanged = viewModel::setCategoryEnabled,
         onCustomCategoryAdded = viewModel::addCustomCategory,
@@ -236,7 +250,7 @@ fun SettingsRoute(
         onOpenPrivacy = onOpenPrivacy,
         onOpenPartnerSharing = onOpenPartnerSharing,
         onOpenHistory = onOpenHistory,
-        onOpenDidYouKnow = onOpenDidYouKnow,
+        onOpenProfile = onOpenProfile,
         onExport = { passphrase, format ->
             pendingExportPassphrase = passphrase
             pendingExportFormat = format
@@ -252,6 +266,9 @@ fun SettingsRoute(
         onDismissImportPassphrase = viewModel::dismissImportPassphrase,
         onConfirmImport = viewModel::confirmImport,
         onDismissImport = viewModel::dismissImport,
+        onStartImportIntoNewProfile = viewModel::startImportIntoNewProfile,
+        onDismissNewProfilePrompt = viewModel::dismissNewProfilePrompt,
+        onConfirmImportIntoNewProfile = viewModel::confirmImportIntoNewProfile,
         onRequestDelete = viewModel::requestDelete,
         onDismissDeleteDialogs = viewModel::dismissDeleteDialogs,
         onConfirmDeleteFirstStep = viewModel::confirmDeleteFirstStep,
@@ -284,6 +301,10 @@ fun SettingsScreen(
       onOpenAppearance: () -> Unit = {},
       onLanguageSelected: (AppLanguage) -> Unit,
       onSkinSelected: (AppSkin) -> Unit,
+      onThemeModeSelected: (AppThemeMode) -> Unit = {},
+      onTextSizeSelected: (AppTextSize) -> Unit = {},
+      onAutoBackupFrequencySelected: (AutoBackupFrequency) -> Unit = {},
+      onRestoreAutoBackup: () -> Unit = {},
       onCategoryKeyOrderChanged: (List<String>) -> Unit = {},
       onCategoryEnabledChanged: (LogCategory, Boolean) -> Unit = { _, _ -> },
       onCustomCategoryAdded: (String) -> Unit = {},
@@ -300,13 +321,16 @@ fun SettingsScreen(
       onOpenPrivacy: () -> Unit = {},
       onOpenPartnerSharing: () -> Unit = {},
       onOpenHistory: () -> Unit = {},
-      onOpenDidYouKnow: () -> Unit = {},
+      onOpenProfile: () -> Unit = {},
       onExport: (String, ExportFormat) -> Unit,
       onImport: () -> Unit,
       onSubmitImportPassphrase: (String) -> Unit = {},
       onDismissImportPassphrase: () -> Unit = {},
       onConfirmImport: (ImportMode) -> Unit,
       onDismissImport: () -> Unit,
+      onStartImportIntoNewProfile: () -> Unit = {},
+      onDismissNewProfilePrompt: () -> Unit = {},
+      onConfirmImportIntoNewProfile: (ProfileDraft) -> Unit = {},
       onRequestDelete: () -> Unit,
       onDismissDeleteDialogs: () -> Unit,
       onConfirmDeleteFirstStep: () -> Unit,
@@ -469,6 +493,82 @@ fun SettingsScreen(
                         text = stringResource(R.string.appearance_title),
                         modifier = Modifier.padding(start = 8.dp),
                     )
+                }
+                Text(
+                    text = stringResource(R.string.settings_theme_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    text = stringResource(R.string.settings_theme_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(
+                    modifier = Modifier.selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AppThemeMode.entries.forEach { mode ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(
+                                    selected = uiState.themeMode == mode,
+                                    onClick = { onThemeModeSelected(mode) },
+                                    role = Role.RadioButton,
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = uiState.themeMode == mode,
+                                onClick = null,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(mode.labelRes()),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_text_size_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    text = stringResource(R.string.settings_text_size_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(
+                    modifier = Modifier.selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AppTextSize.entries.forEach { size ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(
+                                    selected = uiState.textSize == size,
+                                    onClick = { onTextSizeSelected(size) },
+                                    role = Role.RadioButton,
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = uiState.textSize == size,
+                                onClick = null,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(size.labelRes()),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -813,21 +913,6 @@ fun SettingsScreen(
 
             } else {
             SkinCard(modifier = Modifier.fillMaxWidth()) {
-                SkinSectionTitle(title = stringResource(R.string.did_you_know_title))
-                Text(
-                    text = stringResource(R.string.did_you_know_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SkinOutlinedButton(
-                    onClick = onOpenDidYouKnow,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.did_you_know_open))
-                }
-            }
-
-            SkinCard(modifier = Modifier.fillMaxWidth()) {
                 SkinSectionTitle(title = stringResource(R.string.settings_privacy_title))
                 Text(
                     text = stringResource(R.string.settings_privacy_help),
@@ -839,6 +924,21 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.settings_privacy_open))
+                }
+            }
+
+            SkinCard(modifier = Modifier.fillMaxWidth()) {
+                SkinSectionTitle(title = stringResource(R.string.settings_profile_title))
+                Text(
+                    text = stringResource(R.string.settings_profile_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkinOutlinedButton(
+                    onClick = onOpenProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_profile_open))
                 }
             }
 
@@ -859,6 +959,59 @@ fun SettingsScreen(
 
             SkinCard(modifier = Modifier.fillMaxWidth()) {
             SkinSectionTitle(title = stringResource(R.string.settings_data_title))
+
+            Text(
+                text = stringResource(R.string.settings_backup_frequency_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.settings_backup_frequency_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            var backupFrequencyExpanded by remember { mutableStateOf(false) }
+            Box {
+                SkinOutlinedButton(
+                    onClick = { backupFrequencyExpanded = true },
+                    enabled = !uiState.isBusy,
+                ) {
+                    Text(stringResource(uiState.autoBackupFrequency.labelRes()))
+                }
+                DropdownMenu(
+                    expanded = backupFrequencyExpanded,
+                    onDismissRequest = { backupFrequencyExpanded = false },
+                ) {
+                    AutoBackupFrequency.entries.forEach { frequency ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(frequency.labelRes())) },
+                            onClick = {
+                                backupFrequencyExpanded = false
+                                onAutoBackupFrequencySelected(frequency)
+                            },
+                        )
+                    }
+                }
+            }
+            SkinOutlinedButton(
+                onClick = onRestoreAutoBackup,
+                enabled = uiState.hasAutoBackup && !uiState.isBusy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_backup_restore_action))
+            }
+            val autoBackupSavedAt = uiState.autoBackupSavedAt
+            Text(
+                text = when {
+                    uiState.hasAutoBackup && autoBackupSavedAt != null -> stringResource(
+                        R.string.settings_backup_last_saved,
+                        autoBackupSavedAt.formatDateTimeForDisplay(),
+                    )
+                    uiState.hasAutoBackup -> stringResource(R.string.settings_backup_restore_help)
+                    else -> stringResource(R.string.settings_backup_restore_none)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             SkinPrimaryButton(
                 onClick = {
@@ -942,6 +1095,7 @@ fun SettingsScreen(
 
             SkinCard(modifier = Modifier.fillMaxWidth()) {
             SkinSectionTitle(title = stringResource(R.string.settings_authorizations_title))
+            if (BuildConfig.UPDATE_CHECK_ENABLED) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -967,6 +1121,7 @@ fun SettingsScreen(
                     checked = uiState.updateChecksEnabled,
                     onCheckedChange = onUpdateChecksEnabledChanged,
                 )
+            }
             }
             Text(
                 text = stringResource(R.string.settings_notifications_authorization_title),
@@ -1002,6 +1157,7 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (BuildConfig.UPDATE_CHECK_ENABLED) {
             SkinOutlinedButton(
                 onClick = onCheckForUpdates,
                 enabled = !uiState.isCheckingForUpdates && uiState.updateChecksEnabled,
@@ -1016,6 +1172,7 @@ fun SettingsScreen(
                         },
                     ),
                 )
+            }
             }
             SkinOutlinedButton(
                 onClick = onOpenPatchNotes,
@@ -1324,14 +1481,23 @@ fun SettingsScreen(
             onDismissRequest = onDismissImport,
             title = { Text(stringResource(R.string.settings_import_dialog_title)) },
             text = {
-                Text(
-                    stringResource(
-                        R.string.settings_import_dialog_message,
-                        pendingImport.periodCount,
-                        pendingImport.dayLogCount,
-                        pendingImport.eventCount,
-                    ),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(
+                            R.string.settings_import_dialog_message,
+                            pendingImport.periodCount,
+                            pendingImport.dayLogCount,
+                            pendingImport.eventCount,
+                        ),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.settings_import_target_message,
+                            uiState.activeProfileName,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             },
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
@@ -1344,6 +1510,9 @@ fun SettingsScreen(
                     TextButton(onClick = { onConfirmImport(ImportMode.MERGE) }) {
                         Text(stringResource(R.string.settings_import_merge))
                     }
+                    TextButton(onClick = onStartImportIntoNewProfile) {
+                        Text(stringResource(R.string.settings_import_into_new_profile))
+                    }
                 }
             },
             dismissButton = {
@@ -1351,6 +1520,19 @@ fun SettingsScreen(
                     Text(stringResource(R.string.action_cancel))
                 }
             },
+        )
+    }
+
+    if (uiState.showNewProfilePrompt) {
+        val newProfileSeed = remember(uiState.showNewProfilePrompt) { randomAvatarSeed() }
+        ProfileSetupDialog(
+            title = stringResource(R.string.profile_create_title),
+            confirmLabel = stringResource(R.string.settings_import_into_new_profile_confirm),
+            initialName = stringResource(R.string.profile_default_name),
+            initialSeed = newProfileSeed,
+            initialPhoto = null,
+            onDismiss = onDismissNewProfilePrompt,
+            onConfirm = onConfirmImportIntoNewProfile,
         )
     }
 
@@ -1517,6 +1699,29 @@ private fun AppLanguage.labelRes(): Int = when (this) {
 }
 
 @StringRes
+private fun AppThemeMode.labelRes(): Int = when (this) {
+    AppThemeMode.SYSTEM -> R.string.settings_theme_system
+    AppThemeMode.LIGHT -> R.string.settings_theme_light
+    AppThemeMode.DARK -> R.string.settings_theme_dark
+}
+
+@StringRes
+private fun AppTextSize.labelRes(): Int = when (this) {
+    AppTextSize.SMALL -> R.string.settings_text_size_small
+    AppTextSize.DEFAULT -> R.string.settings_text_size_default
+    AppTextSize.LARGE -> R.string.settings_text_size_large
+    AppTextSize.EXTRA_LARGE -> R.string.settings_text_size_extra_large
+}
+
+@StringRes
+private fun AutoBackupFrequency.labelRes(): Int = when (this) {
+    AutoBackupFrequency.OFF -> R.string.settings_backup_frequency_off
+    AutoBackupFrequency.DAILY -> R.string.settings_backup_frequency_daily
+    AutoBackupFrequency.WEEKLY -> R.string.settings_backup_frequency_weekly
+    AutoBackupFrequency.MONTHLY -> R.string.settings_backup_frequency_monthly
+}
+
+@StringRes
 private fun SettingsError.titleRes(): Int = when (this) {
     SettingsError.EXPORT_FAILED -> R.string.settings_export_failed_title
     SettingsError.IMPORT_READ_FAILED -> R.string.settings_import_read_failed_title
@@ -1527,6 +1732,7 @@ private fun SettingsError.titleRes(): Int = when (this) {
     SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_title
     SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_title
     SettingsError.SAMPLE_RESTORE_FAILED -> R.string.settings_sample_restore_failed_title
+    SettingsError.AUTO_BACKUP_UNREADABLE -> R.string.settings_backup_unreadable_title
 }
 
 @StringRes
@@ -1540,4 +1746,5 @@ private fun SettingsError.messageRes(): Int = when (this) {
     SettingsError.UPDATE_CHECK_FAILED -> R.string.settings_update_check_failed_message
     SettingsError.SAMPLE_LOAD_FAILED -> R.string.settings_sample_load_failed_message
     SettingsError.SAMPLE_RESTORE_FAILED -> R.string.settings_sample_restore_failed_message
+    SettingsError.AUTO_BACKUP_UNREADABLE -> R.string.settings_backup_unreadable_message
 }
